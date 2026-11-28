@@ -102,6 +102,10 @@ type
     procedure TestRectAndFrame;
     procedure TestCirclePixels;
     procedure TestTriangleQuadPolygon;
+    procedure TestSPLineRef;
+    procedure TestSPLinesRef;
+    procedure TestSPRectRef;
+    procedure TestSPFrameRef;
   end;
 
 { cPrimitivesPixelsTests }
@@ -1324,6 +1328,294 @@ begin
     'polygon fill-only inside');
 end;
 
+procedure cPrimitivesPixelsTests.TestSPLineRef;
+var
+  F: TFrame;
+  N: Integer;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(20, 40, 60, 40), 'SPLine horizontal');
+  MustTrue(Capture(F), 'capture horizontal');
+  CheckPixel(F, 20, 40, kRedR, kRedG, kRedB, kTol, 'h start');
+  CheckPixel(F, 40, 40, kRedR, kRedG, kRedB, kTol, 'h middle');
+  CheckPixel(F, 60, 40, kRedR, kRedG, kRedB, kTol, 'h end');
+  CheckPixel(F, 19, 40, 0, 0, 0, kTol, 'h before');
+  CheckPixel(F, 61, 40, 0, 0, 0, kTol, 'h after');
+  CheckPixel(F, 40, 39, 0, 0, 0, kTol, 'h above');
+  CheckPixel(F, 40, 41, 0, 0, 0, kTol, 'h below');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(80, 20, 80, 60), 'SPLine vertical');
+  MustTrue(Capture(F), 'capture vertical');
+  CheckPixel(F, 80, 20, kRedR, kRedG, kRedB, kTol, 'v start');
+  CheckPixel(F, 80, 40, kRedR, kRedG, kRedB, kTol, 'v middle');
+  CheckPixel(F, 80, 60, kRedR, kRedG, kRedB, kTol, 'v end');
+  CheckPixel(F, 80, 19, 0, 0, 0, kTol, 'v before');
+  CheckPixel(F, 80, 61, 0, 0, 0, kTol, 'v after');
+  CheckPixel(F, 79, 40, 0, 0, 0, kTol, 'v left');
+  CheckPixel(F, 81, 40, 0, 0, 0, kTol, 'v right');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(10, 10, 20, 20), 'SPLine diag45');
+  MustTrue(Capture(F), 'capture diag45');
+  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'd45 start');
+  CheckPixel(F, 15, 15, kRedR, kRedG, kRedB, kTol, 'd45 middle');
+  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'd45 end');
+  N := CountNonBg(F);
+  MustTrue(N = 11, Format('d45: expected 11 pixels, got %d', [N]));
+  CheckBounds(F, 10, 10, 20, 20, 'd45 bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(10, 30, 30, 35), 'SPLine shallow');
+  MustTrue(Capture(F), 'capture shallow');
+  CheckPixel(F, 10, 30, kRedR, kRedG, kRedB, kTol, 'shallow start');
+  CheckPixel(F, 30, 35, kRedR, kRedG, kRedB, kTol, 'shallow end');
+  N := CountNonBg(F);
+  MustTrue(N = 21, Format('shallow: expected 21 pixels, got %d', [N]));
+  CheckBounds(F, 10, 30, 30, 35, 'shallow bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(40, 10, 45, 30), 'SPLine steep');
+  MustTrue(Capture(F), 'capture steep');
+  CheckPixel(F, 40, 10, kRedR, kRedG, kRedB, kTol, 'steep start');
+  CheckPixel(F, 45, 30, kRedR, kRedG, kRedB, kTol, 'steep end');
+  N := CountNonBg(F);
+  MustTrue(N = 21, Format('steep: expected 21 pixels, got %d', [N]));
+  CheckBounds(F, 40, 10, 45, 30, 'steep bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(20, 20, 10, 10), 'SPLine negative');
+  MustTrue(Capture(F), 'capture negative');
+  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'neg start');
+  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'neg end');
+  N := CountNonBg(F);
+  MustTrue(N = 11, Format('neg: expected 11 pixels, got %d', [N]));
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(50, 50, 50.5, 50.5), 'SPLine len<1');
+  MustTrue(Capture(F), 'capture len<1');
+  CheckPixel(F, 50, 50, kRedR, kRedG, kRedB, kTol, 'len<1 point');
+  N := CountNonBg(F);
+  MustTrue(N = 1, Format('len<1: expected 1 pixel, got %d', [N]));
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(10.5, 70.5, 20.5, 70.5), 'SPLine frac horiz');
+  MustTrue(Capture(F), 'capture frac horiz');
+  CheckPixel(F, 10, 70, kRedR, kRedG, kRedB, kTol, 'frac h start');
+  CheckPixel(F, 20, 70, kRedR, kRedG, kRedB, kTol, 'frac h end');
+  CheckBoundsTol(F, 10, 70, 21, 70, 1, 'frac h bbox');
+
+  // Length 1: two pixels.
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(100, 100, 101, 100), 'SPLine len1');
+  MustTrue(Capture(F), 'capture len1');
+  CheckPixel(F, 100, 100, kRedR, kRedG, kRedB, kTol, 'len1 start');
+  CheckPixel(F, 101, 100, kRedR, kRedG, kRedB, kTol, 'len1 end');
+  MustTrue(CountNonBg(F) = 2, 'len1 count');
+
+  // Negative coordinates.
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(-10, -10, 10, 10), 'SPLine neg coords');
+  MustTrue(Capture(F), 'capture neg coords');
+  CheckPixel(F, 0, 0, kRedR, kRedG, kRedB, kTol, 'neg coords origin');
+  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'neg coords end');
+
+  // Clipping: partially offscreen.
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(-5, 50, 5, 50), 'SPLine clip');
+  MustTrue(Capture(F), 'capture clip');
+  CheckPixel(F, 0, 50, kRedR, kRedG, kRedB, kTol, 'clip left edge');
+  CheckPixel(F, 5, 50, kRedR, kRedG, kRedB, kTol, 'clip end');
+  CheckPixel(F, 6, 50, 0, 0, 0, kTol, 'clip after end');
+
+  // NaN/Inf.
+  MustFalse(FRender.SPLine(NaN, 0, 10, 10), 'SPLine NaN');
+  MustFalse(FRender.SPLine(0, 0, Infinity, 10), 'SPLine Inf');
+end;
+
+procedure cPrimitivesPixelsTests.TestSPLinesRef;
+var
+  F: TFrame;
+  PArr: array of TSDL_FPoint;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  SetLength(PArr, 3);
+  PArr[0].Init(10, 10);
+  PArr[1].Init(20, 10);
+  PArr[2].Init(20, 20);
+
+  ClearBlack;
+  MustTrue(FRender.SetDrawColor(1, 0, 0, 0.5), 'set alpha');
+  MustTrue(FRender.SPLines(PArr), 'SPLines alpha');
+  MustTrue(Capture(F), 'capture splines alpha');
+  CheckPixel(F, 20, 10, 128, 0, 0, kAlphaTol, 'shared vertex once');
+
+  SetLength(PArr, 2);
+  PArr[0].Init(30, 30);
+  PArr[1].Init(40, 40);
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLines(PArr), 'SPLines diag');
+  MustTrue(Capture(F), 'capture splines diag');
+  CheckPixel(F, 30, 30, kRedR, kRedG, kRedB, kTol, 'splines diag start');
+  CheckPixel(F, 35, 35, kRedR, kRedG, kRedB, kTol, 'splines diag mid');
+  CheckPixel(F, 40, 40, kRedR, kRedG, kRedB, kTol, 'splines diag end');
+  MustTrue(CountNonBg(F) = 11, 'splines diag count');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorH(5, 0, 10, 5, 100), 'SPLineMirrorH');
+  MustTrue(Capture(F), 'capture mirrorH');
+  CheckPixel(F, 95, 0, kRedR, kRedG, kRedB, kTol, 'mirrorH left start');
+  CheckPixel(F, 105, 0, kRedR, kRedG, kRedB, kTol, 'mirrorH right start');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorV(0, 5, 5, 10, 100), 'SPLineMirrorV');
+  MustTrue(Capture(F), 'capture mirrorV');
+  CheckPixel(F, 0, 95, kRedR, kRedG, kRedB, kTol, 'mirrorV top start');
+  CheckPixel(F, 0, 105, kRedR, kRedG, kRedB, kTol, 'mirrorV bottom start');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorHV(5, 5, 10, 10, 100, 100), 'SPLineMirrorHV');
+  MustTrue(Capture(F), 'capture mirrorHV');
+  CheckPixel(F, 95, 95, kRedR, kRedG, kRedB, kTol, 'mirrorHV tl start');
+  CheckPixel(F, 105, 95, kRedR, kRedG, kRedB, kTol, 'mirrorHV tr start');
+  CheckPixel(F, 95, 105, kRedR, kRedG, kRedB, kTol, 'mirrorHV bl start');
+  CheckPixel(F, 105, 105, kRedR, kRedG, kRedB, kTol, 'mirrorHV br start');
+end;
+
+procedure cPrimitivesPixelsTests.TestSPRectRef;
+var
+  F: TFrame;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectBorder(10, 10, 20, 20), 'SPRectBorder int');
+  MustTrue(Capture(F), 'capture rect border int');
+  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'rb tl');
+  CheckPixel(F, 29, 29, kRedR, kRedG, kRedB, kTol, 'rb br');
+  CheckPixel(F, 20, 20, 0, 0, 0, kTol, 'rb center');
+  CheckBounds(F, 10, 10, 29, 29, 'rb bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectBorder(10, 10, 1, 20), 'SPRectBorder W<2');
+  MustTrue(Capture(F), 'capture rb W<2');
+  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'rb W<2 tl');
+  CheckPixel(F, 10, 29, kRedR, kRedG, kRedB, kTol, 'rb W<2 bl');
+  CheckBounds(F, 10, 10, 10, 29, 'rb W<2 bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFilled(30, 30, -20, -20), 'SPRectFilled neg');
+  MustTrue(Capture(F), 'capture rect neg');
+  CheckBounds(F, 10, 10, 29, 29, 'rect neg bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFilled(10.5, 10.5, 10, 10), 'SPRectFilled frac');
+  MustTrue(Capture(F), 'capture rect frac');
+  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'rect frac tl');
+  CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'rect frac inside br');
+  CheckBoundsTol(F, 10, 10, 20, 20, 1, 'rect frac bbox');
+
+  ClearBlack;
+  MustTrue(FRender.SPRect(50, 50, 20, 20,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect colors');
+  MustTrue(Capture(F), 'capture SPRect colors');
+  CheckPixel(F, 50, 50, 128, 0, 0, kAlphaTol, 'SPRect corner border');
+  CheckPixel(F, 60, 60, 0, 0, 128, kAlphaTol, 'SPRect fill center');
+
+  // W/H 0,1,2.
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFilled(10, 10, 0, 10), 'SPRectFilled W0');
+  MustTrue(Capture(F), 'capture W0');
+  MustTrue(CountNonBg(F) = 0, 'W0 empty');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFilled(10, 10, 1, 1), 'SPRectFilled 1x1');
+  MustTrue(Capture(F), 'capture 1x1');
+  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, '1x1 pixel');
+  MustTrue(CountNonBg(F) = 1, '1x1 count');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectBorder(10, 10, 2, 2), 'SPRectBorder 2x2');
+  MustTrue(Capture(F), 'capture 2x2');
+  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, '2x2 tl');
+  CheckPixel(F, 11, 11, kRedR, kRedG, kRedB, kTol, '2x2 br');
+  MustTrue(CountNonBg(F) = 4, '2x2 count');
+end;
+
+procedure cPrimitivesPixelsTests.TestSPFrameRef;
+var
+  F: TFrame;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 4), 'SPFrameFilled B4');
+  MustTrue(Capture(F), 'capture frame B4');
+  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame tl');
+  CheckPixel(F, 40, 40, 0, 0, 0, kTol, 'frame hole');
+  CheckBounds(F, 20, 20, 59, 49, 'frame B4 bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 0), 'SPFrameBorder B0');
+  MustTrue(Capture(F), 'capture frame border B0');
+  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame B0 tl');
+  CheckPixel(F, 39, 39, kRedR, kRedG, kRedB, kTol, 'frame B0 br');
+  CheckPixel(F, 30, 30, 0, 0, 0, kTol, 'frame B0 center');
+  CheckBounds(F, 20, 20, 39, 39, 'frame B0 bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(20, 20, 20, 20, 0), 'SPFrameFilled B0');
+  MustTrue(Capture(F), 'capture frame filled B0');
+  MustTrue(CountNonBg(F) = 0, 'frame filled B0 empty');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameBorder(40, 40, 20, 20, -2), 'SPFrameBorder B-2');
+  MustTrue(Capture(F), 'capture frame border B-2');
+  CheckPixel(F, 38, 38, kRedR, kRedG, kRedB, kTol, 'frame B-2 outer tl');
+  CheckPixel(F, 61, 61, kRedR, kRedG, kRedB, kTol, 'frame B-2 outer br');
+  CheckPixel(F, 40, 40, kRedR, kRedG, kRedB, kTol, 'frame B-2 inner tl');
+  CheckPixel(F, 59, 59, kRedR, kRedG, kRedB, kTol, 'frame B-2 inner br');
+  CheckPixel(F, 50, 50, 0, 0, 0, kTol, 'frame B-2 hole');
+  CheckPixel(F, 39, 39, 0, 0, 0, kTol, 'frame B-2 gap');
+  CheckBounds(F, 38, 38, 61, 61, 'frame B-2 bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(40, 40, 20, 20, -2), 'SPFrameFilled B-2');
+  MustTrue(Capture(F), 'capture frame filled B-2');
+  CheckPixel(F, 38, 38, kRedR, kRedG, kRedB, kTol, 'frame fill B-2 outer');
+  CheckPixel(F, 39, 50, kRedR, kRedG, kRedB, kTol, 'frame fill B-2 band');
+  CheckPixel(F, 50, 50, 0, 0, 0, kTol, 'frame fill B-2 hole');
+  CheckPixel(F, 40, 40, kRedR, kRedG, kRedB, kTol, 'frame fill B-2 inner edge');
+
+  // BWidth < 0 fill-only: band width 2, so nothing after removing borders.
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFillOnly(40, 40, 20, 20, -2), 'SPFrameFillOnly B-2');
+  MustTrue(Capture(F), 'capture frame fillonly B-2');
+  MustTrue(CountNonBg(F) = 0, 'frame fo B-2 empty');
+
+  // BWidth < -2 fill-only: outer band without 1px borders.
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFillOnly(40, 40, 20, 20, -3), 'SPFrameFillOnly B-3');
+  MustTrue(Capture(F), 'capture frame fillonly B-3');
+  CheckPixel(F, 38, 38, kRedR, kRedG, kRedB, kTol, 'frame fo B-3 band');
+  CheckPixel(F, 37, 37, 0, 0, 0, kTol, 'frame fo B-3 outer border');
+  CheckPixel(F, 40, 40, 0, 0, 0, kTol, 'frame fo B-3 inner border');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 10), 'SPFrameBorder big');
+  MustTrue(Capture(F), 'capture frame big');
+  CheckPixel(F, 30, 30, kRedR, kRedG, kRedB, kTol, 'frame big center');
+  CheckBounds(F, 20, 20, 39, 39, 'frame big bbox');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFillOnly(20, 20, 20, 20, 2), 'SPFrameFillOnly B2');
+  MustTrue(Capture(F), 'capture frame fo B2');
+  MustTrue(CountNonBg(F) = 0, 'frame fo B2 empty');
+end;
+
 {
   Main program
 }
@@ -1339,6 +1631,42 @@ begin
   try
     MainTest.AddWriter(cCHXTWConsole);
     AddJSONWriter(MainTest, 'TestPrimitivesPixels', JSONWriter);
+
+    if GetEnvironmentVariable('CHX_RUN_SPREF') <> '' then
+    begin
+      // Phase 0 reference tests: run only SP ref cases.
+      MainTest.SetCaseEnabled('TestEllipseBorder', False);
+      MainTest.SetCaseEnabled('TestEllipseFilled', False);
+      MainTest.SetCaseEnabled('TestEllipseFillOnly', False);
+      MainTest.SetCaseEnabled('TestEllipseSymmetry', False);
+      MainTest.SetCaseEnabled('TestEllipseExtremeRatios', False);
+      MainTest.SetCaseEnabled('TestEllipseDegenerate', False);
+      MainTest.SetCaseEnabled('TestEllipseNegativeRadii', False);
+      MainTest.SetCaseEnabled('TestEllipseInRect', False);
+      MainTest.SetCaseEnabled('TestEllipseAlpha', False);
+      MainTest.SetCaseEnabled('TestEllipseClipping', False);
+      MainTest.SetCaseEnabled('TestEllipseNonFinite', False);
+      MainTest.SetCaseEnabled('TestEllipseColors', False);
+      MainTest.SetCaseEnabled('TestFPvsSP', False);
+      MainTest.SetCaseEnabled('TestPointAndLine', False);
+      MainTest.SetCaseEnabled('TestRectAndFrame', False);
+      MainTest.SetCaseEnabled('TestCirclePixels', False);
+      MainTest.SetCaseEnabled('TestTriangleQuadPolygon', False);
+      MainTest.SetCaseEnabled('TestSPLineRef', True);
+      MainTest.SetCaseEnabled('TestSPLinesRef', True);
+      MainTest.SetCaseEnabled('TestSPRectRef', True);
+      MainTest.SetCaseEnabled('TestSPFrameRef', True);
+    end
+    else
+    begin
+      // Reference tests are targets for the SP line/rect/frame RoadMap.
+      // SP line/rect/frame reference tests now pass and run by default.
+      MainTest.SetCaseEnabled('TestSPLineRef', True);
+      MainTest.SetCaseEnabled('TestSPLinesRef', True);
+      MainTest.SetCaseEnabled('TestSPRectRef', True);
+      MainTest.SetCaseEnabled('TestSPFrameRef', True);
+    end;
+
     ExitCode := MainTest.RunAllCases;
     CheckJSONSaveError(JSONWriter, ExitCode);
   finally

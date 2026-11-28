@@ -64,32 +64,102 @@ begin
   Result := SPLine(P1.X, P1.Y, P2.X, P2.Y);
 end;
 
-function cCHXSDL3Renderer.SPLine(const X1, Y1, X2, Y2 : CFloat) : Boolean;
-{
-  ToDo: Make pixelated line with subpixel adaptation.
-}
+function cCHXSDL3Renderer.SPLinePlot(const X1, Y1, X2, Y2 : CFloat;
+  const SkipFirst : Boolean) : Boolean;
+var
+  dX, dY, aDX, aDY, MaxD, t : CFloat;
+  N, i, i0, PX, PY, PrevX, PrevY : Integer;
 begin
-  if SameValue(X1, X2) then // Vertical Line
+  if not (CHXSDL3IsFinite(X1) and CHXSDL3IsFinite(Y1)
+    and CHXSDL3IsFinite(X2) and CHXSDL3IsFinite(Y2)) then
   begin
-    if SameValue(Y1, Y2) then // Actually a Point
-      Exit(SPPoint(X1, Y2));
+    SDL_SetError('%s(%s) %s: Non-finite line coordinates',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
+    Exit(False);
+  end;
 
+  dX := X2 - X1;
+  dY := Y2 - Y1;
+  aDX := Abs(dX);
+  aDY := Abs(dY);
+  MaxD := Max(aDX, aDY);
+
+  if MaxD < 1 then
+  begin
+    if SkipFirst then Exit(True);
+    Exit(SPPoint(X1, Y1));
+  end;
+
+  if MaxD > MaxRasterIterations then
+  begin
+    SDL_SetError('%s(%s) %s: Line length(%f) > %d',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+      MaxD, MaxRasterIterations]);
+    Exit(False);
+  end;
+
+  // Axis-aligned lines keep the fast rect path.
+  if SameValue(X1, X2) then
+  begin
+    if SkipFirst then
+    begin
+      if Y2 > Y1 then
+        Exit(SPRectFilled(X2, Y1 + 1, 1, Y2 - Y1))
+      else
+        Exit(SPRectFilled(X2, Y2, 1, Y1 - Y2));
+    end;
     if Y1 < Y2 then
       Exit(SPRectFilled(X1, Y1, 1, Y2 - Y1 + 1))
     else
       Exit(SPRectFilled(X1, Y1 + 1, 1, Y2 - Y1 - 1));
   end;
 
-  if SameValue(Y1, Y2) then // Horizontal Line
+  if SameValue(Y1, Y2) then
   begin
+    if SkipFirst then
+    begin
+      if X2 > X1 then
+        Exit(SPRectFilled(X1 + 1, Y2, X2 - X1, 1))
+      else
+        Exit(SPRectFilled(X2, Y2, X1 - X2, 1));
+    end;
     if X1 < X2 then
       Exit(SPRectFilled(X1, Y1, X2 - X1 + 1, 1))
     else
       Exit(SPRectFilled(X1 + 1, Y1, X2 - X1 - 1, 1));
   end;
 
-  // Diagonal line
-  Result := SDL_RenderLine(SDLRenderer, X1, Y1, X2, Y2);
+  N := Trunc(MaxD);
+  Result := True;
+  if SkipFirst then
+  begin
+    i0 := 1;
+    PrevX := Floor(X1 + 0.5);
+    PrevY := Floor(Y1 + 0.5);
+  end
+  else
+  begin
+    i0 := 0;
+    PrevX := High(Integer);
+    PrevY := High(Integer);
+  end;
+  for i := i0 to N do
+  begin
+    t := i / N;
+    PX := Floor(X1 + dX * t + 0.5);
+    PY := Floor(Y1 + dY * t + 0.5);
+    if (PX <> PrevX) or (PY <> PrevY) then
+    begin
+      Result := Point(PX, PY) and Result;
+      PrevX := PX;
+      PrevY := PY;
+    end;
+  end;
+end;
+
+function cCHXSDL3Renderer.SPLine(const X1, Y1, X2, Y2 : CFloat) : Boolean;
+begin
+  Result := SPLinePlot(X1, Y1, X2, Y2, False);
 end;
 
 function cCHXSDL3Renderer.SPLine(const Seg : TCHXSDLFSegment) : Boolean;
@@ -142,15 +212,18 @@ end;
 
 function cCHXSDL3Renderer.SPLinesUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst, Count : CInt) : Boolean;
-{ Notes about SDL_RenderLines:
-
-  - It doesn't draw anything with `Count <= 0`.
-  - No error with negative `Count`.
-  - If `Count` exceeds array end, it doesn't care and draw lines with
-      "invalid" data (usually 0,0). No error, but this time is logical.
-}
+var
+  i : Integer;
 begin
-  Result := SDL_RenderLines(SDLRenderer, @PArr[idxFirst], Count)
+  Result := True;
+  if Count <= 0 then Exit;
+  if Count = 1 then Exit(Point(PArr[idxFirst]));
+
+  Result := SPLinePlot(PArr[idxFirst].X, PArr[idxFirst].Y,
+    PArr[idxFirst + 1].X, PArr[idxFirst + 1].Y, False);
+  for i := idxFirst + 1 to idxFirst + Count - 2 do
+    Result := SPLinePlot(PArr[i].X, PArr[i].Y,
+      PArr[i + 1].X, PArr[i + 1].Y, True) and Result;
 end;
 
 function cCHXSDL3Renderer.SPLines(const PArr : TSDLFPointDynArray;
@@ -165,7 +238,7 @@ begin
   if Count = 1 then
     Exit(Point(PArr[idxFirst]) and Result);
 
-  Result := LinesUnsafe(PArr, idxFirst, Count) and Result;
+  Result := SPLinesUnsafe(PArr, idxFirst, Count) and Result;
 end;
 
 {
@@ -220,22 +293,38 @@ end;
 function cCHXSDL3Renderer.SPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat)
   : Boolean;
 begin
-  // ToDo: Draw pixelized lines
-  Result := LineMirrorH(X1, Y1, X2, Y2, OffsetX);
+  if SameValue(X1, X2) and SameValue(Y1, Y2) then
+    Exit(SPPointMirrorH(X1, Y2, OffsetX));
+
+  Result := SPLine(OffsetX - X1, Y1, OffsetX - X2, Y2)
+        and SPLine(OffsetX + X1, Y1, OffsetX + X2, Y2);
 end;
 
 function cCHXSDL3Renderer.SPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat)
   : Boolean;
 begin
-  // ToDo: Draw pixelized lines
-  Result := LineMirrorV(X1, Y1, X2, Y2, OffsetY);
+  if SameValue(X1, X2) and SameValue(Y1, Y2) then
+    Exit(SPPointMirrorV(X1, Y2, OffsetY));
+
+  Result := SPLine(X1, OffsetY - Y1, X2, OffsetY - Y2)
+      and SPLine(X1, OffsetY + Y1, X2, OffsetY + Y2);
 end;
 
 function cCHXSDL3Renderer.SPLineMirrorHV(
   const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat): Boolean;
+var
+  P1XL, P1XR, P1YU, P1YD, P2XL, P2XR, P2YU, P2YD : CFloat;
 begin
-  // ToDo: Draw pixelized lines
-  Result := LineMirrorHV(X1, Y1, X2, Y2, OffsetX, OffsetY);
+  if SameValue(X1, X2) and SameValue(Y1, Y2) then
+    Exit(SPPointMirrorHV(X1, Y2, OffsetX, OffsetY));
+
+  P1XL := OffsetX - X1; P1YU := OffsetY - Y1;
+  P1XR := OffsetX + X1; P1YD := OffsetY + Y1;
+  P2XL := OffsetX - X2; P2YU := OffsetY - Y2;
+  P2XR := OffsetX + X2; P2YD := OffsetY + Y2;
+
+  Result := SPLine(P1XL, P1YU, P2XL, P2YU) and SPLine(P1XR, P1YU, P2XR, P2YU)
+        and SPLine(P1XL, P1YD, P2XL, P2YD) and SPLine(P1XR, P1YD, P2XR, P2YD);
 end;
 
 {

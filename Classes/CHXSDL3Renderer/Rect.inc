@@ -121,43 +121,110 @@ end;
 function cCHXSDL3Renderer.SPRect(const aRect: TSDL_FRect;
   const BorderC, FillC: TSDL_FColor): Boolean;
 begin
-  Result := Rect(aRect, BorderC, FillC); // Same as default
+  Result := PushDrawColor(FillC);
+
+  if BorderC = FillC then
+  begin
+    Result := SPRectFilled(aRect) and Result;
+    Exit(PopDrawColor and Result);
+  end;
+
+  if FillC.A > 0 then
+    Result := SPRectFillOnly(aRect) and Result;
+
+  if BorderC.A > 0 then
+    Result := SetDrawColor(BorderC) // Don't Push
+      and SPRectBorder(aRect)
+      and Result;
+
+  Result := PopDrawColor and Result;
 end;
 
 function cCHXSDL3Renderer.SPRect(const X, Y, W, H: CFloat;
   const BorderC, FillC: TSDL_FColor): Boolean;
 begin
-  Result := Rect(X, Y, W, H, BorderC, FillC); // Same as default
+  Result := SPRect(SDLFRect(X, Y, W, H), BorderC, FillC);
 end;
 
 function cCHXSDL3Renderer.SPRectBorder(const aRect: TSDL_FRect): Boolean;
+var
+  X, Y, W, H : CFloat;
+  IW, IH : Integer;
+  R : TSDL_FRect;
 begin
-  Result := RectBorder(aRect); // Same as default
+  X := aRect.X; Y := aRect.Y; W := aRect.W; H := aRect.H;
+  if W < 0 then begin X += W; W := -W; end;
+  if H < 0 then begin Y += H; H := -H; end;
+  if (W <= 0) or (H <= 0) then Exit(True);
+
+  IW := Trunc(W + 0.5); if IW < 1 then IW := 1;
+  IH := Trunc(H + 0.5); if IH < 1 then IH := 1;
+
+  if (IW < 2) or (IH < 2) then
+  begin
+    R := SDLFRect(X, Y, IW, IH);
+    Exit(SDL_RenderFillRect(SDLRenderer, @R));
+  end;
+
+  R := SDLFRect(X, Y, IW, 1);
+  Result := SDL_RenderFillRect(SDLRenderer, @R);
+  R := SDLFRect(X, Y + IH - 1, IW, 1);
+  Result := SDL_RenderFillRect(SDLRenderer, @R) and Result;
+  R := SDLFRect(X, Y + 1, 1, IH - 2);
+  Result := SDL_RenderFillRect(SDLRenderer, @R) and Result;
+  R := SDLFRect(X + IW - 1, Y + 1, 1, IH - 2);
+  Result := SDL_RenderFillRect(SDLRenderer, @R) and Result;
 end;
 
 function cCHXSDL3Renderer.SPRectBorder(const X, Y, W, H: CFloat): Boolean;
 begin
-  Result := RectBorder(X, Y, W, H); // Same as default
+  Result := SPRectBorder(SDLFRect(X, Y, W, H));
 end;
 
 function cCHXSDL3Renderer.SPRectFilled(const aRect: TSDL_FRect): Boolean;
+var
+  X, Y, W, H : CFloat;
+  IW, IH : Integer;
+  R : TSDL_FRect;
 begin
-  Result := RectFilled(aRect); // Same as default
+  X := aRect.X; Y := aRect.Y; W := aRect.W; H := aRect.H;
+  if W < 0 then begin X += W; W := -W; end;
+  if H < 0 then begin Y += H; H := -H; end;
+  if (W <= 0) or (H <= 0) then Exit(True);
+
+  IW := Trunc(W + 0.5); if IW < 1 then IW := 1;
+  IH := Trunc(H + 0.5); if IH < 1 then IH := 1;
+  R := SDLFRect(X, Y, IW, IH);
+  Result := SDL_RenderFillRect(SDLRenderer, @R);
 end;
 
 function cCHXSDL3Renderer.SPRectFilled(const X, Y, W, H: CFloat): Boolean;
 begin
-  Result := RectFilled(X, Y, W, H); // Same as default
+  Result := SPRectFilled(SDLFRect(X, Y, W, H));
 end;
 
 function cCHXSDL3Renderer.SPRectFillOnly(const aRect: TSDL_FRect): Boolean;
+var
+  X, Y, W, H : CFloat;
+  IW, IH : Integer;
+  R : TSDL_FRect;
 begin
-  Result := RectFillOnly(aRect); // Same as default
+  X := aRect.X; Y := aRect.Y; W := aRect.W; H := aRect.H;
+  if W < 0 then begin X += W; W := -W; end;
+  if H < 0 then begin Y += H; H := -H; end;
+  if (W <= 0) or (H <= 0) then Exit(True);
+
+  IW := Trunc(W + 0.5); if IW < 1 then IW := 1;
+  IH := Trunc(H + 0.5); if IH < 1 then IH := 1;
+  if (IW <= 2) or (IH <= 2) then Exit(True);
+
+  R := SDLFRect(X + 1, Y + 1, IW - 2, IH - 2);
+  Result := SDL_RenderFillRect(SDLRenderer, @R);
 end;
 
 function cCHXSDL3Renderer.SPRectFillOnly(const X, Y, W, H: CFloat): Boolean;
 begin
-  Result := RectFillOnly(X, Y, W, H); // Same as default
+  Result := SPRectFillOnly(SDLFRect(X, Y, W, H));
 end;
 
 (*

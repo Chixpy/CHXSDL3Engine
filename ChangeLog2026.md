@@ -1,5 +1,23 @@
 # ChangeLog 2026
 
+## 2026-11-28 17:29
+
+Implement pixelated SP line, rect and frame primitives
+
+### Renderer
+- `Classes/ucCHXSDL3Renderer.pas`: add `SPLinePlot` helper declaration; update PasDoc for SP line/rect/frame semantics and fix the copy-paste frame doc comments.
+- `Classes/CHXSDL3Renderer/Line.inc`: `SPLine` uses a pixelated DDA with subpixel offset, NaN/Inf/length checks, and point fallback for length < 1; `SPLines`/`SPLinesUnsafe` draw pixelated segments without double-drawing shared vertices and no longer call `LinesUnsafe`; `SPLineMirrorH/V/HV` use SP line/mirror primitives.
+- `Classes/CHXSDL3Renderer/Rect.inc`: `SPRectFilled`/`SPRectFillOnly` normalize W/H, round size to integer (min 1 px), keep fractional position and no-op on empty rects; `SPRectBorder` draws four 1 px bands (fills when W/H < 2); `SPRect` dispatches to SP fill/border with `PushDrawColor`/`PopDrawColor`.
+- `Classes/CHXSDL3Renderer/Frame.inc`: `SPFrame*` use SP rect primitives. `BWidth=0` draws a single border, `BWidth<0` expands outward, large positive `BWidth` fills, and fill-only draws nothing when the effective band width is <= 2.
+
+### Tests
+- `Tests/TestPrimitivesPixels.pas`: add SP line/lines/rect/frame reference pixel tests; `TestSPLineRef`, `TestSPLinesRef`, `TestSPRectRef` and `TestSPFrameRef` are enabled in the normal suite (21 cases, 0 skipped).
+
+### Docs
+- `CheatSheet.md`: add SP line/rect/frame signatures and short SP semantics.
+- `README.md`: update known limitations (SP diagonal lines/rect/frame done; SP RegPoly still pending).
+
+Verification: `SDL_VIDEODRIVER=dummy ./run_tests.sh` (all headless suites green), `TestPrimitivesPixels` (21 ok, 0 skipped, 0 leaks), affected primitive demos compile.
 ## 2026-11-28 12:33
 
 Complete the ellipse FP family and add primitive pixel tests

@@ -126,7 +126,7 @@ begin
     case DrawMode of
       dmDefault : Render.EllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
       dmSubPixel : Render.SPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
-      // dmFullPixel : Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
+      dmFullPixel : Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
     end;
   end;
 
@@ -136,7 +136,7 @@ begin
     case DrawMode of
       dmDefault : Render.EllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
       dmSubPixel : Render.SPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
-      // dmFullPixel : Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
+      dmFullPixel : Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
     end;
   end;
 
@@ -146,8 +146,8 @@ begin
         BorderColor, FillColor);
       dmSubPixel : Render.SPEllipse(CenterX, CenterY, RadiusX, RadiusY,
         BorderColor, FillColor);
-      // dmFullPixel : Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
-      //   BorderColor, FillColor);
+      dmFullPixel : Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
+        BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;
@@ -158,7 +158,7 @@ begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
   Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
-  Render.DebugTextF(0, 10, 'RadiusX = %g RadiusY = %g', [RadiusX, RadiusY]);
+  Render.DebugTextF(0, 10, 'RadiusX = %.4f RadiusY = %.4f', [RadiusX, RadiusY]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');

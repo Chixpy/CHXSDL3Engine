@@ -142,10 +142,16 @@ Omitted:
   - Lines:
     - [T]**Line** (P1, P2) : Boolean
       - (X1, Y1, X2, Y2) : Boolean
+    - **SPLine** (P1, P2) : Boolean
+      - (X1, Y1, X2, Y2) : Boolean
     - [T]**Lines**[Unsafe] (PointArr, idxFirst, Count) : Boolean
+    - **SPLines**[Unsafe] (PointArr, idxFirst, Count) : Boolean
     - **LineMirrorH** (X1, Y1, X2, Y2, OffsetX) : Boolean
     - **LineMirrorV** (X1, Y1, X2, Y2, OffsetY) : Boolean
     - **LineMirrorHV** (X1, Y1, X2, Y2, OffsetX, OffsetY) : Boolean
+    - **SPLineMirrorH** (X1, Y1, X2, Y2, OffsetX) : Boolean
+    - **SPLineMirrorV** (X1, Y1, X2, Y2, OffsetY) : Boolean
+    - **SPLineMirrorHV** (X1, Y1, X2, Y2, OffsetX, OffsetY) : Boolean
   - Triangles:
     - **TriangleUnsafe** (PointArr, idxFirst, BorderC, FillC) : Boolean
     - **Triangle** (PointArr, idxFirst, BorderC, FillC) : Boolean
@@ -163,12 +169,27 @@ Omitted:
       - (X, Y, W, H) : Boolean
     - **RectFillOnly** (aRect) : Boolean
       - (X, Y, W, H) : Boolean
+    - **SPRect** (aRect, BorderC, FillC) : Boolean
+      - (X, Y, W, H, BorderC, FillC) : Boolean
+    - **SPRect**[Border|Filled|FillOnly] (aRect) : Boolean
+      - (X, Y, W, H) : Boolean
     - **Rects**[Border|Filled][Unsafe] (RectArr, idxFirst, Count) : Boolean
   - Frames (Axis Aligned):
     - **Frame** (Rect, BWidth, BorderC, FillC) : Boolean
       - (X, Y, W, H, BWidth, BorderC, FillC) : Boolean
     - **Frame**[Border|Filled|FillOnly] (Rect, BWidth) : Boolean
       - (X, Y, W, H, BWidth) : Boolean
+    - **SPFrame** (Rect, BWidth, BorderC, FillC) : Boolean
+      - (X, Y, W, H, BWidth, BorderC, FillC) : Boolean
+    - **SPFrame**[Border|Filled|FillOnly] (Rect, BWidth) : Boolean
+      - (X, Y, W, H, BWidth) : Boolean
+   - SP line/rect/frame semantics:
+     - `SPLine`: pixelated DDA, no antialiasing; length < 1 draws a point;
+       shared `SPLines` vertices drawn once.
+     - `SPRect`: normalizes W/H, rounds size to integer (min 1 px when
+       W/H > 0), keeps fractional position; `W < 2` or `H < 2` border fills.
+     - `SPFrame`: `BWidth=0` single border; `BWidth<0` expands outward;
+       `|BWidth|<=2` fill-only draws nothing; large positive `BWidth` fills.
   - Quadrilaterals:
     - **QuadUnsafe** (PointArr, idxFirst, BorderC, FillC) : Boolean
     - **Quad** (PointArr, idxFirst, BorderC, FillC) : Boolean

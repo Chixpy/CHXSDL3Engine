@@ -139,8 +139,9 @@ unit ucCHXSDL3Renderer;
     - `FP[x]`: classic integer algorithms with rounded coords. `FPPoint[s]`
       exist; the ellipse family is being completed first and the rest of the
       primitives are still pending.
-    - `SP[x]`: classic integer algorithms with subpixel adaptation. `Line`
-      and `RegPoly` still need real implementations.
+    - `SP[x]`: classic integer algorithms with subpixel adaptation. `RegPoly`
+      still needs a real implementation; `Line`, `Rect` and `Frame` now use
+      pixelated SP rasterization.
   - Logical Presentation quirks with _Integer Algorithms_:
     - _Points_ are drawn at subpixel position with scaled size. Lines
       (and Rects) are 1 scaled to point thick. Filled Rects are drawn at
@@ -234,6 +235,11 @@ type
       @returns(@False if SDL can't provide a valid size. In that case the
         output values must be ignored.)
     *)
+
+    function SPLinePlot(const X1, Y1, X2, Y2 : CFloat;
+      const SkipFirst : Boolean) : Boolean;
+    //< Draw a pixelated SP line. When SkipFirst is True, the first pixel is
+    //< not drawn (used to avoid double alpha at shared polyline vertices).
 
   public
     SDLRenderer : PSDL_Renderer;
@@ -553,11 +559,14 @@ type
     function SPLine(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
     {< Draw a line with current draw color.
 
-      If `(Abs(X1 - X2) < 1) or (Abs(Y1 - Y2) < 1)`, it draws a full pixel.
+      `Line` uses SDL's geometric line. `SPLine` rasterizes a 1px pixelated
+      line with subpixel offset (DDA), no antialiasing. `SPLine` draws a point
+      when the length is < 1, rejects `NaN`/`Inf` and lengths above
+      `MaxRasterIterations`, and keeps axis-aligned lines as filled rects.
 
-      @note(Renderer Logical Presentation draw it _smooth_, with 1 logical
-        pixel of width. If Length < 2, 2 logical pixels will overlap their
-        opacity. This was fixed for Horizintal and Vertical lines...)
+      @note(Renderer Logical Presentation draws default `Line` _smooth_, with
+        1 logical pixel of width. If Length < 2, 2 logical pixels will overlap
+        their opacity. This was fixed for horizontal and vertical lines.)
 
       @param(P1 First point coordinates.)
       @param(P2 Second point coordinates.)
@@ -580,9 +589,12 @@ type
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
     {<< Draw an array of concatenated lines with current draw color.
 
-      @note(Renderer Logical Presentation draw it _smooth_, with 1 logical
-        pixel of width. If Length < 2, 2 logical pixels will overlap their
-        opacity.)
+      `Lines` uses SDL's geometric lines. `SPLines` draws pixelated segments
+      with `SPLine` and does not draw shared polyline vertices twice.
+
+      @note(Renderer Logical Presentation draws default `Lines` _smooth_, with
+        1 logical pixel of width. If Length < 2, 2 logical pixels will overlap
+        their opacity.)
 
       @param(PArr Array of points.)
       @param(idxFirst First point of the first line.)
@@ -800,6 +812,10 @@ type
     {<< Draw a filled Axis Aligned Rectangle and its border with
        different colors.
 
+      `SPRect*` normalizes negative W/H, rounds size to integer (minimum 1 px
+      when W/H > 0), keeps fractional position, and does not include
+      `X + W`/`Y + H`. `SPRectBorder` fills the rect when `W < 2` or `H < 2`.
+
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
       @param(Y Vertical coordinate of the top left corner.)
@@ -819,6 +835,9 @@ type
     // function SPRectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
     {<< Draw an Axis Aligned Rectangle border with current color.
 
+      `SPRectBorder` uses 4 pixelated bands and fills the rect when
+      `W < 2` or `H < 2`.
+
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
       @param(Y Vertical coordinate of the top left corner.)
@@ -833,6 +852,8 @@ type
     function SPRectFilled(const X, Y, W, H : CFloat) : Boolean; overload;
       inline;
     {<< Draw a filled Axis Aligned Rectangle with current color.
+
+      `SPRectFilled` keeps fractional position and rounds size to integer.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -849,6 +870,9 @@ type
       inline;
     // function RectFillOnly(const X, Y, W, H : CFloat) : Boolean; overload;
     {<< Draw the fill of Axis Aligned Rectangle with current color.
+
+      `SPRectFillOnly` excludes the 1 px border and returns True when there is
+      no inner area.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -913,16 +937,18 @@ type
       : Boolean; overload; inline;
     function SPFrameBorder(const X, Y, W, H, BWidth : CFloat) : Boolean;
       overload; inline;
-    {<< Draw the border of a Axis Aligned Rectangle with rounded corners
-      with a Circle.
+    {<< Draw the border of an axis-aligned frame.
 
-      @param(aRect Rectangle to Draw.)
+      `SPFrameBorder` draws pixelated SP rect borders. `BWidth=0` draws a
+      single border; `BWidth<0` expands outward; positive `BWidth >= W/2` or
+      `>= H/2` fills the rect.
 
-      @param(X Horizontal position of the top left "corner".)
-      @param(Y Vertical position of the top left "corner".)
+      @param(aRect Rectangle to draw.)
+      @param(X Horizontal position of the top left corner.)
+      @param(Y Vertical position of the top left corner.)
       @param(W Width of the rectangle.)
       @param(H Height of the rectangle.)
-      @param(R Radius of the corners.)
+      @param(BWidth Border width.)
     }
 
     function FrameFilled(const aRect : TSDL_FRect; BWidth : CFloat)
@@ -933,16 +959,17 @@ type
       : Boolean; overload; inline;
     function SPFrameFilled(const X, Y, W, H, BWidth : CFloat) : Boolean;
       overload; inline;
-    {<< Draw the border of a Axis Aligned Rectangle with rounded corners
-      with a Circle.
+    {<< Draw a filled axis-aligned frame.
 
-      @param(aRect Rectangle to Draw.)
+      `SPFrameFilled` draws pixelated SP bands. `BWidth=0` draws nothing;
+      `BWidth<0` fills the outward band.
 
-      @param(X Horizontal position of the top left "corner".)
-      @param(Y Vertical position of the top left "corner".)
+      @param(aRect Rectangle to draw.)
+      @param(X Horizontal position of the top left corner.)
+      @param(Y Vertical position of the top left corner.)
       @param(W Width of the rectangle.)
       @param(H Height of the rectangle.)
-      @param(R Radius of the corners.)
+      @param(BWidth Border width.)
     }
 
     function FrameFillOnly(aRect : TSDL_FRect; const BWidth : CFloat)
@@ -953,16 +980,17 @@ type
       : Boolean; overload; inline;
     function SPFrameFillOnly(const X, Y, W, H, BWidth : CFloat) : Boolean;
       overload; inline;
-    {<< Draw the border of a Axis Aligned Rectangle with rounded corners
-      with a Circle.
+    {<< Draw the fill of an axis-aligned frame without the 1 px border.
 
-      @param(aRect Rectangle to Draw.)
+      `SPFrameFillOnly` draws nothing when the effective band width is <= 2;
+      `BWidth<0` fills the outward band without 1 px borders.
 
-      @param(X Horizontal position of the top left "corner".)
-      @param(Y Vertical position of the top left "corner".)
+      @param(aRect Rectangle to draw.)
+      @param(X Horizontal position of the top left corner.)
+      @param(Y Vertical position of the top left corner.)
       @param(W Width of the rectangle.)
       @param(H Height of the rectangle.)
-      @param(R Radius of the corners.)
+      @param(BWidth Border width.)
     }
 
   {

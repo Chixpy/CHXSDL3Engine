@@ -130,7 +130,7 @@ begin
     case DrawMode of
       dmDefault : Render.EllipseInRectBorder(Rect);
       dmSubPixel : Render.SPEllipseInRectBorder(Rect);
-      // dmFullPixel : Render.FPEllipseInRectBorder(RectInt);
+      dmFullPixel : Render.FPEllipseInRectBorder(Rect);
     end;
   end;
 
@@ -140,7 +140,7 @@ begin
     case DrawMode of
       dmDefault : Render.EllipseInRectFilled(Rect);
       dmSubPixel : Render.SPEllipseInRectFilled(Rect);
-      // dmFullPixel : Render.FPEllipseInRectFilled(RectInt);
+      dmFullPixel : Render.FPEllipseInRectFilled(Rect);
     end;
   end;
 
@@ -148,7 +148,7 @@ begin
     case DrawMode of
       dmDefault : Render.EllipseInRect(Rect, BorderColor, FillColor);
       dmSubPixel : Render.SPEllipseInRect(Rect, BorderColor, FillColor);
-      // dmFullPixel : Render.FPEllipseInRect(RectInt, BorderColor, FillColor);
+      dmFullPixel : Render.FPEllipseInRect(Rect, BorderColor, FillColor);
     end;
 
   // Reference Rect
@@ -163,7 +163,7 @@ begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
   Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
-  Render.DebugTextF(0, 10, 'DiamX = %g DiamY = %g', [Rect.X, Rect.Y]);
+  Render.DebugTextF(0, 10, 'DiamX = %.4f DiamY = %.4f', [Rect.W, Rect.H]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');
