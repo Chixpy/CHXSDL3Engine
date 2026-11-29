@@ -547,18 +547,18 @@ begin
 
   if BorderC = FillC then
   begin
-    Result := SPEllipseFilled(Round(X), Round(Y), Round(RX), Round(RY))
+    Result := SPEllipseFilled(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY))
       and Result;
     Exit(PopDrawColor and Result);
   end;
 
   if FillC.A > 0 then
-    Result := SPEllipseFillOnly(Round(X), Round(Y), Round(RX), Round(RY))
+    Result := SPEllipseFillOnly(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY))
       and Result;
 
   if BorderC.A > 0 then
     Result := SetDrawColor(BorderC) // Don't Push
-      and SPEllipseBorder(Round(X), Round(Y), Round(RX), Round(RY))
+      and SPEllipseBorder(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY))
       and Result;
 
   Result := PopDrawColor and Result;
@@ -575,7 +575,7 @@ begin
     Exit(False);
   end;
 
-  Result := SPEllipseBorder(Round(X), Round(Y), Round(RX), Round(RY));
+  Result := SPEllipseBorder(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY));
 end;
 
 function cCHXSDL3Renderer.FPEllipseFilled(const X, Y, RX, RY: CFloat)
@@ -589,7 +589,7 @@ begin
     Exit(False);
   end;
 
-  Result := SPEllipseFilled(Round(X), Round(Y), Round(RX), Round(RY));
+  Result := SPEllipseFilled(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY));
 end;
 
 function cCHXSDL3Renderer.FPEllipseFillOnly(const X, Y, RX, RY: CFloat)
@@ -603,7 +603,7 @@ begin
     Exit(False);
   end;
 
-  Result := SPEllipseFillOnly(Round(X), Round(Y), Round(RX), Round(RY));
+  Result := SPEllipseFillOnly(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY));
 end;
 
 {
@@ -830,8 +830,8 @@ begin
     Exit(False);
   end;
 
-  Result := SPEllipseInRect(Round(X), Round(Y), Round(W), Round(H),
-    BorderC, FillC);
+  Result := SPEllipseInRect(CHXSDL3Round(X), CHXSDL3Round(Y),
+    CHXSDL3Round(W), CHXSDL3Round(H), BorderC, FillC);
 end;
 
 function cCHXSDL3Renderer.FPEllipseInRectBorder(const aRect: TSDL_FRect)
@@ -850,7 +850,8 @@ begin
     Exit(False);
   end;
 
-  Result := SPEllipseInRectBorder(Round(X), Round(Y), Round(W), Round(H));
+  Result := SPEllipseInRectBorder(CHXSDL3Round(X), CHXSDL3Round(Y),
+    CHXSDL3Round(W), CHXSDL3Round(H));
 end;
 
 function cCHXSDL3Renderer.FPEllipseInRectFilled(const aRect: TSDL_FRect)
@@ -869,7 +870,8 @@ begin
     Exit(False);
   end;
 
-  Result := SPEllipseInRectFilled(Round(X), Round(Y), Round(W), Round(H));
+  Result := SPEllipseInRectFilled(CHXSDL3Round(X), CHXSDL3Round(Y),
+    CHXSDL3Round(W), CHXSDL3Round(H));
 end;
 
 function cCHXSDL3Renderer.FPEllipseInRectFillOnly(const aRect: TSDL_FRect)
@@ -888,7 +890,8 @@ begin
     Exit(False);
   end;
 
-  Result := SPEllipseInRectFillOnly(Round(X), Round(Y), Round(W), Round(H));
+  Result := SPEllipseInRectFillOnly(CHXSDL3Round(X), CHXSDL3Round(Y),
+    CHXSDL3Round(W), CHXSDL3Round(H));
 end;
 
 {< This source is free software; you can redistribute it and/or modify it under

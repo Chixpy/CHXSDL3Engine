@@ -76,6 +76,8 @@ type
     function MirrorFrameH(const Src: TFrame; const Cx: Integer): TFrame;
     function MirrorFrameV(const Src: TFrame; const Cy: Integer): TFrame;
 
+    procedure CheckFPLineSP(const X1, Y1, X2, Y2: CFloat;
+      const Msg: String);
     procedure CheckSPFP(const X, Y, RX, RY: CFloat; const Msg: String);
     procedure CheckFPRounding(const X, Y, RX, RY: CFloat; const Msg: String);
     procedure CheckSPFPInRect(const X, Y, W, H: CFloat; const Msg: String);
@@ -102,6 +104,7 @@ type
     procedure TestRectAndFrame;
     procedure TestCirclePixels;
     procedure TestTriangleQuadPolygon;
+    procedure TestFPLineRef;
     procedure TestSPLineRef;
     procedure TestSPLinesRef;
     procedure TestSPRectRef;
@@ -427,6 +430,20 @@ begin
     Msg + ': FP fill-only');
   MustTrue(Capture(B), Msg + ': capture FP fill-only');
   CheckFrameEqual(A, B, Msg + ': fill-only');
+end;
+
+procedure cPrimitivesPixelsTests.CheckFPLineSP(const X1, Y1, X2, Y2: CFloat;
+  const Msg: String);
+var
+  A, B: TFrame;
+begin
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLine(X1, Y1, X2, Y2), Msg + ': FPLine');
+  MustTrue(Capture(A), Msg + ': capture FPLine');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(X1, Y1, X2, Y2), Msg + ': SPLine');
+  MustTrue(Capture(B), Msg + ': capture SPLine');
+  CheckFrameEqual(A, B, Msg + ': FPLine vs SPLine');
 end;
 
 procedure cPrimitivesPixelsTests.CheckFPRounding(const X, Y, RX, RY: CFloat;
@@ -1328,6 +1345,87 @@ begin
     'polygon fill-only inside');
 end;
 
+procedure cPrimitivesPixelsTests.TestFPLineRef;
+var
+  A, B: TFrame;
+  P1, P2: TSDL_FPoint;
+  Seg: TCHXSDLFSegment;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // FPLine with integer coordinates matches SPLine pixel for pixel.
+  CheckFPLineSP(20, 40, 60, 40, 'horizontal');
+  CheckFPLineSP(80, 20, 80, 60, 'vertical');
+  CheckFPLineSP(10, 10, 20, 20, 'diag45');
+  CheckFPLineSP(10, 30, 30, 35, 'shallow');
+  CheckFPLineSP(40, 10, 45, 30, 'steep');
+  CheckFPLineSP(20, 20, 10, 10, 'reverse');
+  CheckFPLineSP(50, 50, 50, 50, 'point');
+  CheckFPLineSP(-10, -10, 10, 10, 'negative coords');
+  CheckFPLineSP(-5, 50, 5, 50, 'clipping');
+
+  // Full Pixel means finite coordinates are rounded before SPLine.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLine(10.4, 70.4, 20.4, 70.4),
+    'FPLine fractional');
+  MustTrue(Capture(A), 'capture FPLine fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(10, 70, 20, 70), 'SPLine rounded reference');
+  MustTrue(Capture(B), 'capture rounded reference');
+  CheckFrameEqual(A, B, 'FPLine fractional rounding');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLine(50, 50, 50.49, 50.49), 'FPLine len<1');
+  MustTrue(Capture(A), 'capture FPLine len<1');
+  CheckPixel(A, 50, 50, kRedR, kRedG, kRedB, kTol, 'FPLine len<1 point');
+  MustTrue(CountNonBg(A) = 1, 'FPLine len<1 count');
+
+  // Subpixel offsets are rounded, not preserved as SPLine would.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLine(10.5, 70.5, 20.5, 70.5), 'FPLine subpixel');
+  MustTrue(Capture(A), 'capture FPLine subpixel');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLine(10, 70, 20, 70), 'SPLine integer reference');
+  MustTrue(Capture(B), 'capture integer reference');
+  CheckFrameEqual(A, B, 'FPLine subpixel rounding');
+
+  // All three public overloads draw the same Full Pixel line.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLine(20.4, 40.4, 60.4, 40.4), 'FPLine coordinates');
+  MustTrue(Capture(A), 'capture FPLine coordinates');
+  P1.X := 20; P1.Y := 40;
+  P2.X := 60; P2.Y := 40;
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLine(P1, P2), 'FPLine points');
+  MustTrue(Capture(B), 'capture FPLine points');
+  CheckFrameEqual(A, B, 'FPLine point overload');
+  Seg := SDLFSegment(20, 40, 60, 40);
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLine(Seg), 'FPLine segment');
+  MustTrue(Capture(B), 'capture FPLine segment');
+  CheckFrameEqual(A, B, 'FPLine segment overload');
+
+  // No pixel receives alpha twice on a line.
+  ClearBlack;
+  MustTrue(FRender.SetDrawColor(1, 0, 0, 0.5), 'set FPLine alpha');
+  MustTrue(FRender.FPLine(10, 10, 20, 20), 'FPLine alpha');
+  MustTrue(Capture(A), 'capture FPLine alpha');
+  CheckPixel(A, 15, 15, 128, 0, 0, kAlphaTol, 'FPLine no double alpha');
+
+  // Invalid or huge finite inputs do not leak range errors or draw pixels.
+  MustFalse(FRender.FPLine(NaN, 0, 10, 10), 'FPLine NaN');
+  MustFalse(FRender.FPLine(0, NaN, 10, 10), 'FPLine NaN Y');
+  MustFalse(FRender.FPLine(0, 0, Infinity, 10), 'FPLine Inf');
+  MustFalse(FRender.FPLine(0, 0, -Infinity, 10), 'FPLine -Inf');
+  MustFalse(FRender.FPLine(0, 0, NaN, NaN), 'FPLine all NaN');
+  MustFalse(FRender.FPLine(0, 0, MaxRasterIterations + 1, 0),
+    'FPLine length > MaxRasterIterations');
+  MustTrue(FRender.FPLine(MaxSingle, MaxSingle, MaxSingle, MaxSingle),
+    'FPLine huge invisible point');
+  MustFalse(FRender.FPLine(MaxSingle, MaxSingle, -MaxSingle, -MaxSingle),
+    'FPLine huge line length');
+end;
+
 procedure cPrimitivesPixelsTests.TestSPLineRef;
 var
   F: TFrame;
@@ -1652,6 +1750,7 @@ begin
       MainTest.SetCaseEnabled('TestRectAndFrame', False);
       MainTest.SetCaseEnabled('TestCirclePixels', False);
       MainTest.SetCaseEnabled('TestTriangleQuadPolygon', False);
+      MainTest.SetCaseEnabled('TestFPLineRef', False);
       MainTest.SetCaseEnabled('TestSPLineRef', True);
       MainTest.SetCaseEnabled('TestSPLinesRef', True);
       MainTest.SetCaseEnabled('TestSPRectRef', True);
@@ -1661,6 +1760,7 @@ begin
     begin
       // Reference tests are targets for the SP line/rect/frame RoadMap.
       // SP line/rect/frame reference tests now pass and run by default.
+      MainTest.SetCaseEnabled('TestFPLineRef', True);
       MainTest.SetCaseEnabled('TestSPLineRef', True);
       MainTest.SetCaseEnabled('TestSPLinesRef', True);
       MainTest.SetCaseEnabled('TestSPRectRef', True);

@@ -68,7 +68,9 @@ function cCHXSDL3Renderer.SPLinePlot(const X1, Y1, X2, Y2 : CFloat;
   const SkipFirst : Boolean) : Boolean;
 var
   dX, dY, aDX, aDY, MaxD, t : CFloat;
-  N, i, i0, PX, PY, PrevX, PrevY : Integer;
+  RenderMinX, RenderMinY, RenderMaxX, RenderMaxY : CFloat;
+  N, i, i0 : Integer;
+  PX, PY, PrevX, PrevY : CFloat;
 begin
   if not (CHXSDL3IsFinite(X1) and CHXSDL3IsFinite(Y1)
     and CHXSDL3IsFinite(X2) and CHXSDL3IsFinite(Y2)) then
@@ -84,18 +86,27 @@ begin
   aDY := Abs(dY);
   MaxD := Max(aDX, aDY);
 
-  if MaxD < 1 then
-  begin
-    if SkipFirst then Exit(True);
-    Exit(SPPoint(X1, Y1));
-  end;
-
   if MaxD > MaxRasterIterations then
   begin
     SDL_SetError('%s(%s) %s: Line length(%f) > %d',
       [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
       MaxD, MaxRasterIterations]);
     Exit(False);
+  end;
+
+  // Reject invisible segments before integer rasterization. The margin
+  // accounts for rounding and rasterized pixels touching the boundary.
+  if GetRenderBounds(RenderMinX, RenderMinY, RenderMaxX, RenderMaxY)
+    and ((Max(X1, X2) < RenderMinX - 1)
+      or (Min(X1, X2) > RenderMaxX + 1)
+      or (Max(Y1, Y2) < RenderMinY - 1)
+      or (Min(Y1, Y2) > RenderMaxY + 1)) then
+    Exit(True);
+
+  if MaxD < 1 then
+  begin
+    if SkipFirst then Exit(True);
+    Exit(SPPoint(X1, Y1));
   end;
 
   // Axis-aligned lines keep the fast rect path.
@@ -134,8 +145,8 @@ begin
   if SkipFirst then
   begin
     i0 := 1;
-    PrevX := Floor(X1 + 0.5);
-    PrevY := Floor(Y1 + 0.5);
+    PrevX := CHXSDL3Round(X1);
+    PrevY := CHXSDL3Round(Y1);
   end
   else
   begin
@@ -146,8 +157,8 @@ begin
   for i := i0 to N do
   begin
     t := i / N;
-    PX := Floor(X1 + dX * t + 0.5);
-    PY := Floor(Y1 + dY * t + 0.5);
+    PX := CHXSDL3Round(X1 + dX * t);
+    PY := CHXSDL3Round(Y1 + dY * t);
     if (PX <> PrevX) or (PY <> PrevY) then
     begin
       Result := Point(PX, PY) and Result;
@@ -171,6 +182,29 @@ end;
   FPLine
 }
 
+function cCHXSDL3Renderer.FPLine(const P1, P2 : TSDL_FPoint) : Boolean;
+begin
+  Result := FPLine(P1.X, P1.Y, P2.X, P2.Y);
+end;
+
+function cCHXSDL3Renderer.FPLine(const X1, Y1, X2, Y2 : CFloat) : Boolean;
+begin
+  if not (CHXSDL3IsFinite(X1) and CHXSDL3IsFinite(Y1)
+    and CHXSDL3IsFinite(X2) and CHXSDL3IsFinite(Y2)) then
+  begin
+    SDL_SetError('%s(%s) %s: Non-finite line coordinates',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
+    Exit(False);
+  end;
+
+  Result := SPLine(CHXSDL3Round(X1), CHXSDL3Round(Y1),
+    CHXSDL3Round(X2), CHXSDL3Round(Y2));
+end;
+
+function cCHXSDL3Renderer.FPLine(const Seg : TCHXSDLFSegment) : Boolean;
+begin
+  Result := FPLine(Seg.P1.X, Seg.P1.Y, Seg.P2.X, Seg.P2.Y);
+end;
 
 {
   Lines

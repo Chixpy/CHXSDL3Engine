@@ -103,9 +103,10 @@ Omitted:
     smooth and aware of Logical Presentation.
   - **SP** (`SPEllipse`, `SPLine`, `SPRect`, ...): integer rasterization
     adapted to Logical Presentation subpixels.
-  - **FP** (`FPEllipse`, `FPLine`, `FPRect`, ...): integer rasterization on
+  - **FP** (`FPEllipse`, `FPLine`, `FPPoint`, ...): integer rasterization on
     full pixels. Accepts `CFloat`, validates finite values and rounds
-    `X`, `Y`, `W`, `H`, `RX` and `RY` before drawing.
+    `X`, `Y`, `W`, `H`, `RX` and `RY` before drawing with
+    `CHXSDL3Round`.
   - With integer coordinates, FP and SP must produce the same pixels.
 - Properties and Fields:
   - **SDLRenderer** : PSDL_Renderer
@@ -144,6 +145,9 @@ Omitted:
       - (X1, Y1, X2, Y2) : Boolean
     - **SPLine** (P1, P2) : Boolean
       - (X1, Y1, X2, Y2) : Boolean
+    - **FPLine** (P1, P2) : Boolean
+      - (X1, Y1, X2, Y2) : Boolean
+      - (Seg : TCHXSDLFSegment) : Boolean
     - [T]**Lines**[Unsafe] (PointArr, idxFirst, Count) : Boolean
     - **SPLines**[Unsafe] (PointArr, idxFirst, Count) : Boolean
     - **LineMirrorH** (X1, Y1, X2, Y2, OffsetX) : Boolean
@@ -185,7 +189,11 @@ Omitted:
       - (X, Y, W, H, BWidth) : Boolean
    - SP line/rect/frame semantics:
      - `SPLine`: pixelated DDA, no antialiasing; length < 1 draws a point;
-       shared `SPLines` vertices drawn once.
+       shared `SPLines` vertices drawn once; uses `CHXSDL3Round`, rejects
+       `NaN`/`Inf` and lengths above `MaxRasterIterations`, returns without
+       drawing for invisible segments checked with `GetRenderBounds`.
+     - `FPLine`: Full Pixel line; validates finite values, applies
+       `CHXSDL3Round` to `X1,Y1,X2,Y2`, then delegates to `SPLine`.
      - `SPRect`: normalizes W/H, rounds size to integer (min 1 px when
        W/H > 0), keeps fractional position; `W < 2` or `H < 2` border fills.
      - `SPFrame`: `BWidth=0` single border; `BWidth<0` expands outward;
@@ -242,7 +250,7 @@ Omitted:
     - **FPEllipseInRect**[Border|Filled|FillOnly] (aRect) : Boolean
       - (X, Y, W, H) : Boolean
    - FP ellipse limits and semantics:
-     - Validates finite values before `Round`; rejects radii above
+     - Validates finite values before `CHXSDL3Round`; rejects radii above
        `MaxRasterIterations`; degenerate radii (`Floor(RX) < 1` or
        `Floor(RY) < 1`) draw a filled rectangle covering the bounding box;
        `SPEllipseFillOnly` draws nothing in the degenerate case.

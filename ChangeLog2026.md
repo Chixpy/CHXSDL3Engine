@@ -1,5 +1,41 @@
 # ChangeLog 2026
 
+## 2026-11-29 03:17
+
+Add FPLine full-pixel rendering
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Add `FPLine` overloads for `TSDL_FPoint`, raw coordinates and `TCHXSDLFSegment`.
+- Document Full Pixel semantics, `CHXSDL3Round`, `SPLine` delegation, finite validation, `MaxRasterIterations`, invisibility checks and unchanged FP/SP pixel equivalence for integer inputs.
+- Document `CHXSDL3Round` and `FPEllipse*` rounding changes.
+- Harden `SPLinePlot` to use `CHXSDL3Round`, safe `CFloat` pixel accumulators, `GetRenderBounds` visibility checks and no `Int64` intermediary for pixel rounding.
+
+### `Classes/CHXSDL3Renderer/Auxiliar.inc`
+- Add `CHXSDL3Round(X: CFloat): CFloat`, preserving FPC `Round` half-to-even behavior without `Int64`, `RoundTo` or `SimpleRoundTo`.
+
+### `Classes/CHXSDL3Renderer/Line.inc`
+- Replace the `FPLine` placeholder with the Full Pixel implementation.
+- Keep `SPLine`, `SPLines`, mirrors and variable-width drawing behavior out of `FPLine` scope.
+
+### `Classes/CHXSDL3Renderer/Ellipse.inc`
+- Replace `Round` with `CHXSDL3Round` in `FPEllipse*` and `FPEllipseInRect*`.
+
+### `Tests/TestPrimitivesPixels.pas`
+- Add and register `TestFPLineRef`.
+- Cover horizontal/vertical/diagonal/shallow/steep/reversed lines, points, length `<1`, integer FP/SP equivalence, fractional rounding, subpixels, negative coordinates, clipping, huge values, non-finite values, `MaxRasterIterations`, no double alpha, all overloads and `SPLine`/`SPLines` regressions.
+- Suite now has 22 cases and 1373 assertions; verified in debug and `-dRELEASE`, with no unfreed blocks in debug.
+
+### `CheatSheet.md`
+- Document `FPLine`, `CHXSDL3Round`, corrected `CHXSDL3Round` usage, `SPLine` semantics and updated FP coverage.
+
+### `README.md`
+- Update `Known limitations`: FP now includes points, simple 1px lines and ellipses.
+
+### Cleanup
+- Remove obsolete template `Classes/CHXSDL3Renderer/0Base.inc`.
+- Remove obsolete intentionally-invalid template `Tests/Primitives/0Base.pas`.
+- Remove `Tests/.gitignore` entry `TestSDL3gfx.pas`, whose file no longer exists.
+
 ## 2026-11-28 17:29
 
 Implement pixelated SP line, rect and frame primitives

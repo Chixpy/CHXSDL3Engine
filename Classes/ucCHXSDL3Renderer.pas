@@ -117,7 +117,8 @@ unit ucCHXSDL3Renderer;
   - `FPEllipse`, `FPLine`, `FPCircle`, ...: _Full Pixel_ rasterization. The
     classic integer algorithms draw on whole pixels. They accept `CFloat`
     parameters for API consistency, but finite values are validated and
-    `X`, `Y`, `W`, `H`, `RX` and `RY` are rounded with `Round` before drawing.
+    `X`, `Y`, `W`, `H`, `RX` and `RY` are rounded with `CHXSDL3Round`
+    before drawing.
 
   `FP` and `SP` are opt-in alternatives; methods without a prefix keep the
   geometric/default behaviour. When the input coordinates are already
@@ -557,12 +558,22 @@ type
     function SPLine(const P1, P2 : TSDL_FPoint) : Boolean; overload; inline;
     function SPLine(const X1, Y1, X2, Y2 : CFloat) : Boolean; overload;
     function SPLine(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
+    function FPLine(const P1, P2 : TSDL_FPoint) : Boolean; overload; inline;
+    function FPLine(const X1, Y1, X2, Y2 : CFloat) : Boolean; overload;
+    function FPLine(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
     {< Draw a line with current draw color.
 
       `Line` uses SDL's geometric line. `SPLine` rasterizes a 1px pixelated
       line with subpixel offset (DDA), no antialiasing. `SPLine` draws a point
       when the length is < 1, rejects `NaN`/`Inf` and lengths above
-      `MaxRasterIterations`, and keeps axis-aligned lines as filled rects.
+      `MaxRasterIterations`, uses `CHXSDL3Round`, returns without drawing
+      for invisible segments checked with `GetRenderBounds`, and keeps
+      axis-aligned lines as filled rects.
+
+      `FPLine` is Full Pixel: finite coordinates are rounded to whole pixels
+      with `CHXSDL3Round` before delegating to `SPLine`. With integer inputs
+      it produces the same pixels as `SPLine`; invalid values and visibility
+      are handled by `SPLine`.
 
       @note(Renderer Logical Presentation draws default `Line` _smooth_, with
         1 logical pixel of width. If Length < 2, 2 logical pixels will overlap

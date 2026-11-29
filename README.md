@@ -283,9 +283,9 @@ SDL3/                SDL3-for-Pascal submodule.
   start to `X` when the text is wider than `ClipWidth`, so the visible part is
   the beginning of the text.
 - **Some renderer variants are unfinished.** The FP family currently covers
-  points and ellipses; FP for lines, rectangles, circles, triangles, quads,
-  polygons, frames and rounded rectangles is still pending. SP for regular
-  polygons is still pending. See `RoadMap.md` and `ToDo.md`.
+  points, simple 1px lines and ellipses; FP for rectangles, circles,
+  triangles, quads, polygons, frames and rounded rectangles is still pending.
+  SP for regular polygons is still pending. See `RoadMap.md` and `ToDo.md`.
 - **Components are minimal.** `cCHXSDL3Button` has caption/font/glyph code
   commented out and no hover/pressed/disabled states.
 

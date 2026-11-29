@@ -10,6 +10,26 @@ begin
   Result := not (IsNan(Value) or IsInfinite(Value));
 end;
 
+function CHXSDL3Round(const X : CFloat) : CFloat; inline;
+{< Round like FPC `Round`, but return `CFloat` without an `Int64` result. }
+var
+  Base, Fraction : CFloat;
+begin
+  Base := Int(X);
+  Fraction := Abs(X - Base);
+
+  if Fraction > 0.5 then
+    Result := Base + Sign(X)
+  else if Fraction < 0.5 then
+    Result := Base
+  else if Frac(Base / 2) = 0 then // Halves round to an even integer.
+    Result := Base
+  else if X < 0 then
+    Result := Base - 1
+  else
+    Result := Base + 1;
+end;
+
 function cCHXSDL3Renderer.GetRenderBounds(
   out MinX, MinY, MaxX, MaxY : CFloat) : Boolean;
 var
