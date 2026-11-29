@@ -823,9 +823,9 @@ type
     {<< Draw a filled Axis Aligned Rectangle and its border with
        different colors.
 
-      `SPRect*` normalizes negative W/H, rounds size to integer (minimum 1 px
-      when W/H > 0), keeps fractional position, and does not include
-      `X + W`/`Y + H`. `SPRectBorder` fills the rect when `W < 2` or `H < 2`.
+      `SPRect*` is a simple wrapper with identical behavior to `Rect*`; it
+      does not round W/H, normalize separately, add clipping or validate
+      finiteness.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -846,8 +846,8 @@ type
     // function SPRectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
     {<< Draw an Axis Aligned Rectangle border with current color.
 
-      `SPRectBorder` uses 4 pixelated bands and fills the rect when
-      `W < 2` or `H < 2`.
+      `SPRectBorder` delegates to `RectBorder`; border drawing uses SDL's
+      native 1px `SDL_RenderRect`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -859,12 +859,10 @@ type
     function RectFilled(aRect : TSDL_FRect) : Boolean;  overload;
     function RectFilled(const X, Y, W, H : CFloat) : Boolean; overload;
     function SPRectFilled(const aRect : TSDL_FRect) : Boolean; overload;
-      inline;
     function SPRectFilled(const X, Y, W, H : CFloat) : Boolean; overload;
-      inline;
     {<< Draw a filled Axis Aligned Rectangle with current color.
 
-      `SPRectFilled` keeps fractional position and rounds size to integer.
+      `SPRectFilled` delegates to `RectFilled` without rounding.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -882,14 +880,39 @@ type
     // function RectFillOnly(const X, Y, W, H : CFloat) : Boolean; overload;
     {<< Draw the fill of Axis Aligned Rectangle with current color.
 
-      `SPRectFillOnly` excludes the 1 px border and returns True when there is
-      no inner area.
+      `SPRectFillOnly` delegates to `RectFillOnly`, excludes the 1 px border
+      and returns True when there is no inner area.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
       @param(Y Vertical coordinate of the top left corner.)
       @param(W Width of the rectangle.)
       @param(H Height of the rectangle.)
+    }
+
+    function FPRect(const aRect : TSDL_FRect;
+      const BorderC, FillC : TSDL_FColor) : Boolean; overload;
+    function FPRect(const X, Y, W, H : CFloat;
+      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
+    function FPRectBorder(const aRect : TSDL_FRect) : Boolean; overload;
+    function FPRectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
+      inline;
+    function FPRectFilled(const aRect : TSDL_FRect) : Boolean; overload;
+    function FPRectFilled(const X, Y, W, H : CFloat) : Boolean; overload;
+      inline;
+    function FPRectFillOnly(const aRect : TSDL_FRect) : Boolean; overload;
+    function FPRectFillOnly(const X, Y, W, H : CFloat) : Boolean; overload;
+      inline;
+    {< Full Pixel axis-aligned rectangles.
+
+      `FPRect*` validates finite `X/Y/W/H`, applies `CHXSDL3Round`, then
+      delegates to `SPRect*`. `X` and `Y` are rounded independently; `W` is
+      `CHXSDL3Round(X + W) - CHXSDL3Round(X)`, and `H` is
+      `CHXSDL3Round(Y + H) - CHXSDL3Round(Y)`, so opposite edges are rounded
+      before computing size. Negative W/H is passed through without extra
+      normalization here. No `MaxRasterIterations`, `GetRenderBounds` or extra range checks are
+      added; SDL handles drawing visibility. `FPRectFilled` does not include
+      `X + W`/`Y + H`.
     }
 
     function RectsBorderUnsafe(const RArr : TSDLFRectDynArray;

@@ -80,6 +80,8 @@ type
       const Msg: String);
     procedure CheckSPFP(const X, Y, RX, RY: CFloat; const Msg: String);
     procedure CheckFPRounding(const X, Y, RX, RY: CFloat; const Msg: String);
+    procedure CheckFPRectFilled(const X, Y, W, H: CFloat;
+      const Msg: String);
     procedure CheckSPFPInRect(const X, Y, W, H: CFloat; const Msg: String);
     procedure CheckFPRoundingInRect(const X, Y, W, H: CFloat;
       const Msg: String);
@@ -105,6 +107,7 @@ type
     procedure TestCirclePixels;
     procedure TestTriangleQuadPolygon;
     procedure TestFPLineRef;
+    procedure TestFPRectRef;
     procedure TestSPLineRef;
     procedure TestSPLinesRef;
     procedure TestSPRectRef;
@@ -482,6 +485,28 @@ begin
     Msg + ': SP fill-only rounded');
   MustTrue(Capture(B), Msg + ': capture SP fill-only rounded');
   CheckFrameEqual(A, B, Msg + ': fill-only rounding');
+end;
+
+procedure cPrimitivesPixelsTests.CheckFPRectFilled(const X, Y, W, H: CFloat;
+  const Msg: String);
+var
+  A, B: TFrame;
+  RoundedX, RoundedY, RoundedRight, RoundedBottom: CFloat;
+begin
+  RoundedX := Round(X);
+  RoundedY := Round(Y);
+  RoundedRight := Round(X + W);
+  RoundedBottom := Round(Y + H);
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFilled(X, Y, W, H), Msg + ': FPRectFilled');
+  MustTrue(Capture(A), Msg + ': capture FPRectFilled');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFilled(RoundedX, RoundedY,
+    RoundedRight - RoundedX, RoundedBottom - RoundedY),
+    Msg + ': SPRectFilled rounded edges');
+  MustTrue(Capture(B), Msg + ': capture SPRectFilled rounded edges');
+  CheckFrameEqual(A, B, Msg + ': FPRectFilled opposite-edge rounding');
 end;
 
 procedure cPrimitivesPixelsTests.CheckSPFPInRect(const X, Y, W, H: CFloat;
@@ -1583,9 +1608,158 @@ begin
   CheckPixel(F, 105, 105, kRedR, kRedG, kRedB, kTol, 'mirrorHV br start');
 end;
 
+procedure cPrimitivesPixelsTests.TestFPRectRef;
+var
+  A, B: TFrame;
+  RoundedX, RoundedY, RoundedRight, RoundedBottom: CFloat;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // Integer inputs: FP and SP produce identical frames for every rect kind.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFilled(10, 10, 20, 20), 'FPRectFilled int');
+  MustTrue(Capture(A), 'capture FPRectFilled int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFilled(10, 10, 20, 20), 'SPRectFilled int');
+  MustTrue(Capture(B), 'capture SPRectFilled int');
+  CheckFrameEqual(A, B, 'FPRectFilled integer == SPRectFilled');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectBorder(10, 10, 20, 20), 'FPRectBorder int');
+  MustTrue(Capture(A), 'capture FPRectBorder int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectBorder(10, 10, 20, 20), 'SPRectBorder int');
+  MustTrue(Capture(B), 'capture SPRectBorder int');
+  CheckFrameEqual(A, B, 'FPRectBorder integer == SPRectBorder');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFillOnly(10, 10, 20, 20), 'FPRectFillOnly int');
+  MustTrue(Capture(A), 'capture FPRectFillOnly int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFillOnly(10, 10, 20, 20), 'SPRectFillOnly int');
+  MustTrue(Capture(B), 'capture SPRectFillOnly int');
+  CheckFrameEqual(A, B, 'FPRectFillOnly integer == SPRectFillOnly');
+
+  ClearBlack;
+  MustTrue(FRender.FPRect(10, 10, 20, 20,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'FPRect int');
+  MustTrue(Capture(A), 'capture FPRect int');
+  ClearBlack;
+  MustTrue(FRender.SPRect(10, 10, 20, 20,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect int');
+  MustTrue(Capture(B), 'capture SPRect int');
+  CheckFrameEqual(A, B, 'FPRect integer == SPRect');
+
+  // Full Pixel rounds X/Y/W/H; W/H use rounded opposite edges, not round(W/H).
+  CheckFPRectFilled(10.4, 20.4, 10.4, 10.4, 'fractional');
+  CheckFPRectFilled(0.4, 0.4, 0.4, 0.4, 'X=.4 W=.4');
+  CheckFPRectFilled(0.4, 0.4, 0.2, 0.2, 'X=.4 W=.2');
+  CheckFPRectFilled(10.4, 10.4, 0.4, 0.4, 'X=10.4 W=.4');
+  CheckFPRectFilled(10.4, 10.4, 0.1, 0.1, 'X=10.4 W=.1');
+  CheckFPRectFilled(10.4, 10.4, -2.4, -2.4, 'X=10.4 W=-2.4');
+  CheckFPRectFilled(0, 0, 2.99, 3.01, '2.99/3.01 at origin');
+  // Centering rounds X and X+W separately; can produce 2x4 vs round(W)=3x3.
+  CheckFPRectFilled((66 - 2.99) * 0.5, (50 - 3.01) * 0.5,
+    2.99, 3.01, 'centered 2.99/3.01');
+  CheckFPRectFilled(30, 30, -20, -20, 'negative W/H');
+
+  // Known Full Pixel output, including no X+W/Y+H pixel.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFilled(0, 0, 2.99, 3.01), 'FPRectFilled known');
+  MustTrue(Capture(A), 'capture FPRectFilled known');
+  CheckBounds(A, 0, 0, 2, 2, 'FPRectFilled rounded size 3x3');
+  CheckPixel(A, 2, 2, kRedR, kRedG, kRedB, kTol, 'FPRectFilled inside');
+  CheckPixel(A, 3, 0, 0, 0, 0, kTol, 'FPRectFilled excludes X+W');
+  CheckPixel(A, 0, 3, 0, 0, 0, kTol, 'FPRectFilled excludes Y+H');
+
+  // Border and fill-only also round opposite edges before delegating.
+  RoundedX := Round(10.4);
+  RoundedY := Round(10.4);
+  RoundedRight := Round(10.4 + 10.4);
+  RoundedBottom := Round(10.4 + 10.4);
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectBorder(10.4, 10.4, 10.4, 10.4),
+    'FPRectBorder frac');
+  MustTrue(Capture(A), 'capture FPRectBorder frac');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectBorder(RoundedX, RoundedY,
+    RoundedRight - RoundedX, RoundedBottom - RoundedY),
+    'SPRectBorder rounded');
+  MustTrue(Capture(B), 'capture SPRectBorder rounded');
+  CheckFrameEqual(A, B, 'FPRectBorder rounded edges');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFillOnly(10.4, 10.4, 10.4, 10.4),
+    'FPRectFillOnly frac');
+  MustTrue(Capture(A), 'capture FPRectFillOnly frac');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFillOnly(RoundedX, RoundedY,
+    RoundedRight - RoundedX, RoundedBottom - RoundedY),
+    'SPRectFillOnly rounded');
+  MustTrue(Capture(B), 'capture SPRectFillOnly rounded');
+  CheckFrameEqual(A, B, 'FPRectFillOnly rounded edges');
+
+  ClearBlack;
+  MustTrue(FRender.FPRect(10.4, 10.4, 10.4, 10.4,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'FPRect frac');
+  MustTrue(Capture(A), 'capture FPRect frac');
+  ClearBlack;
+  MustTrue(FRender.SPRect(RoundedX, RoundedY,
+    RoundedRight - RoundedX, RoundedBottom - RoundedY,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect rounded');
+  MustTrue(Capture(B), 'capture SPRect rounded');
+  CheckFrameEqual(A, B, 'FPRect rounded edges');
+
+  // No corner double-alpha, and no drawing outside render bounds.
+  ClearBlack;
+  MustTrue(FRender.SetDrawColor(1, 0, 0, 0.5), 'FPRect alpha');
+  MustTrue(FRender.FPRectBorder(10, 10, 20, 20), 'FPRectBorder alpha');
+  MustTrue(Capture(A), 'capture FPRectBorder alpha');
+  CheckPixel(A, 10, 10, 128, 0, 0, kAlphaTol, 'FPRect corner once');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFilled(1000, 1000, 10, 10), 'FPRect invisible');
+  MustTrue(Capture(A), 'capture FPRect invisible');
+  MustTrue(CountNonBg(A) = 0, 'FPRect invisible empty');
+
+  // W/H=0, tiny sizes, tiny border/fill-only and no X+W/Y+H pixel.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFilled(10, 10, 0, 10), 'FPRectFilled W0');
+  MustTrue(Capture(A), 'capture FPRect W0');
+  MustTrue(CountNonBg(A) = 0, 'FPRect W0 empty');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFilled(10.4, 10.4, 0.1, 0.1), 'FPRectFilled <1');
+  MustTrue(Capture(A), 'capture FPRectFilled <1');
+  MustTrue(CountNonBg(A) <= 1, 'FPRectFilled <1 bounded');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectBorder(10, 10, 2, 2), 'FPRectBorder 2x2');
+  MustTrue(Capture(A), 'capture FPRectBorder 2x2');
+  MustTrue(CountNonBg(A) = 4, 'FPRectBorder 2x2 count');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPRectFillOnly(10, 10, 2, 2), 'FPRectFillOnly 2x2');
+  MustTrue(Capture(A), 'capture FPRectFillOnly 2x2');
+  MustTrue(CountNonBg(A) = 0, 'FPRectFillOnly 2x2 empty');
+
+  // FPRect* rejects every non-finite geometric input without drawing.
+  MustFalse(FRender.FPRectFilled(NaN, 0, 1, 1), 'FPRectFilled NaN X');
+  MustFalse(FRender.FPRectFilled(0, NaN, 1, 1), 'FPRectFilled NaN Y');
+  MustFalse(FRender.FPRectFilled(0, 0, Infinity, 1), 'FPRectFilled Inf W');
+  MustFalse(FRender.FPRectFilled(0, 0, 1, -Infinity), 'FPRectFilled -Inf H');
+  MustFalse(FRender.FPRectBorder(NaN, 0, 1, 1), 'FPRectBorder NaN');
+  MustFalse(FRender.FPRectBorder(0, 0, Infinity, 1), 'FPRectBorder Inf');
+  MustFalse(FRender.FPRectFillOnly(0, NaN, 1, 1), 'FPRectFillOnly NaN');
+  MustFalse(FRender.FPRectFillOnly(0, 0, 1, Infinity),
+    'FPRectFillOnly Inf');
+  MustFalse(FRender.FPRect(NaN, 0, 1, 1, SDLFColor(1, 1, 1, 1),
+    SDLFColor(0, 0, 0, 0)), 'FPRect NaN');
+  MustFalse(FRender.FPRect(0, 0, Infinity, 1, SDLFColor(1, 1, 1, 1),
+    SDLFColor(0, 0, 0, 0)), 'FPRect Inf');
+  MustFalse(FRender.FPRectFilled(MaxSingle, MaxSingle, MaxSingle, MaxSingle),
+    'FPRect huge invisible no range error');
+end;
+
 procedure cPrimitivesPixelsTests.TestSPRectRef;
 var
-  F: TFrame;
+  F, G: TFrame;
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
@@ -1641,6 +1815,57 @@ begin
   CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, '2x2 tl');
   CheckPixel(F, 11, 11, kRedR, kRedG, kRedB, kTol, '2x2 br');
   MustTrue(CountNonBg(F) = 4, '2x2 count');
+
+  // SPRect* are simple wrappers with exactly the same pixels as Rect*.
+  ClearBlack; SetRed;
+  MustTrue(FRender.RectBorder(10.4, 10.4, 10.4, 10.4), 'RectBorder ref');
+  MustTrue(Capture(F), 'capture RectBorder ref');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectBorder(10.4, 10.4, 10.4, 10.4),
+    'SPRectBorder wrapper');
+  MustTrue(Capture(G), 'capture SPRectBorder wrapper');
+  CheckFrameEqual(F, G, 'SPRectBorder == RectBorder');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.RectFilled(10.4, 10.4, 10.4, 10.4), 'RectFilled ref');
+  MustTrue(Capture(F), 'capture RectFilled ref');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFilled(10.4, 10.4, 10.4, 10.4),
+    'SPRectFilled wrapper');
+  MustTrue(Capture(G), 'capture SPRectFilled wrapper');
+  CheckFrameEqual(F, G, 'SPRectFilled == RectFilled');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.RectFillOnly(10.4, 10.4, 10.4, 10.4),
+    'RectFillOnly ref');
+  MustTrue(Capture(F), 'capture RectFillOnly ref');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFillOnly(10.4, 10.4, 10.4, 10.4),
+    'SPRectFillOnly wrapper');
+  MustTrue(Capture(G), 'capture SPRectFillOnly wrapper');
+  CheckFrameEqual(F, G, 'SPRectFillOnly == RectFillOnly');
+
+  ClearBlack;
+  MustTrue(FRender.Rect(10.4, 10.4, 10.4, 10.4,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Rect ref');
+  MustTrue(Capture(F), 'capture Rect ref');
+  ClearBlack;
+  MustTrue(FRender.SPRect(10.4, 10.4, 10.4, 10.4,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect wrapper');
+  MustTrue(Capture(G), 'capture SPRect wrapper');
+  CheckFrameEqual(F, G, 'SPRect == Rect');
+
+  // No W/H rounding in SPRect*, subpixel positions preserved, negatives match.
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPRectFilled(10.4, 10.4, 10.4, 10.4),
+    'SPRectFilled no rounding');
+  MustTrue(Capture(F), 'capture SPRectFilled no rounding');
+  ClearBlack; SetRed;
+  MustTrue(FRender.RectFilled(10.4, 10.4, 10.4, 10.4), 'RectFilled raw');
+  MustTrue(Capture(G), 'capture RectFilled raw');
+  CheckFrameEqual(F, G, 'SPRectFilled no rounding == RectFilled');
+  CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol,
+    'SPRectFilled subpixel raw W/H');
 end;
 
 procedure cPrimitivesPixelsTests.TestSPFrameRef;
@@ -1751,6 +1976,7 @@ begin
       MainTest.SetCaseEnabled('TestCirclePixels', False);
       MainTest.SetCaseEnabled('TestTriangleQuadPolygon', False);
       MainTest.SetCaseEnabled('TestFPLineRef', False);
+      MainTest.SetCaseEnabled('TestFPRectRef', False);
       MainTest.SetCaseEnabled('TestSPLineRef', True);
       MainTest.SetCaseEnabled('TestSPLinesRef', True);
       MainTest.SetCaseEnabled('TestSPRectRef', True);
@@ -1761,6 +1987,7 @@ begin
       // Reference tests are targets for the SP line/rect/frame RoadMap.
       // SP line/rect/frame reference tests now pass and run by default.
       MainTest.SetCaseEnabled('TestFPLineRef', True);
+      MainTest.SetCaseEnabled('TestFPRectRef', True);
       MainTest.SetCaseEnabled('TestSPLineRef', True);
       MainTest.SetCaseEnabled('TestSPLinesRef', True);
       MainTest.SetCaseEnabled('TestSPRectRef', True);

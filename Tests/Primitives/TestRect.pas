@@ -2,6 +2,10 @@ program TestRect;
 {<
   A simple program with cCHXSDL3Engine for testing Rect primitive.
 
+  Note: FPRect rounds opposite edges after X/Y are centered. Therefore a
+  centered W=2.99/H=3.01 can produce 2x4 even though round(W)=round(H)=3:
+  X and X+W (Y and Y+H) are rounded separately.
+
   1. Draw many Rect(angles) on screen.
     1. Changed to be like other primitive tests, one only at low resolution.
     2. TState changed to TDrawMode and TFillMode.
@@ -127,7 +131,7 @@ begin
     case DrawMode of
       dmDefault : Render.RectBorder(aRect);
       dmSubPixel : Render.SPRectBorder(aRect);
-      // dmFullPixel : Render.FPRectBorder(aRectInt);
+      dmFullPixel : Render.FPRectBorder(aRect);
     end;
   end;
 
@@ -137,7 +141,7 @@ begin
     case DrawMode of
       dmDefault : Render.RectFilled(aRect);
       dmSubPixel : Render.SPRectFilled(aRect);
-      // dmFullPixel : Render.FPRectFilled(aRectInt);
+      dmFullPixel : Render.FPRectFilled(aRect);
     end;
   end;
 
@@ -145,7 +149,7 @@ begin
     case DrawMode of
       dmDefault : Render.Rect(aRect, BorderColor, FillColor);
       dmSubPixel : Render.SPRect(aRect, BorderColor, FillColor);
-      // dmFullPixel : Render.FPRect(aRectInt, BorderColor, FillColor);
+      dmFullPixel : Render.FPRect(aRect, BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;
@@ -156,7 +160,7 @@ begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
   Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
-  Render.DebugTextF(0, 10, 'W: %g H: %g', [RWidth, RHeight]);
+  Render.DebugTextF(0, 10, 'W: %.4f H: %.4f', [RWidth, RHeight]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');

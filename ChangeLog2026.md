@@ -1,5 +1,49 @@
 # ChangeLog 2026
 
+## 2026-11-29 19:48
+
+Add FPRect full-pixel rectangles and simplify SPRect
+
+### `Classes/CHXSDL3Renderer/Rect.inc`
+- Add `FPRect`, `FPRectBorder`, `FPRectFilled`, `FPRectFillOnly`, with `TSDL_FRect` and X/Y/W/H overloads.
+- `FPRect*` validates finite `X/Y/W/H`, rounds `X/Y` with `CHXSDL3Round`, rounds opposite edges `X+W/Y+H`, computes `W=round(X+W)-round(X)`, `H=round(Y+H)-round(Y)`, and delegates `SPRect*`.
+- `FPRectX` uses `SPRectX`, `SPRectX` uses `RectX`; no recursion.
+- Add internal `CHXSDL3RoundFPRect` function and `CHXSDL3FPRectFinite`.
+- No `CHXSDL3Round(W/H)` shortcut, no `MaxRasterIterations`, no `GetRenderBounds`, no `Int64`, no extra range checks. Preserve `BorderC/FillC`, color stack, negative `W/H`, `W/H<2`, no `X+W/Y+H`, no double-alpha.
+- Make all `SPRect*` simple `Rect*` wrappers; no extra rounding/normalization. `SPRect -> Rect`, `SPRectBorder -> RectBorder`, `SPRectFilled -> RectFilled`, `SPRectFillOnly -> RectFillOnly`.
+- `RectBorder` uses native `SDL_RenderRect` 1px instead of four `SDL_RenderFillRect` bands; no manual `W=0/H=0`, no float `=`, preserve `InvertDraw`, `W<2/H<2`, negative border adjustment.
+- `RectFilled` no extra `W/H<0` normalization; preserve `InvertDraw`.
+- `RectFillOnly` preserve original negative `W/H` handling, `InvertDraw`, inner rectangle and `Abs(W/H)<=2` no-fill.
+- Validate finite rectangles in `Rect*`.
+- Preserve `SPLine` axis-aligned rect behavior while `SPRectFilled` no longer rounds W/H; avoid `SPRectFilled` inline issue.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Declare `FPRect*`, document Full Pixel opposite-edge rounding, finite validation, no `MaxRasterIterations`, no `GetRenderBounds`, no extra range checks, no `X+W/Y+H`.
+- Update `SPRect*` docs: simple `Rect*`, no rounding, native `SDL_RenderRect`; no `inline` in implementations.
+
+### `Classes/CHXSDL3Renderer/Auxiliar.inc`
+- Keep `CHXSDL3Round` `CFloat`, no `Int64`, half-to-even.
+
+### `Tests/TestPrimitivesPixels.pas`
+- Add and register `TestFPRectRef`, `TestSPRectRef`, `CheckFPRectFilled`.
+- `TestFPRectRef`: integer FP/SP, fractional/opposite-edge rounding, `.4/.2/.1`, `-2.4`, `2.99/3.01`, centered `2x4`, negative, `W/H=0`, `<1`, `W<2`, border/fill-only, no `X+W/Y+H`, no double-alpha, colors, overloads, non-finite, invisible, huge no `range error`.
+- `TestSPRectRef`: `SPRect* == Rect*`, no rounding, subpixel, negative, `W<2`, `W=0`, `2x2`, `SDL_RenderRect`, color restoration, no `X+W`.
+- Keep `SPLine`, `SPLines`, `SPFrame`, `SPRect` regressions.
+- Suite has 23 cases and 1564 assertions; debug and `-dRELEASE`, no unfreed blocks in debug; `CHX_RUN_SPREF` updated.
+
+### `CheatSheet.md`
+- Document `FPRect*`, `SPRect*`, `RectBorder`, `FPRect` opposite-edge rounding, no `MaxRasterIterations`, no `GetRenderBounds`, centered `2.99/3.01 -> 2x4`.
+
+### `README.md`
+- FP family now includes rectangles.
+
+### `Tests/Readme.md`
+- Document `TestFPRectRef` and `TestSPRectRef`.
+
+### `Tests/Primitives/TestRect.pas`
+- Enable FP modes for `FPRectBorder`, `FPRectFilled`, `FPRect`.
+- Note centered `W=2.99/H=3.01` can produce `2x4`, since `X`/`X+W`, `Y`/`Y+H` round separately.
+
 ## 2026-11-29 03:17
 
 Add FPLine full-pixel rendering

@@ -103,9 +103,9 @@ Omitted:
     smooth and aware of Logical Presentation.
   - **SP** (`SPEllipse`, `SPLine`, `SPRect`, ...): integer rasterization
     adapted to Logical Presentation subpixels.
-  - **FP** (`FPEllipse`, `FPLine`, `FPPoint`, ...): integer rasterization on
-    full pixels. Accepts `CFloat`, validates finite values and rounds
-    `X`, `Y`, `W`, `H`, `RX` and `RY` before drawing with
+  - **FP** (`FPEllipse`, `FPLine`, `FPRect`, `FPPoint`, ...): integer
+    rasterization on full pixels. Accepts `CFloat`, validates finite values
+    and rounds `X`, `Y`, `W`, `H`, `RX` and `RY` before drawing with
     `CHXSDL3Round`.
   - With integer coordinates, FP and SP must produce the same pixels.
 - Properties and Fields:
@@ -175,7 +175,19 @@ Omitted:
       - (X, Y, W, H) : Boolean
     - **SPRect** (aRect, BorderC, FillC) : Boolean
       - (X, Y, W, H, BorderC, FillC) : Boolean
-    - **SPRect**[Border|Filled|FillOnly] (aRect) : Boolean
+    - **SPRectBorder** (aRect) : Boolean
+      - (X, Y, W, H) : Boolean
+    - **SPRectFilled** (aRect) : Boolean
+      - (X, Y, W, H) : Boolean
+    - **SPRectFillOnly** (aRect) : Boolean
+      - (X, Y, W, H) : Boolean
+    - **FPRect** (aRect, BorderC, FillC) : Boolean
+      - (X, Y, W, H, BorderC, FillC) : Boolean
+    - **FPRectBorder** (aRect) : Boolean
+      - (X, Y, W, H) : Boolean
+    - **FPRectFilled** (aRect) : Boolean
+      - (X, Y, W, H) : Boolean
+    - **FPRectFillOnly** (aRect) : Boolean
       - (X, Y, W, H) : Boolean
     - **Rects**[Border|Filled][Unsafe] (RectArr, idxFirst, Count) : Boolean
   - Frames (Axis Aligned):
@@ -194,8 +206,16 @@ Omitted:
        drawing for invisible segments checked with `GetRenderBounds`.
      - `FPLine`: Full Pixel line; validates finite values, applies
        `CHXSDL3Round` to `X1,Y1,X2,Y2`, then delegates to `SPLine`.
-     - `SPRect`: normalizes W/H, rounds size to integer (min 1 px when
-       W/H > 0), keeps fractional position; `W < 2` or `H < 2` border fills.
+     - `SPRect`: simple wrapper `SPRect -> Rect`, no rounding; X/Y/W/H
+       overload calls `RectX`; `SPRectBorder -> RectBorder`,
+       `SPRectFilled -> RectFilled`, `SPRectFillOnly -> RectFillOnly`.
+     - `RectBorder`: native SDL 1px border, no manual corner bands; handles
+       negative W/H; `W < 2`/`H < 2` filled; `W=0/H=0` no border.
+     - `FPRect*`: only finite-check then `CHXSDL3Round` + `SPRect*`;
+       `X/Y` rounded; `W=round(X+W)-round(X)`, `H=round(Y+H)-round(Y)`;
+       no `MaxRasterIterations`, no `GetRenderBounds`, no extra range checks;
+       centered `W=2.99,H=3.01` can produce 2x4 because X/Y opposite edges
+       round separately.
      - `SPFrame`: `BWidth=0` single border; `BWidth<0` expands outward;
        `|BWidth|<=2` fill-only draws nothing; large positive `BWidth` fills.
   - Quadrilaterals:

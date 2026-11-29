@@ -103,5 +103,8 @@ families (`SPEllipse*`, `FPEllipse*`, `SPEllipseInRect*`,
 holes, symmetry, extreme radius ratios, degenerate and negative radii,
 rect-based overloads, alpha blending, clipping, non-finite inputs and the
 FP/SP equivalence with integer inputs (and FP rounding with fractional
-inputs). It also includes minimal pixel checks for points, lines, rectangles,
-frames, circles, triangles, quads and polygons.
+inputs). `TestFPLineRef` covers `FPLine`; `TestFPRectRef` and
+`TestSPRectRef` cover `FPRect*`, `SPRect*`, opposite-edge FP rounding,
+negative sizes, tiny rectangles, alpha, invisible/out-of-range inputs and
+`SPRect* == Rect*`. It also includes minimal pixel checks for points, lines,
+rectangles, frames, circles, triangles, quads and polygons.
