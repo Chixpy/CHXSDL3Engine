@@ -5,12 +5,9 @@
   (C) 2026 Chixpy https://github.com/Chixpy
 }
 
-// SetDrawColor
-
-function cCHXSDL3Renderer.SetDrawColor(const aColor: TSDL_FColor): Boolean;
-begin
-  Result := SetDrawColor(aColor.R, aColor.G, aColor.B, aColor.A);
-end;
+{
+  SetDrawColor
+}
 
 function cCHXSDL3Renderer.SetDrawColor(const R, G, B, A: CFloat): Boolean;
 var
@@ -54,12 +51,24 @@ begin
   Result := SetDrawColor(Grey, Grey, Grey, A);
 end;
 
-// GetDrawColor
+function cCHXSDL3Renderer.SetDrawColor(const aColor: TSDL_FColor): Boolean;
+begin
+  Result := SetDrawColor(aColor.R, aColor.G, aColor.B, aColor.A);
+end;
+
+{
+  GetDrawColor
+}
 
 function cCHXSDL3Renderer.GetDrawColor: TSDL_FColor;
 begin
   SDL_GetRenderDrawColorFloat(SDLRenderer, @Result.R, @Result.G,
     @Result.B, @Result.A);
+end;
+
+function cCHXSDL3Renderer.GetDrawColor(out R, G, B, A: CFloat): Boolean;
+begin
+  Result := SDL_GetRenderDrawColorFloat(SDLRenderer, @R, @G, @B, @A);
 end;
 
 function cCHXSDL3Renderer.GetDrawColor(out aColor: TSDL_FColor): Boolean;
@@ -68,17 +77,9 @@ begin
     @aColor.G, @aColor.B, @aColor.A);
 end;
 
-function cCHXSDL3Renderer.GetDrawColor(out R, G, B, A: CFloat): Boolean;
-begin
-  Result := SDL_GetRenderDrawColorFloat(SDLRenderer, @R, @G, @B, @A);
-end;
-
-// PushDrawColor
-
-function cCHXSDL3Renderer.PushDrawColor(const aColor: TSDL_FColor): Boolean;
-begin
-  Result := PushDrawColor(aColor.R, aColor.G, aColor.B, aColor.A);
-end;
+{
+  PushDrawColor
+}
 
 function cCHXSDL3Renderer.PushDrawColor(const R, G, B, A: CFloat): Boolean;
 var
@@ -96,7 +97,14 @@ begin
   Result := PushDrawColor(Grey, Grey, Grey, A);
 end;
 
-// PopDrawColor
+function cCHXSDL3Renderer.PushDrawColor(const aColor: TSDL_FColor): Boolean;
+begin
+  Result := PushDrawColor(aColor.R, aColor.G, aColor.B, aColor.A);
+end;
+
+{
+  PopDrawColor
+}
 
 function cCHXSDL3Renderer.PopDrawColor(const PopCount: CInt) : Boolean;
 var

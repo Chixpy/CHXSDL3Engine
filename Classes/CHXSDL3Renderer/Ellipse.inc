@@ -38,15 +38,6 @@ var
   Angle, dAng, aSin, aCos: CFloat;
   i, k: Integer;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    SetLength(PArr, 0);
-    Exit;
-  end;
-
   if QuadPoints < kMinTEllipse then
   begin
     if Abs(Min(RX, RY)) > 1e9 then
@@ -222,14 +213,6 @@ var
   FracRX, FracRY: CFloat;
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   RX := Abs(RX); RY := Abs(RY);
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -333,14 +316,6 @@ var
   FracRX, FracRY: CFloat;
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   RX := Abs(RX); RY := Abs(RY);
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -442,14 +417,6 @@ var
   FracRX, FracRY: CFloat;
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   RX := Abs(RX); RY := Abs(RY);
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -534,31 +501,27 @@ end;
 
 function cCHXSDL3Renderer.FPEllipse(const X, Y, RX, RY: CFloat;
   const BorderC, FillC: TSDL_FColor): Boolean;
+var
+  aX, aY, aRX, aRY :  CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
+  aX := RoundFloat(X); aY := RoundFloat(Y);
+  aRX := RoundFloat(RX); aRY := RoundFloat(RY);
   Result := PushDrawColor(FillC);
 
   if BorderC = FillC then
   begin
-    Result := SPEllipseFilled(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY))
+    Result := SPEllipseFilled(aX, aY, aRX, aRY)
       and Result;
     Exit(PopDrawColor and Result);
   end;
 
   if FillC.A > 0 then
-    Result := SPEllipseFillOnly(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY))
+    Result := SPEllipseFillOnly(aX, aY, aRX, aRY)
       and Result;
 
   if BorderC.A > 0 then
     Result := SetDrawColor(BorderC) // Don't Push
-      and SPEllipseBorder(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY))
+      and SPEllipseBorder(aX, aY, aRX, aRY)
       and Result;
 
   Result := PopDrawColor and Result;
@@ -567,43 +530,22 @@ end;
 function cCHXSDL3Renderer.FPEllipseBorder(const X, Y, RX, RY: CFloat)
   : Boolean;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  Result := SPEllipseBorder(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY));
+  Result := SPEllipseBorder(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(RX), RoundFloat(RY));
 end;
 
 function cCHXSDL3Renderer.FPEllipseFilled(const X, Y, RX, RY: CFloat)
   : Boolean;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  Result := SPEllipseFilled(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY));
+  Result := SPEllipseFilled(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(RX), RoundFloat(RY));
 end;
 
 function cCHXSDL3Renderer.FPEllipseFillOnly(const X, Y, RX, RY: CFloat)
   : Boolean;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  Result := SPEllipseFillOnly(CHXSDL3Round(X), CHXSDL3Round(Y), CHXSDL3Round(RX), CHXSDL3Round(RY));
+  Result := SPEllipseFillOnly(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(RX), RoundFloat(RY));
 end;
 
 {
@@ -822,16 +764,8 @@ end;
 function cCHXSDL3Renderer.FPEllipseInRect(const X, Y, W, H: CFloat;
   const BorderC, FillC: TSDL_FColor): Boolean;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W or H',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  Result := SPEllipseInRect(CHXSDL3Round(X), CHXSDL3Round(Y),
-    CHXSDL3Round(W), CHXSDL3Round(H), BorderC, FillC);
+  Result := SPEllipseInRect(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(W), RoundFloat(H), BorderC, FillC);
 end;
 
 function cCHXSDL3Renderer.FPEllipseInRectBorder(const aRect: TSDL_FRect)
@@ -842,16 +776,8 @@ end;
 
 function cCHXSDL3Renderer.FPEllipseInRectBorder(X, Y, W, H: CFloat): Boolean;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W or H',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  Result := SPEllipseInRectBorder(CHXSDL3Round(X), CHXSDL3Round(Y),
-    CHXSDL3Round(W), CHXSDL3Round(H));
+  Result := SPEllipseInRectBorder(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(W), RoundFloat(H));
 end;
 
 function cCHXSDL3Renderer.FPEllipseInRectFilled(const aRect: TSDL_FRect)
@@ -862,16 +788,8 @@ end;
 
 function cCHXSDL3Renderer.FPEllipseInRectFilled(X, Y, W, H: CFloat): Boolean;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W or H',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  Result := SPEllipseInRectFilled(CHXSDL3Round(X), CHXSDL3Round(Y),
-    CHXSDL3Round(W), CHXSDL3Round(H));
+  Result := SPEllipseInRectFilled(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(W), RoundFloat(H));
 end;
 
 function cCHXSDL3Renderer.FPEllipseInRectFillOnly(const aRect: TSDL_FRect)
@@ -882,16 +800,8 @@ end;
 
 function cCHXSDL3Renderer.FPEllipseInRectFillOnly(X, Y, W, H: CFloat): Boolean;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W or H',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  Result := SPEllipseInRectFillOnly(CHXSDL3Round(X), CHXSDL3Round(Y),
-    CHXSDL3Round(W), CHXSDL3Round(H));
+  Result := SPEllipseInRectFillOnly(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(W), RoundFloat(H));
 end;
 
 {< This source is free software; you can redistribute it and/or modify it under

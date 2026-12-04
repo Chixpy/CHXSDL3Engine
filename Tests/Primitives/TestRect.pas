@@ -6,10 +6,6 @@ program TestRect;
   centered W=2.99/H=3.01 can produce 2x4 even though round(W)=round(H)=3:
   X and X+W (Y and Y+H) are rounded separately.
 
-  1. Draw many Rect(angles) on screen.
-    1. Changed to be like other primitive tests, one only at low resolution.
-    2. TState changed to TDrawMode and TFillMode.
-
   (C) 2026 Chixpy https://github.com/Chixpy
 }
 {$mode ObjFPC}{$H+}{$INLINE ON}{$WARN 6058 OFF}
@@ -17,21 +13,26 @@ uses
   SysUtils, CTypes, SDL3, ucCHXSDL3Engine, uCHXSDL3TypeHelpers;
 
 const
-  kLenStep = 0.25;
-
-  kRenderH = 50;
+  kProgVersion = '1.3';
+  kRenderH = 10;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
   kRDriver = '';
-  kProgVersion = '1.2';
+
+  kLenStep = 0.25;
 
 type
+  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel, dmAll);
+  TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
-  TDrawMode = (dmDefault, dmSubPixel, dmFullPixel);
+const
+  kDrawNames: array[TDrawModeEnum] of String =
+    ('Default', 'SubPixel', 'Full Pixel', 'All');
+  kFillNames: array[TFillModeEnum] of String =
+    ('Border', 'Filled', 'Border + Only Fill', 'All');
 
-  TFillMode = (fmBorder, fmFilled, fmBorFill, fmAll);
-
+type
   { cSDL3Eng }
 
   cSDL3Eng = class(cCHXSDL3Engine)
@@ -45,11 +46,10 @@ type
 
   public
     ShowHelp : Boolean;
-    DrawMode : TDrawMode; sDrawMode : String;
-    FillMode : TFillMode; sFillMode : String;
+    DrawMode : TDrawModeEnum; sDrawMode : String;
+    FillMode : TFillModeEnum; sFillMode : String;
     BorderColor, FillColor : TSDL_FColor;
 
-    RWidth, RHeight : CFloat;
     aRect : TSDL_FRect;
 
     procedure ChangeDrawMode;
@@ -62,35 +62,22 @@ type
 
 procedure cSDL3Eng.ChangeDrawMode;
 begin
-  if DrawMode = High(TDrawMode) then
-    DrawMode := Low(TDrawMode)
+  if DrawMode = High(TDrawModeEnum) then
+    DrawMode := Low(TDrawModeEnum)
   else
     Inc(DrawMode);
 
-  case DrawMode of
-    dmDefault : sDrawMode := 'Default';
-    dmSubPixel : sDrawMode := 'Subpixel';
-    dmFullPixel : sDrawMode := 'Full Pixel';
-  otherwise
-    sDrawMode := '<Undefined>';
-  end;
+  sDrawMode := kDrawNames[DrawMode];
 end;
 
 procedure cSDL3Eng.ChangeFillMode;
 begin
-  if FillMode = High(TFillMode) then
-    FillMode := Low(TFillMode)
+  if FillMode = High(TFillModeEnum) then
+    FillMode := Low(TFillModeEnum)
   else
     Inc(FillMode);
 
-  case FillMode of
-    fmBorder : sFillMode := 'Border';
-    fmFilled : sFillMode := 'Filled';
-    fmBorFill : sFillMode := 'Fill Only with Border';
-    fmAll: sFillMode := 'All';
-  otherwise
-    sFillMode := '<Undefined>';
-  end;
+  sFillMode := kFillNames[FillMode];
 end;
 
 procedure cSDL3Eng.ChangeColors;
@@ -102,12 +89,12 @@ end;
 procedure cSDL3Eng.Setup;
 begin
   ShowFrameRate := True; ShowHelp := True;
-  DrawMode := High(TDrawMode); ChangeDrawMode;
-  FillMode := High(TFillMode); ChangeFillMode;
+  DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
-  RWidth := kRenderW * 0.8;
-  RHeight := kRenderH * 0.7;
+  aRect.W := RoundFloat(kRenderW * 0.8);
+  aRect.H := RoundFloat(kRenderH * 0.7);
 end;
 
 procedure cSDL3Eng.Finish;
@@ -117,8 +104,8 @@ end;
 
 procedure cSDL3Eng.Compute(var ExitProg : Boolean);
 begin
-  aRect.Init((kRenderW - RWidth) * 0.5, (kRenderH - RHeight) * 0.5,
-    RWidth, RHeight);
+  aRect.X := (kRenderW - aRect.W) * 0.5;
+  aRect.Y := (kRenderH - aRect.H) * 0.5;
 end;
 
 procedure cSDL3Eng.Draw;
@@ -132,6 +119,10 @@ begin
       dmDefault : Render.RectBorder(aRect);
       dmSubPixel : Render.SPRectBorder(aRect);
       dmFullPixel : Render.FPRectBorder(aRect);
+    otherwise
+      Render.RectBorder(aRect);
+      Render.SPRectBorder(aRect);
+      Render.FPRectBorder(aRect);
     end;
   end;
 
@@ -142,6 +133,10 @@ begin
       dmDefault : Render.RectFilled(aRect);
       dmSubPixel : Render.SPRectFilled(aRect);
       dmFullPixel : Render.FPRectFilled(aRect);
+    otherwise
+      Render.RectFilled(aRect);
+      Render.SPRectFilled(aRect);
+      Render.FPRectFilled(aRect);
     end;
   end;
 
@@ -150,6 +145,10 @@ begin
       dmDefault : Render.Rect(aRect, BorderColor, FillColor);
       dmSubPixel : Render.SPRect(aRect, BorderColor, FillColor);
       dmFullPixel : Render.FPRect(aRect, BorderColor, FillColor);
+    otherwise
+      Render.Rect(aRect, BorderColor, FillColor);
+      Render.SPRect(aRect, BorderColor, FillColor);
+      Render.FPRect(aRect, BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;
@@ -159,8 +158,8 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
-  Render.DebugTextF(0, 10, 'W: %.4f H: %.4f', [RWidth, RHeight]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Fill: %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 10, 'W: %.4f H: %.4f', [aRect.W, aRect.H]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');
@@ -191,10 +190,10 @@ begin
 
         SDLK_F : ChangeFillMode;
 
-        SDLK_UP : RHeight += kLenStep;
-        SDLK_DOWN : RHeight -= kLenStep;
-        SDLK_LEFT : RWidth -= kLenStep;
-        SDLK_RIGHT : RWidth += kLenStep;
+        SDLK_UP : aRect.H += kLenStep;
+        SDLK_DOWN : aRect.H -= kLenStep;
+        SDLK_LEFT : aRect.W -= kLenStep;
+        SDLK_RIGHT : aRect.W += kLenStep;
 
         SDLK_Q : ExitProg := True;
 

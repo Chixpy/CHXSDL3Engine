@@ -54,7 +54,7 @@ begin
       SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, SDL_GetError);
     if SDL_GetNumAllocations >= 0 then
        SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
-         'Mem allocations not freed: %d', [SDL_GetNumAllocations]); 
+         'Mem allocations not freed: %d', [SDL_GetNumAllocations]);
     SDLWindow.Free;
     SDL_Quit;
   end;

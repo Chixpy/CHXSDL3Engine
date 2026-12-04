@@ -21,15 +21,6 @@ var
 begin
   // ToDo: Use only 4 points for R < 1|2|3?
 
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(R)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y or R',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    SetLength(PArr, 0);
-    Exit;
-  end;
-
   // Maybe check pixel size on this cases
   if (OctPoints < MinOctCircleVertices) then
   begin
@@ -217,14 +208,6 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(R)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y or R',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   R := Abs(R);
   // ToDo: Draw a rect
   if R < 1 then Exit(Point(X, Y));
@@ -294,14 +277,6 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(R)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y or R',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   R := Abs(R);
   if R < 1 then Exit(Point(X, Y));
 
@@ -377,14 +352,6 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(R)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y or R',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   R := Abs(R);
   if R < 1 then Exit(True); // Nothing to fill
 
@@ -442,152 +409,6 @@ begin
     Result := PointMirrorHVFilled(CurrX + FracR - 1, CurrY + FracR,
       True, False, X, Y) and Result;
 end;
-
-(*
-
-{
-  FPCircle
-}
-
-function cCHXSDL3Renderer.CircleBorderFP(const X, Y, R : CFloat) : Boolean;
-{ Uses Jesko's method for circle rasterization with some modifications:
-  - Avoid redrawing pixels at cardinal/diagonal angles.
-  - Minor initialization optimization. }
-var
-  IntX, IntY, t1, t2, CurrX, CurrY : Integer;
-begin
-  CurrX := Abs(Round(R));
-  if CurrX < 1 then Exit(Point(X, Y));
-  IntX := Round(X); IntY := Round(Y); // IntR := Round(R);
-
-  // 1st iteration unrolled:
-  //   - Draw cardinal angles (0°, 90°, 180°, and 270°) only once.
-  Result := PointMirrorV(IntX, CurrX, IntY)
-    and PointMirrorH(CurrX, IntY, IntX);
-
-  CurrY := 1; t1 := 1 + (CurrX div 16); t2 := t1 - CurrX;
-  if t2 >= 0 then
-  begin
-    t1 := t2; Dec(CurrX);
-  end;
-
-  // Main Loop
-  while CurrX > CurrY do
-  begin
-    Result := PointMirrorHV(CurrX, CurrY, IntX, IntY)
-      and PointMirrorHV(CurrY, CurrX, IntX, IntY)
-      and Result;
-
-    Inc(CurrY); Inc(t1, CurrY); t2 := t1 - CurrX;
-    if t2 >= 0 then
-    begin
-      t1 := t2; Dec(CurrX);
-    end;
-  end;
-
-  // Drawing diagonal angles (45°, 135°, 225°, 315°) only once
-  if CurrX = CurrY then
-    Result := PointMirrorHV(CurrX, CurrY, IntX, IntY) and Result;
-end;
-*)
-
-(*
-function cCHXSDL3Renderer.CircleFilledFP(const X, Y, R : CFloat) : Boolean;
-{ Uses Jesko's method for circle rasterization with some modifications:
-  - Avoid redrawing lines already drawn.
-  - Minor initialization optimization.
-  - Fill the circle with horizontal lines.
-}
-var
-  IntX, IntY, t1, t2, CurrX, CurrY : Integer;
-begin
-  CurrX := Abs(Round(R));
-  if R < 1 then Exit(Point(X, Y));
-  IntX := Round(X); IntY := Round(Y); // IntR := Round(R);
-
-  // 1st iteration unrolled:
-  //   - Draw cardinal angles (0° - 180°) only once.
-
-  Result := PointMirrorHFilled(CurrX, IntY, IntX);
-
-  CurrY := 1; t1 := 1 + (CurrX div 16); t2 := t1 - CurrX;
-
-  if t2 >= 0 then
-  begin
-    Result := PointMirrorV(IntX, CurrX, IntY) and Result;
-    t1 := t2; Dec(CurrX);
-  end;
-
-  // Main Loop
-  while CurrX > CurrY do
-  begin
-    Result := PointMirrorHVFilled(CurrX, CurrY, True, False, IntX, IntY)
-      and Result;
-
-    Inc(CurrY); Inc(t1, CurrY); t2 := t1 - CurrX;
-    if t2 >= 0 then
-    begin
-      t1 := t2; Dec(CurrX);
-      Result := PointMirrorHVFilled(CurrY - 1, CurrX + 1, True, False,
-        IntX, IntY) and Result;
-    end;
-  end;
-
-  // Drawing diagonal angles (45°, 135°, 225°, 315°) only once
-  if (t2 >= 0) and (CurrY = CurrX) then
-    Result := PointMirrorHVFilled(CurrX, CurrY, True, False, IntX, IntY)
-      and Result;
-end;
-
-function cCHXSDL3Renderer.CircleFillOnlyFP(const X, Y, R : CFloat)
-   : Boolean;
-{ Uses Jesko's method for circle rasterization with some modifications:
-  - Avoid redrawing lines already drawn.
-  - Minor initialization optimization.
-  - Fill the circle with horizontal lines without border. }
-var
-  IntX, IntY, t1, t2, CurrX, CurrY : Integer;
-  DrawLine : Boolean;
-begin
-  CurrX := Abs(Round(R));
-  if R < 1 then Exit(True); // Nothing to fill
-  IntX := Round(X); IntY := Round(Y); // IntR := Round(R);
-
-  // 1st iteration unrolled:
-  //   - Draw cardinal angles (0°, 90°, 180°, and 270°) only once.
-  Result := PointMirrorHFilled(CurrX - 1, IntY, IntX);
-
-  CurrY := 1; t1 := 1 + (CurrX div 16); t2 := t1 - CurrX;
-  DrawLine := t2 >= 0;
-  if DrawLine then
-  begin
-    t1 := t2; Dec(CurrX);
-  end;
-
-  // Main Loop
-  while CurrX > CurrY do
-  begin
-    Result := PointMirrorHVFilled(CurrX - 1, CurrY, True, False,
-      IntX, IntY) and Result;
-    if DrawLine then
-      Result := PointMirrorHVFilled(CurrY - 1, CurrX, True, False,
-        IntX, IntY) and Result;
-
-    Inc(CurrY); Inc(t1, CurrY); t2 := t1 - CurrX;
-    DrawLine := t2 >= 0;
-    if DrawLine then
-    begin
-      t1 := t2; Dec(CurrX);
-    end;
-  end;
-
-  // Drawing diagonal angles (45°, 135°, 225°, 315°) only once
-  if DrawLine and (CurrY = CurrX) then
-    Result := PointMirrorHVFilled(CurrX - 1, CurrY, True, False,
-      IntX, IntY) and Result;
-end;
-*)
-
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free
   Software Foundation; either version 3 of the License, or (at your option)

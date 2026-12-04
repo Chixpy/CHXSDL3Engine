@@ -4,34 +4,75 @@
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
-function CHXSDL3IsFinite(const Value : CFloat) : Boolean; inline;
-{< Check that a float is neither NaN nor infinite. }
-begin
-  Result := not (IsNan(Value) or IsInfinite(Value));
-end;
 
-function CHXSDL3Round(const X : CFloat) : CFloat; inline;
-{< Round like FPC `Round`, but return `CFloat` without an `Int64` result. }
+{
+  Array auxiliar methods
+}
+
+function cCHXSDL3Renderer.IsValidArrayRange(const ArrLength, idxFirst : CInt;
+  var Count : CInt; const Divisor : CInt;
+  const FileName, LineNumber, FuncName : String) : Boolean;
 var
-  Base, Fraction : CFloat;
+  MaxCount : CInt;
 begin
-  Base := Int(X);
-  Fraction := Abs(X - Base);
+  if ArrLength <= 0 then
+  begin
+    if Count = 0 then
+      Exit(True) // Empty array, but Count is 0 too. It's OK.
+    else
+    begin
+      SDL_SetError(PChar(rsArrayEmptyFmt),
+        [PAnsiChar(FileName), PAnsiChar(LineNumber), PAnsiChar(FuncName)]);
+      Count := -1;
+      Exit(False);
+    end;
+  end;
 
-  if Fraction > 0.5 then
-    Result := Base + Sign(X)
-  else if Fraction < 0.5 then
-    Result := Base
-  else if Frac(Base / 2) = 0 then // Halves round to an even integer.
-    Result := Base
-  else if X < 0 then
-    Result := Base - 1
-  else
-    Result := Base + 1;
+  if (idxFirst < 0) or (idxFirst >= ArrLength) or (Count < 0) then
+  begin
+    SDL_SetError(PChar(rsArrayIndexFmt),
+      [PAnsiChar(FileName), PAnsiChar(LineNumber), PAnsiChar(FuncName),
+      idxFirst, ArrLength - 1, Count]);
+    Count := -1;
+    Exit(False);
+  end;
+
+  MaxCount := ArrLength - idxFirst; // It's at least 1
+
+  if Count = 0 then // 0 means until array last position.
+    Count := MaxCount
+  else if Count > MaxCount then
+  begin
+    SDL_SetError(PChar(rsArrayRangeFmt),
+      [PAnsiChar(FileName), PAnsiChar(LineNumber), PAnsiChar(FuncName),
+      idxFirst, Count, ArrLength]);
+    Count := MaxCount - (MaxCount mod Divisor);
+    Exit(False);
+  end;
+
+  if (Count mod Divisor) <> 0 then
+  begin
+    SDL_SetError(PChar(rsArrayCountDivisorFmt),
+      [PAnsiChar(FileName), PAnsiChar(LineNumber), PAnsiChar(FuncName),
+      Count, Divisor]);
+    Count := MaxCount - (MaxCount mod Divisor);
+    Exit(False);
+  end;
+
+  Result := True;
 end;
+
+{
+  Array auxiliar methods
+}
 
 function cCHXSDL3Renderer.GetRenderBounds(
   out MinX, MinY, MaxX, MaxY : CFloat) : Boolean;
+{
+  ToDo: AI created function :
+    - MinX & MinY always return 0.
+    - ¿Is not better return current drawing viewport Rect?
+}
 var
   W, H : CInt;
   Mode : TSDL_RendererLogicalPresentation;
@@ -60,48 +101,16 @@ begin
   Result := False;
 end;
 
-function cCHXSDL3Renderer.IsValidArrayRange(
-  const ArrLength, idxFirst : CInt; var Count : CInt;
-  const LineNumber, FuncName : String) : Boolean;
-var
-  MaxCount : CInt;
+{
+  Rect auxiliar methods
+}
+
+function cCHXSDL3Renderer.RoundRect(const aRect : TSDL_FRect) : TSDL_FRect;
 begin
-  if ArrLength <= 0 then
-  begin
-    if Count = 0 then
-      Exit(True) // Empty array but Count is 0 too
-    else
-    begin
-      SDL_SetError('%s(%s) %s: Empty array and Count <> 0',
-        [PAnsiChar({$I %FILE%}), PAnsiChar(LineNumber), PAnsiChar(FuncName)]);
-      Count := -1;
-      Exit(False);
-    end;
-  end;
-
-  if (idxFirst < 0) or (idxFirst >= ArrLength) or (Count < 0) then
-  begin
-    SDL_SetError('%s(%s) %s: (Index(%d) not in [0..%d]) or (Count(%d) < 0)',
-      [PAnsiChar({$I %FILE%}), PAnsiChar(LineNumber), PAnsiChar(FuncName),
-      idxFirst, ArrLength - 1, Count]);
-    Count := -1;
-    Exit(False);
-  end;
-
-  MaxCount := ArrLength - idxFirst; // It's at least 1
-
-  if Count = 0 then
-    Count := MaxCount
-  else if Count > MaxCount then
-  begin
-    SDL_SetError('%s(%s) %s: (Index(%d) + Count(%d)) > Array Length(%d)',
-      [PAnsiChar({$I %FILE%}), PAnsiChar(LineNumber), PAnsiChar(FuncName),
-      idxFirst, Count, ArrLength]);
-    Count := MaxCount;
-    Exit(False);
-  end;
-
-  Result := True;
+  Result.X := RoundFloat(aRect.X);
+  Result.Y := RoundFloat(aRect.Y);
+  Result.W := RoundFloat(aRect.X + aRect.W) - Result.X;
+  Result.H := RoundFloat(aRect.Y + aRect.H) - Result.Y;
 end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free
@@ -118,4 +127,3 @@ end;
   to the Free Software Foundation, Inc., 59 Temple Place - Suite 330, Boston,
   MA 02111-1307, USA.
 }
-

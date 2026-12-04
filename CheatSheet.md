@@ -103,7 +103,7 @@ Omitted:
     smooth and aware of Logical Presentation.
   - **SP** (`SPEllipse`, `SPLine`, `SPRect`, ...): integer rasterization
     adapted to Logical Presentation subpixels.
-  - **FP** (`FPEllipse`, `FPLine`, `FPRect`, `FPPoint`, ...): integer
+  - **FP** (`FPEllipse`, `FPLine`, `FPRect`, `FPFrame`, `FPPoint`, ...): integer
     rasterization on full pixels. Accepts `CFloat`, validates finite values
     and rounds `X`, `Y`, `W`, `H`, `RX` and `RY` before drawing with
     `CHXSDL3Round`.
@@ -199,6 +199,13 @@ Omitted:
       - (X, Y, W, H, BWidth, BorderC, FillC) : Boolean
     - **SPFrame**[Border|Filled|FillOnly] (Rect, BWidth) : Boolean
       - (X, Y, W, H, BWidth) : Boolean
+    - **Frame/SPFrame/FPFrame**[Border|Filled|FillOnly]
+      (Rect, BWidthW, BWidthH) : Boolean
+      - (X, Y, W, H, BWidthW, BWidthH) : Boolean
+      - (Rect, BWidthL, BWidthT, BWidthR, BWidthB) : Boolean
+      - (X, Y, W, H, BWidthL, BWidthT, BWidthR, BWidthB) : Boolean
+    - **FPFrame** (Rect, BWidth/BWidthW/H/LTRB, BorderC, FillC) : Boolean
+      - (X, Y, W, H, BWidth/BWidthW/H/LTRB, BorderC, FillC) : Boolean
    - SP line/rect/frame semantics:
      - `SPLine`: pixelated DDA, no antialiasing; length < 1 draws a point;
        shared `SPLines` vertices drawn once; uses `CHXSDL3Round`, rejects
@@ -216,8 +223,16 @@ Omitted:
        no `MaxRasterIterations`, no `GetRenderBounds`, no extra range checks;
        centered `W=2.99,H=3.01` can produce 2x4 because X/Y opposite edges
        round separately.
-     - `SPFrame`: `BWidth=0` single border; `BWidth<0` expands outward;
-       `|BWidth|<=2` fill-only draws nothing; large positive `BWidth` fills.
+     - `Frame*`, `SPFrame*`, `FPFrame*`: `BWidthW/BWidthH` set horizontal/
+       vertical borders; `BWidthL/BWidthT/BWidthR/BWidthB` set each side.
+       Four bands do not overlap: top owns upper-left, right upper-right,
+       bottom lower-right, left lower-left. `BWidth=0`: SP/FP filled draws
+       nothing, border draws once; `BWidth<0` expands outward;
+       `|BWidth|<=2` SP/FP fill-only draws nothing; large positive `BWidth`
+       fills the frame. `FPFrame*` validates finite geometry/borders and
+       rounds each band with `CHXSDL3RoundFPRect`; border widths are never
+       pre-rounded. No `MaxRasterIterations`, `GetRenderBounds`, `Int64` or
+       extra range checks.
   - Quadrilaterals:
     - **QuadUnsafe** (PointArr, idxFirst, BorderC, FillC) : Boolean
     - **Quad** (PointArr, idxFirst, BorderC, FillC) : Boolean

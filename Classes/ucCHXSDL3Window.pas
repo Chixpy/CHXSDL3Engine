@@ -35,16 +35,11 @@ type
     as "shortcuts" for both classes; and `SDLWindow` and `SDLRenderer` for
     both pointers.
 
-    Calls `SDL_InitSubSystem(SDL_INIT_VIDEO)` on creation when needed. The
-    VIDEO subsystem is released by `SDL_Quit()` (typically in
-    `cCHXSDL3Engine.Destroy`) rather than by `SDL_QuitSubSystem` here, to
-    avoid "operation not supported" errors on some backends during teardown.
-
     Supports creating multiple cCHXSDL3Window in the same program,
       checking its ID in event handling.
   }
 
-  cCHXSDL3Window = class
+  cCHXSDL3Window = class (tObject)
   private
     FTitle: String;
     FWidth: CInt; //< Renderer Target Logical Width.
@@ -61,7 +56,7 @@ type
     FVideoInitialized: Boolean;
 
     procedure ReleaseResources;
-    {< Free renderer and window if initialized (VIDEO subsystem is left for SDL_Quit). }
+    {< Free renderer and window if initialized. }
 
   protected
     LogPresStack: Array of TLogicalPresentation;
@@ -176,7 +171,7 @@ type
       = SDL_LOGICAL_PRESENTATION_LETTERBOX) : Boolean;
     {< Change render canvas size (_Logical Size_) and stores current in a stack.
 
-      Same as SetRenderSize but pushe current config into a stack to restore
+      Same as SetRenderSize but pushes current config into a stack to restore
       it with PopRenderSize.
     }
     function PopRenderSize(const PopCount: CInt = 1) : Boolean;
@@ -240,7 +235,7 @@ begin
   begin
     FWindowWidth := Width * Scale;
     FWindowHeight := Height * Scale;
-    SDL_SetWindowSize(PSDLWindow, FWindowWidth, FWindowHeight);
+    SDL_SetWindowSize(PSDLWindow, WindowWidth, WindowHeight);
     SDL_SetWindowPosition(PSDLWindow, SDL_WINDOWPOS_CENTERED,
       SDL_WINDOWPOS_CENTERED);
   end;
@@ -280,12 +275,22 @@ begin
     raise Exception.CreateFmt('[ERROR] SDL_CreateRenderer(''%s''): %s',
       [RenderDrivers, SDL_GetError]);
 
-  if not SDL_SetRenderVSync(PSDLRenderer, Ord(aVSync)) then
+  if not SDL_SetWindowSurfaceVSync(PSDLWindow, Ord(aVSync)) then
   begin
-    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, 'SDL_SetRenderVSync: %s',
-      [SDL_GetError]);
+    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+      'SDL_SetWindowSurfaceVSync(%d): %s', [Ord(aVSync), SDL_GetError]);
     SDL_ClearError;
-  end;
+  end
+  else
+    // TODO: Is needed to set RenderVSync too?
+    // PD: This sets "That operation is not supported" error but returns
+    // ¡¿true?!
+    if not SDL_SetRenderVSync(PSDLRenderer, Ord(aVSync)) then
+    begin
+      SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, 'SDL_SetRenderVSync(%d): %s',
+        [Ord(aVSync), SDL_GetError]);
+      SDL_ClearError;
+    end;
 
   // Renderer will destroy SDL Renderer
   Renderer := cCHXSDL3Renderer.Create(PSDLRenderer, True);
@@ -339,10 +344,7 @@ begin
     PSDLWindow := nil;
   end;
 
-  // NOTE: VIDEO subsystem is not quit here. SDL_Quit() (typically called by
-  // cCHXSDL3Engine.Destroy) releases it. Calling SDL_QuitSubSystem(SDL_INIT_VIDEO)
-  // during window teardown can emit "That operation is not supported" on some
-  // backends (e.g. dummy) and is rarely needed before full SDL_Quit().
+  if FVideoInitialized then SDL_QuitSubSystem(SDL_INIT_VIDEO);
   FVideoInitialized := False;
 end;
 

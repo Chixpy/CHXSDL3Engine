@@ -54,15 +54,6 @@ var
   OffSetX, OffSetY : CFloat; // Offset of the center of the arcs
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)
-    and CHXSDL3IsFinite(R)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W, H or R',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   // Normalizing rectangle coordinates
   if W < 0 then
     begin X += W - 1; W := -W + 2; end;
@@ -145,15 +136,6 @@ var
   OffSetX, OffSetY : CFloat; // Offset of the center of the arcs
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)
-    and CHXSDL3IsFinite(R)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W, H or R',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   // Normalizing rectangle coordinates
   if W < 0 then
     begin X += W - 1; W := -W + 2; end;
@@ -266,15 +248,6 @@ var
   OffSetX, OffSetY : CFloat; // Offset of the center of the arcs
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)
-    and CHXSDL3IsFinite(R)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W, H or R',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   // Normalizing rectangle coordinates
   if W < 0 then
     begin X += W - 1; W := -W + 2; end;
@@ -432,15 +405,6 @@ var
   RectX, RectY: CFloat; // Half of Rects borders
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W, H, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   // Normalizing rectangle coordinates
   if W < 0 then
     begin X += W - 1; W := -W + 2; end;
@@ -554,15 +518,6 @@ var
   RectX, RectY: CFloat; // Half of Rects borders
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W, H, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   // Normalizing rectangle coordinates
   if W < 0 then
     begin X += W - 1; W := -W + 2; end;
@@ -671,15 +626,6 @@ var
   RectX, RectY: CFloat; // Half of Rects borders
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(W) and CHXSDL3IsFinite(H)
-    and CHXSDL3IsFinite(RX) and CHXSDL3IsFinite(RY)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, W, H, RX or RY',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
   // Normalizing rectangle coordinates
   if W < 0 then
     begin X += W - 1; W := -W + 2; end;
@@ -769,363 +715,6 @@ begin
     end;
   end;
 end;
-
-{
-  FPRndRect[x]
-}
-(*
-function cCHXSDL3Renderer.FPRndRectEBorder(const X, Y, W, H, RX, RY: CFloat): Boolean;
-// Draws a rectangle with rounded corners but different radii for X and Y.
-// Modification of my modification of Zingl's algorithm.
-var
-  CurrX, CurrY, dX, dY, err, e2, X2, Y2, W2, H2, RX2, RY2: Integer;
-begin
-  RX2 := Abs(Round(RX));
-  RY2 := Abs(Round(RY));
-  if RX2 = RY2 then
-    Exit(RndRectCBorder(X, Y, W, H, RX)); // If Jesko is faster...
-
-  W2 := Abs(Round(W));
-  H2 := Abs(Round(H));
-  if (W2 <= 1) or (H2 <= 1) then
-    Exit(RectangleBorder(X, Y, W, H));
-
-  if W < 0 then
-    X2 := Round(X + W)
-  else
-    X2 := Round(X);
-
-  if H < 0 then
-    Y2 := Round(Y + H)
-  else
-    Y2 := Round(Y);
-
-  // Adjust radii if they are too big. And ellipse offsets
-  W2 := W2 div 2; 
-  H2 := H2 div 2;
-  RX2 := Min([RX2, W2]); 
-  RY2 := Min([RY2, H2]);
-  W2 := W2 - RX2; 
-  H2 := H2 - RY2;
-
-  // Zingl setup
-  RY2 := RY2 * RY2;
-  CurrX := -RX2; 
-  CurrY := 0;
-  dX := (1 + CurrX * 2) * RY2; 
-  dY := RX2 * RX2; 
-  err := dX + dY;
-  RX2 := dY * 2; 
-  RY2 := RY2 * 2;
-
-  // 1st Iteration: 1st corners point and left-right borders
-  Result := PointMirrorHVFilled(CurrX - W2, CurrY + H2, X2, Y2, False, True);
-
-  e2 := err * 2;
-  if e2 >= dX then
-  begin
-    Inc(CurrX); 
-    Inc(dX, RY2); 
-    Inc(err, dX);
-  end;
-
-  if e2 <= dY then
-  begin
-    Inc(CurrY); 
-    Inc(dY, RX2); 
-    Inc(err, dY);
-  end;
-
-  // Corners loop
-  while CurrX < 0 do
-  begin
-    Result := PointMirrorHV(CurrX - W2, CurrY + H2, X2, Y2) and Result;
-
-    e2 := err * 2;
-    if e2 >= dX then
-    begin
-      Inc(CurrX); 
-      Inc(dX, RY2); 
-      Inc(err, dX);
-    end;
-
-    if e2 <= dY then
-    begin
-      Inc(CurrY); 
-      Inc(dY, RX2); 
-      Inc(err, dY);
-    end;
-  end;
-
-  Result := PointMirrorHVFilled(-W2, CurrY + H2, X2, Y2, True, False) and Result;
-end;
-
-function cCHXSDL3Renderer.FPRndRectEFilled(const X, Y, W, H, RX, RY: CFloat): Boolean;
-// Usando Zingl remodificado
-var
-  CurrX, CurrY, dX, dY, err, e2, X2, Y2, W2, H2, RX2, RY2, RYi: Integer;
-  DrawLine: Boolean;
-begin
-  RX2 := Abs(Round(RX)); 
-  RYi := Abs(Round(RY));
-  if RX2 = RYi then
-    Exit(RndRectCFilled(X, Y, W, H, RX)); // If Jesko method is faster.
-
-  W2 := Abs(Round(W)); 
-  H2 := Abs(Round(H));
-  if (W2 <= 1) or (H2 <= 1) then
-    Exit(RectangleFilled(X, Y, W, H));
-
-  if W < 0 then
-    X2 := Round(X + W)
-  else
-    X2 := Round(X);
-
-  if H < 0 then
-    Y2 := Round(Y + H)
-  else
-    Y2 := Round(Y);
-
-  // Adjust radii, if they are too big
-  W2 := W2 div 2; 
-  H2 := H2 div 2;
-  RX2 := Min([RX2, W2]); 
-  RYi := Min([RYi, H2]);
-
-  // Ellipse offset
-  W2 := W2 - RX2; 
-  H2 := H2 - RYi;
-
-  // Zingl ellipse setup
-  RY2 := RYi * RYi;
-  CurrX := -RX2; 
-  CurrY := 0;
-  dX := (1 + CurrX * 2) * RY2; 
-  dY := RX2 * RX2; 
-  err := dX + dY;
-  RX2 := dY * 2; 
-  RY2 := RY2 * 2;
-
-  // 1st interaction. 1st points and center rectangle
-  Result := RectangleFilled(X2, Y2 + RYi, W2, H2 - 2 * RYi);
-
-  e2 := err * 2;
-  if e2 >= dX then
-  begin
-    Inc(CurrX); 
-    Inc(dX, RY2); 
-    Inc(err, dX);
-  end;
-
-  DrawLine := e2 <= dY;
-  if DrawLine then
-  begin
-    Inc(CurrY); 
-    Inc(dY, RX2); 
-    Inc(err, dY);
-  end;
-
-  // Main loop
-  while CurrX < 0 do
-  begin
-    if DrawLine then
-      Result := PointMirrorHVFilled(CurrX - W2, CurrY + H2, X2, Y2, True, False) and Result;
-
-    e2 := err * 2;
-    if e2 >= dX then
-    begin
-      Inc(CurrX); 
-      Inc(dX, RY2); 
-      Inc(err, dX);
-    end;
-
-    DrawLine := e2 <= dY;
-    if DrawLine then
-    begin
-      Inc(CurrY); 
-      Inc(dY, RX2); 
-      Inc(err, dY);
-    end;
-  end;
-
-  // This time it could be included in the main loop, but this way we avoid
-  // the later calculations.
-  if DrawLine then
-    Result := PointMirrorHVFilled(CurrX - W2, CurrY + H2, X2, Y2, True, False) and Result;
-end;
-
-function cCHXSDL3Renderer.FPRndRectEOnlyFill(const X, Y, W, H, RX, RY: CFloat): Boolean;
-// Modification of the modification of Zingl's algorithm.
-var
-  CurrX, CurrY, dX, dY, err, e2, X2, Y2, W2, H2, RXi, RX2, RY2: Integer;
-  DrawLine: Boolean;
-begin
-  RXi := Abs(Round(RX)); 
-  RY2 := Abs(Round(RY));
-  if RXi = RY2 then
-    Exit(RndRectCOnlyFill(X, Y, W, H, RX));
-
-  W2 := Abs(Round(W)); 
-  H2 := Abs(Round(H));
-  if (W2 <= 1) or (H2 <= 1) then
-    Exit(True); // Nothing to fill, but OK
-
-  if W < 0 then
-    X2 := Round(X + W)
-  else
-    X2 := Round(X);
-
-  if H < 0 then
-    Y2 := Round(Y + H)
-  else
-    Y2 := Round(Y);
-
-  // Adjust radii, if they are too big. And ellipse offset
-  W2 := W2 div 2; 
-  H2 := H2 div 2;
-  RXi := Min([RXi, W2]); 
-  RY2 := Min([RY2, H2]);
-  W2 := W2 - RXi; 
-  H2 := H2 - RY2;
-
-  // Zingl ellipse setup
-  RY2 := RY2 * RY2;
-  CurrX := -RXi; 
-  CurrY := 0;
-  dX := (1 + CurrX * 2) * RY2; 
-  dY := RXi * RXi; 
-  err := dX + dY;
-  RX2 := dY * 2; 
-  RY2 := RY2 * 2;
-
-  // 1st iteration: Don't draw anything, they are borders and we are filling vertically
-  // If horizontal draw is faster, we can swap X and Y for calculate and swap on draw
-  e2 := err * 2;
-  DrawLine := e2 > dX;
-  if DrawLine then
-  begin
-    Inc(CurrX); 
-    Inc(dX, RY2); 
-    Inc(err, dX);
-  end;
-
-  if e2 <= dY then
-  begin
-    Inc(CurrY); 
-    Inc(dY, RX2); 
-    Inc(err, dY);
-  end;
-
-  // Main loop
-  while CurrX <= 0 do
-  begin
-    if DrawLine then
-      Result := PointMirrorHVFilled(CurrX - W2, CurrY + H2 - 1, X2, Y2, False, True) and Result;
-
-    e2 := err * 2;
-    DrawLine := e2 > dX;
-    if DrawLine then
-    begin
-      Inc(CurrX); 
-      Inc(dX, RY2); 
-      Inc(err, dX);
-    end;
-
-    if e2 <= dY then
-    begin
-      Inc(CurrY); 
-      Inc(dY, RX2); 
-      Inc(err, dY);
-    end;
-  end;
-
-  // Last point and center fill
-  // If DrawLine then <- Always is True
-  Result := RectangleFilled(X2 + RXi, Y2, W2 - 2 * RXi, H2);
-end;
-
-function cCHXSDL3Renderer.RndRectE(const X, Y, W, H, RX, RY: CFloat; const BorderC, FillC: TSDL_Color): Boolean;
-begin
-  {$PUSH} {$BOOLEVAL ON}
-  if BorderC.IsEqual(FillC) then
-    Exit(SetColor(BorderC) and RndRectEFilled(X, Y, W, H, RX, RY));
-
-  Result := True;
-
-  if FillC.A > 0 then
-    Result := SetColor(FillC) and RndRectEOnlyFill(X, Y, W, H, RX, RY) and Result;
-  {$POP}
-
-  Result := SetColor(BorderC) and Result; // Postcondition.
-
-  if BorderC.A > 0 then
-    Result := RndRectEBorder(X, Y, W, H, RX, RY) and Result;
-end;
-
-function cCHXSDL3Renderer.FrameBorder(const X, Y, W, H, BSize: CFloat): Boolean;
-begin
-  if Abs(Round(BSize)) = 0 then
-    Exit(RectangleBorder(X, Y, W, H));
-
-  {$PUSH} {$BOOLEVAL ON}
-  Result := RectangleBorder(X, Y, W, H) 
-        and RectangleBorder(X + BSize, Y + BSize, W - 2 * BSize, H - 2 * BSize);
-  {$POP}
-end;
-
-function cCHXSDL3Renderer.FrameFilled(const X, Y, W, H, BSize: CFloat): Boolean;
-var
-  Y1, H1: CFloat;
-begin
-  if Abs(Round(BSize)) = 0 then
-    Exit(RectangleBorder(X, Y, W, H));
-
-  Y1 := Y + BSize + 1;
-  H1 := H - 2 * BSize - 2;
-
-  {$PUSH} {$BOOLEVAL ON}
-  Result := RectangleFilled(X, Y, W, BSize) 
-        and RectangleFilled(X, Y1, BSize, H1)
-        and RectangleFilled(X + W - BSize + 1, Y1, BSize, H1)
-        and RectangleFilled(X, Y + H - BSize + 1, W, BSize);
-  {$POP}
-end;
-
-function cCHXSDL3Renderer.Frame(const X, Y, W, H, BSize: CFloat; const BorderC, FillC: TSDL_Color): Boolean;
-var
-  XF, YF, WF, HF, BSizeF, Y1, H1: CFloat;
-begin
-  {$PUSH} {$BOOLEVAL ON}
-  if Abs(Round(BSize)) = 0 then
-    Exit(SetColor(BorderC) and RectangleBorder(X, Y, W, H));
-
-  Result := True;
-  XF := X + 1; 
-  YF := Y + 1; 
-  WF := W - 2; 
-  HF := H - 2;
-  Y1 := Y + BSize; 
-  H1 := H - 2 * BSize; 
-  BSizeF := BSize - 2;
-
-  // Fill
-  if FillC.A > 0 then
-  begin
-    Result := SetColor(FillC) 
-          and RectangleFilled(XF, YF, WF, BSizeF)
-          and RectangleFilled(XF, Y1, BSizeF, H1)
-          and RectangleFilled(X + W - BSizeF + 1, Y1, BSizeF, H1)
-          and RectangleFilled(XF, Y + H - BSizeF + 1, WF, BSizeF);
-  end;
-
-  // Border
-  Result := SetColor(BorderC) and Result;
-  if BorderC.A > 0 then
-    Result := FrameBorder(X, Y, W, H, BSize) and Result;
-  {$POP}
-end;
-
-*)
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free
   Software Foundation; either version 3 of the License, or (at your option)

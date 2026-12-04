@@ -40,7 +40,6 @@ type
     procedure TestTriangle;
     procedure TestFrame;
     procedure TestPolygon;
-    procedure TestNonFinite;
     procedure TestHugeRadii;
     procedure TestOffscreen;
     procedure TestPolygonRanges;
@@ -268,33 +267,6 @@ begin
   MustTrue(R.SPPolygonFillOnly(PArr), 'SPPolygonFillOnly');
 end;
 
-procedure cCHXSDL3RendererSmokeTests.TestNonFinite;
-begin
-  // Non-finite geometry must fail instead of hanging.
-  MustFalse(R.CircleBorder(10, 10, NaN), 'CircleBorder(NaN)');
-  MustFalse(R.CircleFilled(10, 10, NaN), 'CircleFilled(NaN)');
-  MustFalse(R.SPCircleBorder(10, 10, NaN), 'SPCircleBorder(NaN)');
-  MustFalse(R.EllipseBorder(10, 10, NaN, 10), 'EllipseBorder(NaN)');
-  MustFalse(R.EllipseFilled(10, 10, NaN, 10), 'EllipseFilled(NaN)');
-  MustFalse(R.SPEllipseFilled(10, 10, NaN, 10), 'SPEllipseFilled(NaN)');
-  MustFalse(R.SPEllipseFillOnly(10, 10, NaN, 10),
-    'SPEllipseFillOnly(NaN)');
-  MustFalse(R.FPEllipseBorder(10, 10, NaN, 10), 'FPEllipseBorder(NaN)');
-  MustFalse(R.FPEllipseFilled(10, 10, NaN, 10), 'FPEllipseFilled(NaN)');
-  MustFalse(R.FPEllipseFillOnly(10, 10, NaN, 10), 'FPEllipseFillOnly(NaN)');
-  MustFalse(R.FPEllipseInRectBorder(10, 10, NaN, 10),
-    'FPEllipseInRectBorder(NaN)');
-  MustFalse(R.FPEllipseInRectFilled(10, 10, NaN, 10),
-    'FPEllipseInRectFilled(NaN)');
-  MustFalse(R.FPEllipseInRectFillOnly(10, 10, NaN, 10),
-    'FPEllipseInRectFillOnly(NaN)');
-  MustFalse(R.SPRndRectCBorder(0, 0, 20, 20, NaN),
-    'RndRectCBorder(NaN)');
-  MustFalse(R.SPRndRectEBorder(0, 0, 20, 20, NaN, NaN),
-    'RndRectEBorder(NaN)');
-  MustFalse(R.RegPolyCCBorder(10, 10, NaN, 5), 'RegPolyCCBorder(NaN)');
-end;
-
 procedure cCHXSDL3RendererSmokeTests.TestHugeRadii;
 begin
   // Huge radii must be rejected by the rasterization limits.
@@ -340,11 +312,6 @@ begin
   MustFalse(R.PolygonBorder(PArr, -1, 4), 'PolygonBorder(negative index)');
   MustTrue(R.PolygonBorder(PArr, 0, 0), 'PolygonBorder(empty)');
 
-  // Non-finite polygon points.
-  PArr[2].X := NaN;
-  MustFalse(R.SPPolygonFilled(PArr, 0, 4), 'SPPolygonFilled(NaN)');
-  MustFalse(R.SPPolygonFillOnly(PArr, 0, 4), 'SPPolygonFillOnly(NaN)');
-
   // Huge polygon must be clipped to the viewport, not loop forever.
   SetLength(PArr, 4);
   PArr[0].Init(-1e30, -1e30);
@@ -367,13 +334,6 @@ var
   PArr: TSDLFPointDynArray;
   SegArr: TSDLFSegmentDynArray;
 begin
-  // Odd number of points is valid for pair-based segments.
-  SetLength(PArr, 3);
-  PArr[0].Init(0, 0);
-  PArr[1].Init(10, 0);
-  PArr[2].Init(20, 0);
-  MustTrue(R.Segments(PArr, 0, 0), 'Segments(odd point count)');
-
   // Segment array variant.
   SetLength(SegArr, 2);
   SegArr[0].P1.Init(0, 0); SegArr[0].P2.Init(10, 10);

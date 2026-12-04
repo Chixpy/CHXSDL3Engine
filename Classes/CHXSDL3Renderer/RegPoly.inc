@@ -39,15 +39,6 @@ begin
     Exit(False);
   end;
 
-  if not (CHXSDL3IsFinite(X) and CHXSDL3IsFinite(Y)
-    and CHXSDL3IsFinite(R) and CHXSDL3IsFinite(Angle)) then
-  begin
-    SDL_SetError('%s(%s) %s: Non-finite X, Y, R or Angle',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    SetLength(PArr, 0);
-    Exit(False);
-  end;
-
   SetLength(PArr, NSides);
 
   dAng := (2.0 * Pi) / NSides;
@@ -170,8 +161,8 @@ begin
     Exit(False);
   end;
 
-  Result := RegPolyCCVertices(PArr, X, Y, RegPolyCircumRadiusFromSide(NSides, SideSize),
-    NSides, Angle);
+  Result := RegPolyCCVertices(PArr, X, Y,
+    RegPolyCircumRadiusFromSide(NSides, SideSize), NSides, Angle);
 end;
 
 function cCHXSDL3Renderer.RegPolySS(const X, Y, SideSize: CFloat;

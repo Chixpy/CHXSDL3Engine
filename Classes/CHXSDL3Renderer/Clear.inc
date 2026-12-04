@@ -12,22 +12,22 @@ begin
   Result := SDL_RenderClear(SDLRenderer);
 end;
 
-function cCHXSDL3Renderer.Clear(const aColor: TSDL_FColor): Boolean;
-begin
-  Result := Clear(aColor.R, aColor.G, aColor.B, aColor.A);
-end;
-
 function cCHXSDL3Renderer.Clear(const R, G, B, A: CFloat): Boolean;
 begin
   Result := PushDrawColor(R, G, B, A)
     and SDL_RenderClear(SDLRenderer);
-    
+
   Result := PopDrawColor and Result;
 end;
 
 function cCHXSDL3Renderer.Clear(const Grey, A: CFloat): Boolean;
 begin
   Result := Clear(Grey, Grey, Grey, A);
+end;
+
+function cCHXSDL3Renderer.Clear(const aColor: TSDL_FColor): Boolean;
+begin
+  Result := Clear(aColor.R, aColor.G, aColor.B, aColor.A);
 end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

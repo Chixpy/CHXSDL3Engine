@@ -106,5 +106,9 @@ FP/SP equivalence with integer inputs (and FP rounding with fractional
 inputs). `TestFPLineRef` covers `FPLine`; `TestFPRectRef` and
 `TestSPRectRef` cover `FPRect*`, `SPRect*`, opposite-edge FP rounding,
 negative sizes, tiny rectangles, alpha, invisible/out-of-range inputs and
-`SPRect* == Rect*`. It also includes minimal pixel checks for points, lines,
-rectangles, frames, circles, triangles, quads and polygons.
+`SPRect* == Rect*`. `TestFPFrameRef` and `TestFrameWidthsRef` cover
+`FPFrame*` Full Pixel rounding, `BWidthW/BWidthH`, per-side
+`BWidthL/BWidthT/BWidthR/BWidthB`, corner ownership, negative/large/invalid
+border widths and default/SP/FP equivalence. It also includes minimal pixel
+checks for points, lines, rectangles, frames, circles, triangles, quads and
+polygons.

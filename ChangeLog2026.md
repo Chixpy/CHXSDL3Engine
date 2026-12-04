@@ -1,5 +1,14 @@
 # ChangeLog 2026
 
+## 2026-12-04 23:10
+
+FPFrame[X] implementation.
+
+- General cleaning of IA code in `cCHXSDL3Renderer`.
+- Removed infinite / NaN checks, specially in **unsafe** methods.
+- Implemented FPFrame[X] methods by hand.
+- Some other little modifications: `IsValidArrayRange`, `RoundFloat`, etc.
+
 ## 2026-11-29 19:48
 
 Add FPRect full-pixel rectangles and simplify SPRect

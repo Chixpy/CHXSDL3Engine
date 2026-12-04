@@ -35,7 +35,17 @@ const
   kSigmaCFloat = 1e-4; //< Usual Sigma value for Single
   kInv255 = 0.00392156863; //< 1 / 255
 
+{
+  Auxiliar methods
+}
+
+function RoundFloat(const X : CFloat) : CFloat;
+{< Round like FPC `Round`, but return `CFloat` without an intermediate
+  `Int64` result.
+}
+
 type
+
 {
   ### Types
 }
@@ -66,7 +76,7 @@ type
 
   Struct with a pair of `SDL_Point` (Integer 2D Points)
 
-  Sometimes it's useful store it's endpoint instead using `TSDL_Rect` and 
+  Sometimes it's useful store it's endpoint instead using `TSDL_Rect` and
   calculate endpoint every time adding `X + W` and `Y + H`.
 }
   TCHXSDLSegment = packed record
@@ -157,7 +167,7 @@ type
         use a rainbow one (red -> green -> violet).
       - Select random colors without worrying about dark colors.
 
-      @warning(It's a dirty fast imprecise algorithm addapted from 
+      @warning(It's a dirty fast imprecise algorithm addapted from
         InitFastHUEByte.)
     }
     procedure InitFastHUEByte(const Hue: Byte; const Alpha: Byte = 255);
@@ -330,17 +340,23 @@ type
   {
     Conversion to integer coords and remainder.
 
-    ToDo: Overload for TSDL_FPoint (except Frac, as itself is TSDL_FPoint)
+    ToDo:
+      - Versions returning TSDL_FPoint.
+      - Info: Int(x) is like Trunc(x) but returning a float.
   }
 
-    function Ceil: TSDL_Point; overload;
+    function Ceil: TSDL_Point;
     //< Ceil(-2.3, 1.3) = -2, 2 -> +inf
-    function Truncate: TSDL_Point; overload;
+    function Truncate: TSDL_Point;
     //< Truncate(-2.3, 1.3) = -2, 1 -> 0
-    function Floor: TSDL_Point; overload;
+    function TruncateFloat: TSDL_FPoint;
+    //< As Truncate
+    function Floor: TSDL_Point;
     //< Floor(-2.3, 1.3) = -3, 1 -> -inf
-    function Round: TSDL_Point; overload;
-    //< Round to nearest integer.
+    function Round: TSDL_Point;
+    //< Round to nearest integer (Convert to TSDL_Point).
+    function RoundF: TSDL_FPoint;
+    //< Round to nearest integer (Keep as TSDL_FPoint).
     function FracCeil: TSDL_FPoint;
     //< FracCeil(-2.3, 1.3) = -0.3, -0.7 -> +inf
     function FracTrunc: TSDL_FPoint;
@@ -631,6 +647,26 @@ function SDLFSegment(const X1, Y1, X2, Y2: CFloat): TCHXSDLFSegment;
   overload; inline;
 
 implementation
+{
+  Auxiliar methods
+}
+
+function RoundFloat(const X : CFloat) : CFloat;
+var
+  Base, Fraction : CFloat;
+begin
+  Base := Int(X);
+  Fraction := Abs(X - Base);
+
+  if Fraction > 0.5 then
+    Result := Base + Sign(X)
+  else if Fraction < 0.5 then
+    Result := Base
+  else if not Odd(Trunc(Base)) then
+    Result := Base
+  else
+    Result := Base + Sign(X);
+end;
 
 {
   ##### TSDLFColorH
@@ -734,7 +770,7 @@ function TSDLFColorH.IsEqual(const aColor: TSDL_FColor): Boolean;
 begin
   // If both are totally transparent are considered the same always.
   if Math.IsZero(Self.A) and Math.IsZero(aColor.A) then Exit(True);
-  Result := SameValue(Self.R, aColor.R) and SameValue(Self.G, aColor.G) 
+  Result := SameValue(Self.R, aColor.R) and SameValue(Self.G, aColor.G)
       and SameValue(Self.B, aColor.B) and SameValue(Self.A, aColor.A);
 end;
 
@@ -1092,6 +1128,11 @@ begin
   Result.X := Trunc(Self.X); Result.Y := Trunc(Self.Y);
 end;
 
+function TSDLFPointH.TruncateFloat: TSDL_FPoint;
+begin
+  Result.X := Int(Self.X); Result.Y := Int(Self.Y);
+end;
+
 function TSDLFPointH.Floor: TSDL_Point;
 begin
   Result.X := Math.Floor(Self.X); Result.Y := Math.Floor(Self.Y);
@@ -1100,6 +1141,11 @@ end;
 function TSDLFPointH.Round: TSDL_Point;
 begin
   Result.X := System.Round(Self.X); Result.Y := System.Round(Self.Y);
+end;
+
+function TSDLFPointH.RoundF: TSDL_FPoint;
+begin
+  Result.X := RoundFloat(Self.X); Result.Y := RoundFloat(Self.Y);
 end;
 
 function TSDLFPointH.FracCeil: TSDL_FPoint;
@@ -1471,7 +1517,7 @@ operator = (const C1, C2: TSDL_FColor): Boolean;
 begin
   // If both are totally transparent are considered the same always.
   if Math.IsZero(C1.A) and Math.IsZero(C2.A) then Exit(True);
-  Result := SameValue(C1.R, C2.R) and SameValue(C1.G, C2.G) 
+  Result := SameValue(C1.R, C2.R) and SameValue(C1.G, C2.G)
     and SameValue(C1.B, C2.B) and SameValue(C1.A, C2.A);
 end;
 
@@ -1605,7 +1651,7 @@ end;
 operator = (const R1, R2: TSDL_FRect): Boolean;
 begin
   // ToDo: ¿Make it strict?
-  Result := SameValue(R1.X, R2.X) and SameValue(R1.Y, R2.Y) 
+  Result := SameValue(R1.X, R2.X) and SameValue(R1.Y, R2.Y)
     and SameValue(R1.W, R2.W) and SameValue(R1.H, R2.H)
 end;
 
@@ -1615,7 +1661,7 @@ end;
 
 operator = (const V1, V2: TSDL_Vertex): Boolean;
 begin
-  Result := (V1.Position = V2.Position) and (V1.Color = V2.Color) 
+  Result := (V1.Position = V2.Position) and (V1.Color = V2.Color)
     and (V1.Tex_Coord = V2.Tex_Coord);
 end;
 

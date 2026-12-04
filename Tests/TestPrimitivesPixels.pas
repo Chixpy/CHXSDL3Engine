@@ -80,6 +80,8 @@ type
       const Msg: String);
     procedure CheckSPFP(const X, Y, RX, RY: CFloat; const Msg: String);
     procedure CheckFPRounding(const X, Y, RX, RY: CFloat; const Msg: String);
+    procedure CheckFPFrameFilledSides(const X, Y, W, H, BWidthL, BWidthT,
+      BWidthR, BWidthB: CFloat; const Msg: String);
     procedure CheckFPRectFilled(const X, Y, W, H: CFloat;
       const Msg: String);
     procedure CheckSPFPInRect(const X, Y, W, H: CFloat; const Msg: String);
@@ -99,7 +101,6 @@ type
     procedure TestEllipseInRect;
     procedure TestEllipseAlpha;
     procedure TestEllipseClipping;
-    procedure TestEllipseNonFinite;
     procedure TestEllipseColors;
     procedure TestFPvsSP;
     procedure TestPointAndLine;
@@ -108,6 +109,8 @@ type
     procedure TestTriangleQuadPolygon;
     procedure TestFPLineRef;
     procedure TestFPRectRef;
+    procedure TestFPFrameRef;
+    procedure TestFrameWidthsRef;
     procedure TestSPLineRef;
     procedure TestSPLinesRef;
     procedure TestSPRectRef;
@@ -351,10 +354,11 @@ procedure cPrimitivesPixelsTests.CheckFrameEqual(const A, B: TFrame;
   const Msg: String);
 var
   Diff: Integer;
+  Equal: Boolean;
 begin
   Diff := 0;
-  MustTrue(CompareFrames(A, B, Diff),
-    Format('%s: %d pixels differ', [Msg, Diff]));
+  Equal := CompareFrames(A, B, Diff);
+  MustTrue(Equal, Format('%s: %d pixels differ', [Msg, Diff]));
 end;
 
 procedure cPrimitivesPixelsTests.CheckFrameEmpty(const Frame: TFrame;
@@ -485,6 +489,50 @@ begin
     Msg + ': SP fill-only rounded');
   MustTrue(Capture(B), Msg + ': capture SP fill-only rounded');
   CheckFrameEqual(A, B, Msg + ': fill-only rounding');
+end;
+
+procedure cPrimitivesPixelsTests.CheckFPFrameFilledSides(const X, Y, W, H,
+  BWidthL, BWidthT, BWidthR, BWidthB: CFloat; const Msg: String);
+var
+  A, B: TFrame;
+  BandX, BandY, BandW, BandH: array[0..3] of CFloat;
+  i: Integer;
+  RX, RY, RW, RH: CFloat;
+begin
+  BandX[0] := X; BandY[0] := Y;
+  BandW[0] := W - (BWidthR + 1); BandH[0] := BWidthT + 1;
+  BandX[1] := X; BandY[1] := Y + (BWidthT + 1);
+  BandW[1] := BWidthL + 1; BandH[1] := H - (BWidthB + 1);
+  BandX[2] := X + (BWidthL + 1); BandY[2] := Y + H - (BWidthB + 1);
+  BandW[2] := W - (BWidthL + 1); BandH[2] := BWidthB + 1;
+  BandX[3] := X + W - (BWidthR + 1); BandY[3] := Y;
+  BandW[3] := BWidthR + 1; BandH[3] := H - (BWidthB + 1);
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(X, Y, W, H,
+    BWidthL, BWidthT, BWidthR, BWidthB), Msg + ': FPFrameFilled');
+  MustTrue(Capture(A), Msg + ': capture FPFrameFilled');
+
+  ClearBlack; SetRed;
+  if IsZero(BWidthL) and IsZero(BWidthT)
+    and IsZero(BWidthR) and IsZero(BWidthB) then
+  begin
+    MustTrue(Capture(B), Msg + ': capture empty reference');
+    CheckFrameEqual(A, B, Msg + ': FPFrameFilled zero widths empty');
+    Exit;
+  end;
+
+  for i := 0 to 3 do
+  begin
+    RX := Round(BandX[i]);
+    RY := Round(BandY[i]);
+    RW := Round(BandX[i] + BandW[i]) - RX;
+    RH := Round(BandY[i] + BandH[i]) - RY;
+    MustTrue(FRender.SPRectFilled(RX, RY, RW, RH),
+      Msg + ': SPRectFilled rounded band ' + IntToStr(i));
+  end;
+  MustTrue(Capture(B), Msg + ': capture rounded bands');
+  CheckFrameEqual(A, B, Msg + ': FPFrameFilled opposite-edge rounding');
 end;
 
 procedure cPrimitivesPixelsTests.CheckFPRectFilled(const X, Y, W, H: CFloat;
@@ -997,36 +1045,6 @@ begin
     'huge bottom-right');
 end;
 
-procedure cPrimitivesPixelsTests.TestEllipseNonFinite;
-var
-  F: TFrame;
-begin
-  MustTrue(Assigned(FRender), 'setup: renderer');
-  ClearBlack; SetRed;
-
-  MustFalse(FRender.SPEllipseBorder(NaN, 120, 40, 20),
-    'SP border NaN');
-  MustFalse(FRender.SPEllipseFilled(160, 120, Infinity, 20),
-    'SP filled Infinity');
-  MustFalse(FRender.SPEllipseFillOnly(160, 120, 40, NaN),
-    'SP fill-only NaN');
-  MustFalse(FRender.FPEllipseBorder(NaN, 120, 40, 20),
-    'FP border NaN');
-  MustFalse(FRender.FPEllipseFilled(160, 120, Infinity, 20),
-    'FP filled Infinity');
-  MustFalse(FRender.FPEllipseFillOnly(160, 120, 40, NaN),
-    'FP fill-only NaN');
-  MustFalse(FRender.FPEllipseInRectBorder(NaN, 50, 60, 40),
-    'FP in-rect border NaN');
-  MustFalse(FRender.FPEllipseInRectFilled(100, 50, Infinity, 40),
-    'FP in-rect filled Infinity');
-  MustFalse(FRender.FPEllipseInRectFillOnly(100, 50, 60, NaN),
-    'FP in-rect fill-only NaN');
-
-  MustTrue(Capture(F), 'capture non-finite');
-  CheckFrameEmpty(F, 'non-finite draws nothing');
-end;
-
 procedure cPrimitivesPixelsTests.TestEllipseColors;
 var
   F: TFrame;
@@ -1437,12 +1455,6 @@ begin
   MustTrue(Capture(A), 'capture FPLine alpha');
   CheckPixel(A, 15, 15, 128, 0, 0, kAlphaTol, 'FPLine no double alpha');
 
-  // Invalid or huge finite inputs do not leak range errors or draw pixels.
-  MustFalse(FRender.FPLine(NaN, 0, 10, 10), 'FPLine NaN');
-  MustFalse(FRender.FPLine(0, NaN, 10, 10), 'FPLine NaN Y');
-  MustFalse(FRender.FPLine(0, 0, Infinity, 10), 'FPLine Inf');
-  MustFalse(FRender.FPLine(0, 0, -Infinity, 10), 'FPLine -Inf');
-  MustFalse(FRender.FPLine(0, 0, NaN, NaN), 'FPLine all NaN');
   MustFalse(FRender.FPLine(0, 0, MaxRasterIterations + 1, 0),
     'FPLine length > MaxRasterIterations');
   MustTrue(FRender.FPLine(MaxSingle, MaxSingle, MaxSingle, MaxSingle),
@@ -1552,10 +1564,6 @@ begin
   CheckPixel(F, 0, 50, kRedR, kRedG, kRedB, kTol, 'clip left edge');
   CheckPixel(F, 5, 50, kRedR, kRedG, kRedB, kTol, 'clip end');
   CheckPixel(F, 6, 50, 0, 0, 0, kTol, 'clip after end');
-
-  // NaN/Inf.
-  MustFalse(FRender.SPLine(NaN, 0, 10, 10), 'SPLine NaN');
-  MustFalse(FRender.SPLine(0, 0, Infinity, 10), 'SPLine Inf');
 end;
 
 procedure cPrimitivesPixelsTests.TestSPLinesRef;
@@ -1738,23 +1746,6 @@ begin
   MustTrue(FRender.FPRectFillOnly(10, 10, 2, 2), 'FPRectFillOnly 2x2');
   MustTrue(Capture(A), 'capture FPRectFillOnly 2x2');
   MustTrue(CountNonBg(A) = 0, 'FPRectFillOnly 2x2 empty');
-
-  // FPRect* rejects every non-finite geometric input without drawing.
-  MustFalse(FRender.FPRectFilled(NaN, 0, 1, 1), 'FPRectFilled NaN X');
-  MustFalse(FRender.FPRectFilled(0, NaN, 1, 1), 'FPRectFilled NaN Y');
-  MustFalse(FRender.FPRectFilled(0, 0, Infinity, 1), 'FPRectFilled Inf W');
-  MustFalse(FRender.FPRectFilled(0, 0, 1, -Infinity), 'FPRectFilled -Inf H');
-  MustFalse(FRender.FPRectBorder(NaN, 0, 1, 1), 'FPRectBorder NaN');
-  MustFalse(FRender.FPRectBorder(0, 0, Infinity, 1), 'FPRectBorder Inf');
-  MustFalse(FRender.FPRectFillOnly(0, NaN, 1, 1), 'FPRectFillOnly NaN');
-  MustFalse(FRender.FPRectFillOnly(0, 0, 1, Infinity),
-    'FPRectFillOnly Inf');
-  MustFalse(FRender.FPRect(NaN, 0, 1, 1, SDLFColor(1, 1, 1, 1),
-    SDLFColor(0, 0, 0, 0)), 'FPRect NaN');
-  MustFalse(FRender.FPRect(0, 0, Infinity, 1, SDLFColor(1, 1, 1, 1),
-    SDLFColor(0, 0, 0, 0)), 'FPRect Inf');
-  MustFalse(FRender.FPRectFilled(MaxSingle, MaxSingle, MaxSingle, MaxSingle),
-    'FPRect huge invisible no range error');
 end;
 
 procedure cPrimitivesPixelsTests.TestSPRectRef;
@@ -1868,6 +1859,279 @@ begin
     'SPRectFilled subpixel raw W/H');
 end;
 
+procedure cPrimitivesPixelsTests.TestFPFrameRef;
+var
+  A, B: TFrame;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // Integer FP and SP frames produce the same pixels.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 4), 'FPFrameFilled B4');
+  MustTrue(Capture(A), 'capture FPFrameFilled B4');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 4), 'SPFrameFilled B4');
+  MustTrue(Capture(B), 'capture SPFrameFilled B4');
+  CheckFrameEqual(A, B, 'FPFrameFilled integer == SPFrameFilled');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameBorder(20, 20, 40, 30, 4), 'FPFrameBorder B4');
+  MustTrue(Capture(A), 'capture FPFrameBorder B4');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameBorder(20, 20, 40, 30, 4), 'SPFrameBorder B4');
+  MustTrue(Capture(B), 'capture SPFrameBorder B4');
+  CheckFrameEqual(A, B, 'FPFrameBorder integer == SPFrameBorder');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFillOnly(20, 20, 40, 30, 4),
+    'FPFrameFillOnly B4');
+  MustTrue(Capture(A), 'capture FPFrameFillOnly B4');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFillOnly(20, 20, 40, 30, 4),
+    'SPFrameFillOnly B4');
+  MustTrue(Capture(B), 'capture SPFrameFillOnly B4');
+  CheckFrameEqual(A, B, 'FPFrameFillOnly integer == SPFrameFillOnly');
+
+  ClearBlack;
+  MustTrue(FRender.FPFrame(20, 20, 40, 30, 4,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'FPFrame B4');
+  MustTrue(Capture(A), 'capture FPFrame B4');
+  ClearBlack;
+  MustTrue(FRender.SPFrame(20, 20, 40, 30, 4,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPFrame B4');
+  MustTrue(Capture(B), 'capture SPFrame B4');
+  CheckFrameEqual(A, B, 'FPFrame integer == SPFrame');
+
+  // No corner receives alpha twice; every corner belongs to one band.
+  CheckPixel(A, 20, 20, 128, 0, 0, kAlphaTol, 'FPFrame upper-left corner');
+  CheckPixel(A, 59, 20, 128, 0, 0, kAlphaTol, 'FPFrame upper-right corner');
+  CheckPixel(A, 59, 49, 128, 0, 0, kAlphaTol, 'FPFrame lower-right corner');
+  CheckPixel(A, 20, 49, 128, 0, 0, kAlphaTol, 'FPFrame lower-left corner');
+
+  // Full Pixel geometry, BWidth+1 bands and no X+W/Y+H extension.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 4),
+    'FPFrameFilled known B4');
+  MustTrue(Capture(A), 'capture FPFrameFilled known B4');
+  CheckPixel(A, 20, 20, kRedR, kRedG, kRedB, kTol, 'FPFrame tl');
+  CheckPixel(A, 57, 20, kRedR, kRedG, kRedB, kTol, 'FPFrame right top');
+  CheckPixel(A, 20, 49, kRedR, kRedG, kRedB, kTol, 'FPFrame left bottom');
+  CheckPixel(A, 59, 49, kRedR, kRedG, kRedB, kTol, 'FPFrame br');
+  CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'FPFrame hole');
+  CheckPixel(A, 60, 20, 0, 0, 0, kTol, 'FPFrame excludes X+W');
+  CheckPixel(A, 20, 50, 0, 0, 0, kTol, 'FPFrame excludes Y+H');
+  CheckBounds(A, 20, 20, 59, 49, 'FPFrame bbox');
+
+  // Fractional geometry: opposite edges of each of the 4 bands are rounded.
+  CheckFPFrameFilledSides(20.4, 20.4, 40.4, 30.4, 4, 4, 4, 4,
+    'fractional');
+  CheckFPFrameFilledSides(0.4, 0.4, 10.4, 10.4, 0, 0, 0, 0,
+    'X=.4 BWidth=0');
+  CheckFPFrameFilledSides(0.4, 0.4, 10.4, 10.4, 0.2, 0.2, 0.2, 0.2,
+    'X=.4 BWidth=.2');
+  CheckFPFrameFilledSides(10.4, 10.4, 10.4, 10.4, 1.1, 1.1, 1.1, 1.1,
+    'X=10.4 BWidth=1.1');
+  CheckFPFrameFilledSides(10.4, 10.4, 10.4, 10.4, 2.4, 2.4, 2.4, 2.4,
+    'fractional BWidth 2.4');
+  CheckFPFrameFilledSides(20, 20, 40, 30, 2, 3, 4, 5,
+    'per-side integer');
+
+  // BWidth=0, BWidth<0, large BWidth and fill-only width <= 2.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 0), 'FPFrameFilled B0');
+  MustTrue(Capture(A), 'capture FPFrameFilled B0');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 0), 'SPFrameFilled B0');
+  MustTrue(Capture(B), 'capture SPFrameFilled B0');
+  CheckFrameEqual(A, B, 'FPFrameFilled B0 == SPFrameFilled B0');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, -2),
+    'FPFrameFilled B-2');
+  MustTrue(Capture(A), 'capture FPFrameFilled B-2');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, -2),
+    'SPFrameFilled B-2');
+  MustTrue(Capture(B), 'capture SPFrameFilled B-2');
+  CheckFrameEqual(A, B, 'FPFrameFilled B-2 == SPFrameFilled B-2');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 20),
+    'FPFrameFilled large BWidth');
+  MustTrue(Capture(A), 'capture FPFrameFilled large BWidth');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 20),
+    'SPFrameFilled large BWidth');
+  MustTrue(Capture(B), 'capture SPFrameFilled large BWidth');
+  CheckFrameEqual(A, B, 'FPFrameFilled large == SPFrameFilled large');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFillOnly(20, 20, 40, 30, 2),
+    'FPFrameFillOnly B2');
+  MustTrue(Capture(A), 'capture FPFrameFillOnly B2');
+  MustTrue(CountNonBg(A) = 0, 'FPFrameFillOnly B2 empty');
+
+  // All overloads: BWidth, BWidthW/H and BWidthL/T/R/B with both signatures.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 2, 4),
+    'FPFrameFilled WH');
+  MustTrue(Capture(A), 'capture FPFrameFilled WH');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 2, 4, 2, 4),
+    'FPFrameFilled sides');
+  MustTrue(Capture(B), 'capture FPFrameFilled sides');
+  CheckFrameEqual(A, B, 'FPFrameFilled WH == sides');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameBorder(20, 20, 40, 30, 2, 4),
+    'FPFrameBorder WH');
+  MustTrue(Capture(A), 'capture FPFrameBorder WH');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameBorder(SDLFRect(20, 20, 40, 30), 2, 3, 4, 5),
+    'FPFrameBorder sides');
+  MustTrue(Capture(B), 'capture FPFrameBorder sides');
+  CheckPixel(B, 20, 20, kRedR, kRedG, kRedB, kTol, 'FP sides outer tl');
+  CheckPixel(B, 59, 49, kRedR, kRedG, kRedB, kTol, 'FP sides outer br');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFillOnly(20, 20, 40, 30, 4, 6),
+    'FPFrameFillOnly WH');
+  MustTrue(Capture(A), 'capture FPFrameFillOnly WH');
+  MustTrue(CountNonBg(A) > 0, 'FPFrameFillOnly WH not empty');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFillOnly(20, 20, 40, 30, 2, 4),
+    'FPFrameFillOnly W<=2 empty');
+  MustTrue(Capture(A), 'capture FPFrameFillOnly W<=2');
+  MustTrue(CountNonBg(A) = 0, 'FPFrameFillOnly W<=2 empty check');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFillOnly(SDLFRect(20, 20, 40, 30),
+    2, 3, 4, 5), 'FPFrameFillOnly sides');
+  MustTrue(Capture(B), 'capture FPFrameFillOnly sides');
+
+  // FPFrame* rejects every non-finite geometric or border-width input.
+  MustFalse(FRender.FPFrameFilled(NaN, 0, 10, 10, 4), 'FPFrame NaN X');
+  MustFalse(FRender.FPFrameFilled(0, NaN, 10, 10, 4), 'FPFrame NaN Y');
+  MustFalse(FRender.FPFrameFilled(0, 0, Infinity, 10, 4), 'FPFrame Inf W');
+  MustFalse(FRender.FPFrameFilled(0, 0, 10, -Infinity, 4),
+    'FPFrame -Inf H');
+  MustFalse(FRender.FPFrameFilled(0, 0, 10, 10, NaN), 'FPFrame NaN BW');
+  MustFalse(FRender.FPFrameFilled(0, 0, 10, 10, Infinity),
+    'FPFrame Inf BW');
+  MustFalse(FRender.FPFrameBorder(0, 0, 10, 10, NaN), 'FPFrameBorder NaN');
+  MustFalse(FRender.FPFrameBorder(0, 0, 10, 10, 1, 2, 3, Infinity),
+    'FPFrameBorder Inf side');
+  MustFalse(FRender.FPFrameFillOnly(0, NaN, 10, 10, 4),
+    'FPFrameFillOnly NaN');
+  MustFalse(FRender.FPFrame(0, 0, NaN, 10, 4,
+    SDLFColor(1, 1, 1, 1), SDLFColor(0, 0, 0, 0)), 'FPFrame NaN rect');
+  MustFalse(FRender.FPFrameFilled(MaxSingle, MaxSingle, MaxSingle, MaxSingle,
+    MaxSingle), 'FPFrame huge no range error');
+end;
+
+procedure cPrimitivesPixelsTests.TestFrameWidthsRef;
+var
+  A, B: TFrame;
+  Diff: Integer;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // BWidthW/BWidthH: default and SP match, and differ from a wrong axis swap.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 2, 4),
+    'FrameFilled WH');
+  MustTrue(Capture(A), 'capture FrameFilled WH');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 2, 4),
+    'SPFrameFilled WH');
+  MustTrue(Capture(B), 'capture SPFrameFilled WH');
+  CheckFrameEqual(A, B, 'FrameFilled WH == SPFrameFilled WH');
+  CheckPixel(A, 20, 20, kRedR, kRedG, kRedB, kTol, 'WH upper-left');
+  CheckPixel(A, 57, 20, kRedR, kRedG, kRedB, kTol, 'WH upper-right');
+  CheckPixel(A, 23, 45, kRedR, kRedG, kRedB, kTol, 'WH lower-right');
+  CheckPixel(A, 20, 49, kRedR, kRedG, kRedB, kTol, 'WH lower-left');
+  CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'WH hole');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 4, 2),
+    'FrameFilled swapped WH');
+  MustTrue(Capture(B), 'capture swapped WH');
+  MustTrue(not CompareFrames(A, B, Diff),
+    'FrameFilled WH differs from swapped');
+
+  // WH equals equivalent per-side widths in all three families.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FrameFilled(SDLFRect(20, 20, 40, 30), 2, 4, 2, 4),
+    'FrameFilled sides');
+  MustTrue(Capture(B), 'capture FrameFilled sides');
+  CheckFrameEqual(A, B, 'FrameFilled WH == sides');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 2, 4),
+    'FPFrameFilled WH');
+  MustTrue(Capture(A), 'capture FPFrameFilled WH');
+  CheckFrameEqual(A, B, 'FPFrameFilled WH == FrameFilled sides');
+
+  // Four different side widths, corner ownership and default/SP/FP equality.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 2, 3, 4, 5),
+    'FrameFilled LTRB');
+  MustTrue(Capture(A), 'capture FrameFilled LTRB');
+  CheckPixel(A, 20, 20, kRedR, kRedG, kRedB, kTol, 'LTRB top upper-left');
+  CheckPixel(A, 55, 20, kRedR, kRedG, kRedB, kTol, 'LTRB right upper-right');
+  CheckPixel(A, 23, 44, kRedR, kRedG, kRedB, kTol, 'LTRB bottom lower-right');
+  CheckPixel(A, 20, 24, kRedR, kRedG, kRedB, kTol, 'LTRB left lower-left');
+  CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'LTRB hole');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFilled(SDLFRect(20, 20, 40, 30),
+    2, 3, 4, 5), 'SPFrameFilled LTRB');
+  MustTrue(Capture(B), 'capture SPFrameFilled LTRB');
+  CheckFrameEqual(A, B, 'FrameFilled LTRB == SPFrameFilled LTRB');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 2, 3, 4, 5),
+    'FPFrameFilled LTRB');
+  MustTrue(Capture(B), 'capture FPFrameFilled LTRB');
+  CheckFrameEqual(A, B, 'FrameFilled LTRB == FPFrameFilled LTRB');
+
+  // Border and fill-only with asymmetric widths.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FrameBorder(20, 20, 40, 30, 2, 4),
+    'FrameBorder WH');
+  MustTrue(Capture(A), 'capture FrameBorder WH');
+  CheckPixel(A, 20, 20, kRedR, kRedG, kRedB, kTol, 'WH border outer tl');
+  CheckPixel(A, 59, 49, kRedR, kRedG, kRedB, kTol, 'WH border outer br');
+  CheckPixel(A, 22, 24, kRedR, kRedG, kRedB, kTol, 'WH border inner tl');
+  CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'WH border hole');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameBorder(20, 20, 40, 30, 2, 4),
+    'SPFrameBorder WH');
+  MustTrue(Capture(B), 'capture SPFrameBorder WH');
+  CheckFrameEqual(A, B, 'FrameBorder WH == SPFrameBorder WH');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FrameFillOnly(20, 20, 40, 30, 4, 6),
+    'FrameFillOnly WH');
+  MustTrue(Capture(A), 'capture FrameFillOnly WH');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPFrameFillOnly(20, 20, 40, 30, 4, 6),
+    'SPFrameFillOnly WH');
+  MustTrue(Capture(B), 'capture SPFrameFillOnly WH');
+  CheckFrameEqual(A, B, 'FrameFillOnly WH == SPFrameFillOnly WH');
+  CheckPixel(A, 20, 20, 0, 0, 0, kTol, 'WH fill-only excludes outer tl');
+
+  // Full Frame with different colors/color stack and asymmetric widths.
+  ClearBlack;
+  MustTrue(FRender.Frame(20, 20, 40, 30, 4, 6,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)),
+    'Frame WH colors');
+  MustTrue(Capture(A), 'capture Frame WH colors');
+  ClearBlack;
+  MustTrue(FRender.SPFrame(20, 20, 40, 30, 4, 6,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)),
+    'SPFrame WH colors');
+  MustTrue(Capture(B), 'capture SPFrame WH colors');
+  CheckFrameEqual(A, B, 'Frame WH colors == SPFrame WH colors');
+end;
+
 procedure cPrimitivesPixelsTests.TestSPFrameRef;
 var
   F: TFrame;
@@ -1968,7 +2232,6 @@ begin
       MainTest.SetCaseEnabled('TestEllipseInRect', False);
       MainTest.SetCaseEnabled('TestEllipseAlpha', False);
       MainTest.SetCaseEnabled('TestEllipseClipping', False);
-      MainTest.SetCaseEnabled('TestEllipseNonFinite', False);
       MainTest.SetCaseEnabled('TestEllipseColors', False);
       MainTest.SetCaseEnabled('TestFPvsSP', False);
       MainTest.SetCaseEnabled('TestPointAndLine', False);
@@ -1977,6 +2240,8 @@ begin
       MainTest.SetCaseEnabled('TestTriangleQuadPolygon', False);
       MainTest.SetCaseEnabled('TestFPLineRef', False);
       MainTest.SetCaseEnabled('TestFPRectRef', False);
+      MainTest.SetCaseEnabled('TestFPFrameRef', False);
+      MainTest.SetCaseEnabled('TestFrameWidthsRef', False);
       MainTest.SetCaseEnabled('TestSPLineRef', True);
       MainTest.SetCaseEnabled('TestSPLinesRef', True);
       MainTest.SetCaseEnabled('TestSPRectRef', True);
@@ -1988,6 +2253,8 @@ begin
       // SP line/rect/frame reference tests now pass and run by default.
       MainTest.SetCaseEnabled('TestFPLineRef', True);
       MainTest.SetCaseEnabled('TestFPRectRef', True);
+      MainTest.SetCaseEnabled('TestFPFrameRef', True);
+      MainTest.SetCaseEnabled('TestFrameWidthsRef', True);
       MainTest.SetCaseEnabled('TestSPLineRef', True);
       MainTest.SetCaseEnabled('TestSPLinesRef', True);
       MainTest.SetCaseEnabled('TestSPRectRef', True);
