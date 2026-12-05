@@ -662,10 +662,10 @@ begin
     Result := Base + Sign(X)
   else if Fraction < 0.5 then
     Result := Base
-  else if not Odd(Trunc(Base)) then
-    Result := Base
-  else
+  else if Odd(Trunc(Base)) then
     Result := Base + Sign(X);
+  else
+    Result := Base
 end;
 
 {
@@ -1110,7 +1110,7 @@ begin
 
   if k < 0 then
   begin
-    Result.Init(0, 0);
+    Result.X := 0; Result.Y := 0;
   end
   else
   begin

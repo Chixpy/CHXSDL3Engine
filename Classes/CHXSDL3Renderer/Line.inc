@@ -52,6 +52,11 @@ begin
   Result := Line(Seg.P1.X, Seg.P1.Y, Seg.P2.X, Seg.P2.Y);
 end;
 
+{$PUSH}{$OPTIMIZATION OFF}
+{
+  TODO: Rework this algorithm (or update FPC). For some unknown reason `X1`
+    value is lost and set to 0 when -O2/3 if optimizations are activated.
+}
 function cCHXSDL3Renderer.SPLine(const X1, Y1, X2, Y2 : CFloat;
   const SkipFirst : Boolean) : Boolean;
 var
@@ -145,6 +150,7 @@ begin
     end;
   end;
 end;
+{$POP}
 
 function cCHXSDL3Renderer.SPLine(const P1, P2 : TSDL_FPoint;
   const SkipFirst : Boolean) : Boolean;

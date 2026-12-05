@@ -186,10 +186,13 @@ begin
   Result := RectBorder(aRect);
 
   // Inner border is the last pixel of each frame band.
-  aRect2.Init(aRect.X + BorderL - 1, aRect.Y + BorderT - 1,
-    aRect.W - BorderL - BorderR + 2, aRect.H - BorderT - BorderB + 2);
-  if (aRect2.W > 0) and (aRect2.H > 0) then
-    Result := RectBorder(aRect2) and Result;
+  aRect2.W := aRect.W - BorderL - BorderR + 2;
+  if (aRect2.W <= 0) then Exit;
+  aRect2.H := aRect.H - BorderT - BorderB + 2;
+  if (aRect2.H <= 0) then Exit;
+  aRect2.X := aRect.X + BorderL - 1;
+  aRect2.Y := aRect.Y + BorderT - 1;
+  Result := RectBorder(aRect2) and Result;
 end;
 
 function cCHXSDL3Renderer.FrameBorder(const aRect : TSDL_FRect;
@@ -329,22 +332,23 @@ var
   aBand : TSDL_FRect;
 begin
   // Left
-  aBand.Init(aRect.X, aRect.Y + BorderT,
-    BorderL, aRect.H - BorderT);
+  aBand.X := aRect.X; aBand.Y := aRect.Y + BorderT;
+  aBand.W := BorderL; aBand.H := aRect.H - BorderT;
   Result := RectFilled(aBand);
 
   // Top
-  aBand.Init(aRect.X, aRect.Y, aRect.W - BorderR, BorderT);
+  aBand.X := aRect.X; aBand.Y := aRect.Y;
+  aBand.W := aRect.W - BorderR; aBand.H := BorderT;
   Result := RectFilled(aBand) and Result;
 
   // Right
-  aBand.Init(aRect.X + aRect.W - BorderR, aRect.Y,
-    BorderR, aRect.H - BorderB);
+  aBand.X := aRect.X + aRect.W - BorderR; aBand.Y := aRect.Y;
+  aBand.W := BorderR; aBand.H := aRect.H - BorderB;
   Result := RectFilled(aBand) and Result;
 
   // Bottom
-  aBand.Init(aRect.X + BorderL, aRect.Y + aRect.H - BorderB,
-    aRect.W - BorderL, BorderB);
+  aBand.X := aRect.X + BorderL; aBand.Y := aRect.Y + aRect.H - BorderB;
+  aBand.W := aRect.W - BorderL; aBand.H := BorderB;
   Result := RectFilled(aBand) and Result;
 end;
 

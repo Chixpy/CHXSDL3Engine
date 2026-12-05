@@ -1,5 +1,14 @@
 # ChangeLog 2026
 
+## 2026-12-05 23:34
+
+Fixing little things in `RELEASE` build, that don't show on `DEBUG` build.
+
+- Removings warning about not initialized vars in `CHXSDL3TypeHelpers` and
+  `Frame.inc`.
+- **¡`SPLine` lose `X1` parameter value!**, when optimizations are enabled ¿?
+  ¿FPC bug? Disabling them and `SPLine` works as expected.
+
 ## 2026-12-05 18:01
 
 Add FP circles and point/line mirror variants
