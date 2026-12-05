@@ -373,23 +373,31 @@ end;
 
 procedure cFontBitmapTests.TestClip;
 var
-  F: cCHXSDL3FontBitmap;
+  F: caCHXSDL3FontBitmap;
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
-  F := NewGray;
+  F := NewColor(False);
   try
+    // Overflow keeps logical alignment and clips to [X, X + ClipWidth].
+    // Atlas glyphs used here: '?' = left red/right black, 'A' = left white/right black.
     ClearTarget(0, 0, 255);
-    MustTrue(F.RenderDynStrClipped(0, 0, 'AA', kGlyphW, taLeft)
+    MustTrue(F.RenderDynStrClipped(0, 0, '?A', kGlyphW, taLeft)
       = 2 * kGlyphW, 'clip: returns full width');
-    CheckPixel(0, 0, 255, 255, 255, 8, 'clip: first glyph visible');
+    CheckPixel(0, 0, 255, 0, 0, 8, 'clip: taLeft overflow shows prefix');
     CheckPixel(kGlyphW + 1, 0, 0, 0, 255, 8,
-      'clip: second glyph not drawn');
+      'clip: glyph outside right edge not drawn');
 
-    // Current behaviour: right/center alignment is clamped to X when the
-    // text is wider than the clip width (see ToDo.md).
     ClearTarget(0, 0, 255);
-    F.RenderDynStrClipped(0, 0, 'AA', kGlyphW, taRight);
-    CheckPixel(0, 0, 255, 255, 255, 8, 'clip: right align clamps to X');
+    MustTrue(F.RenderDynStrClipped(0, 0, '?A', kGlyphW, taRight)
+      = 2 * kGlyphW, 'clip: right overflow returns full width');
+    CheckPixel(0, 0, 255, 255, 255, 8, 'clip: taRight overflow shows tail');
+    CheckPixel(kGlyphW + 1, 0, 0, 0, 255, 8,
+      'clip: taRight overflow does not draw past right edge');
+
+    ClearTarget(0, 0, 255);
+    MustTrue(F.RenderDynStrClipped(0, 0, 'A?A', kGlyphW, taCenter)
+      = 3 * kGlyphW, 'clip: center overflow returns full width');
+    CheckPixel(0, 0, 255, 0, 0, 8, 'clip: taCenter overflow keeps center');
 
     MustTrue(F.RenderDynStrClipped(0, 0, 'A', 0, taLeft) = 0,
       'clip: zero width draws nothing');

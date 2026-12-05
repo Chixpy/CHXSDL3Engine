@@ -1,21 +1,21 @@
 unit ucCHXSDL3FontBitmap;
 {< Unit of cCHXSDL3FontBitmap classes (grid bitmap fonts).
 
-  Atlas format (current): BMP grid, glyphs in row-major order, @code(Columns)
-  per row, @code(FirstChar) is the codepoint offset for the first glyph (byte-based
-  mapping in the current implementation). Glyph size @code(GlyphW x GlyphH).
+  Atlas format (current): BMP grid, glyphs in row-major order, `Columns`
+  per row, `FirstChar` is the codepoint offset for the first glyph (byte-based
+  mapping in the current implementation). Glyph size `GlyphW x GlyphH`.
   Future: external metadata/mapping for variable widths and full UTF-8.
 
-  Character mapping: ASCII bytes below @code($80) map to
-  @code(byte - FirstChar). Non-ASCII bytes (UTF-8 lead bytes) and codepoints
-  outside the atlas are drawn with a fallback glyph: @code('?') when it exists
+  Character mapping: ASCII bytes below `$80` map to
+  `byte - FirstChar`. Non-ASCII bytes (UTF-8 lead bytes) and codepoints
+  outside the atlas are drawn with a fallback glyph: `'?'` when it exists
   in the atlas, otherwise the first glyph. This makes missing characters
   visible until real UTF-8/TTF support is added.
 
-  SDL usage: renderer functions (@code(SDL_RenderTexture)) go through
-  @code(cCHXSDL3Renderer). Texture functions (color/alpha mod, blend mode,
+  SDL usage: renderer functions (`SDL_RenderTexture`) go through
+  `cCHXSDL3Renderer`. Texture functions (color/alpha mod, blend mode,
   size) are called directly to SDL on purpose: they are not
-  @code(SDL_Renderer) functions and there is no texture wrapper class yet.
+  `SDL_Renderer` functions and there is no texture wrapper class yet.
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
@@ -246,7 +246,6 @@ begin
   else
     DrawX := X;
   end;
-  if DrawX < X then DrawX := X;
 
   OldBlend := SDL_BLENDMODE_NONE;
   BlendChanged := False;
@@ -290,7 +289,7 @@ begin
       Row := CharIdx div FColumns;
       SrcRect := SDLFRect(Col * FGlyphW, Row * FGlyphH, FGlyphW, FGlyphH);
       DstRect := SDLFRect(DrawX + Result, Y, FGlyphW, FGlyphH);
-      if (DstRect.X + DstRect.W <= X + ClipWidth) then
+      if (DstRect.X >= X) and (DstRect.X + DstRect.W <= X + ClipWidth) then
       begin
         FRender.RenderTexture(FTexture, @SrcRect, @DstRect);
       end;

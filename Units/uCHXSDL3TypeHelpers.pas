@@ -663,9 +663,9 @@ begin
   else if Fraction < 0.5 then
     Result := Base
   else if Odd(Trunc(Base)) then
-    Result := Base + Sign(X);
+    Result := Base + Sign(X)
   else
-    Result := Base
+    Result := Base;
 end;
 
 {

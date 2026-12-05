@@ -1,5 +1,30 @@
 # ChangeLog 2026
 
+## 2026-12-06 00:29
+
+Fix RenderDynStrClipped overflow alignment for bitmap and debug fonts.
+
+### `Classes/ucCHXSDL3FontBitmap.pas`
+- Keep logical text alignment when text is wider than `ClipWidth`: remove the
+  `DrawX < X` clamp so `taRight`/`taCenter` can anchor outside the clip area.
+- Clip glyph drawing symmetrically to `[X, X + ClipWidth]` on both left and
+  right edges to avoid spilling outside the clip.
+- Use Markdown backticks instead of PasDoc `@code` in the unit header comments.
+
+### `Classes/ucCHXSDL3FontDebug.pas`
+- When text overflows `ClipWidth`, select the visible UTF-8 character window by
+  alignment: prefix for `taLeft`, suffix for `taRight`, center for `taCenter`.
+- Keep the existing `ClipWidth` character limit and width/alignment calculation.
+
+### `Tests/TestFontBitmap.pas`
+- Update `TestClip` to cover logical overflow alignment with a known color
+  atlas (`?` red/black, `A` white/black): `taLeft` shows prefix, `taRight`
+  shows tail, `taCenter` keeps the center.
+- Keep the full-width return value and `ClipWidth = 0` checks.
+
+### `Units/uCHXSDL3TypeHelpers.pas`
+- Fix a `RoundFloat` syntax error (`;` before `else`) that broke compilation.
+
 ## 2026-12-05 23:34
 
 Fixing little things in `RELEASE` build, that don't show on `DEBUG` build.
