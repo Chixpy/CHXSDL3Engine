@@ -116,9 +116,8 @@ unit ucCHXSDL3Renderer;
     shape stays aligned with the scaled output.
   - `FPEllipse`, `FPLine`, `FPCircle`, ...: _Full Pixel_ rasterization. The
     classic integer algorithms draw on whole pixels. They accept `CFloat`
-    parameters for API consistency, but finite values are validated and
-    `X`, `Y`, `W`, `H`, `RX` and `RY` are rounded with `CHXSDL3Round`
-    before drawing.
+    parameters for API consistency, but coordinates and sizes are rounded
+    with `RoundFloat`/`CHXSDL3Round` before drawing.
 
   `FP` and `SP` are opt-in alternatives; methods without a prefix keep the
   geometric/default behaviour. When the input coordinates are already
@@ -532,14 +531,16 @@ type
       const OffsetY : CFloat = 0) : Boolean;
     function SPPointMirrorHV(const X, Y : CFloat; const OffsetX : CFloat = 0;
       const OffsetY : CFloat = 0) : Boolean; inline;
+    function FPPointMirrorHV(const X, Y : CFloat; const OffsetX : CFloat = 0;
+      const OffsetY : CFloat = 0) : Boolean;
     {<< Draw a point and its horizontal and vertical reflections relative to
       `X=0` and `Y=0`, and then shifted by `OffsetX` and `OffsetY`.
 
       Do not confuse with reflection directly around `OffsetX` and `OffsetY`.
 
       Intended as an internal helper for complex primitive generation.
-
-      TODO: FPPointMirrorHV
+      `FPPointMirrorHV` rounds its inputs and delegates to
+      `SPPointMirrorHV`.
 
       @param(X Horizontal position of the point.)
       @param(Y Vertical position of the point.)
@@ -554,6 +555,9 @@ type
       const FillH : Boolean = True; const FillV : Boolean = True;
       const OffsetX : CFloat = 0; const OffsetY : CFloat = 0) : Boolean;
       inline;
+    function FPPointMirrorHVFilled(const X, Y : CFloat;
+      const FillH : Boolean = True; const FillV : Boolean = True;
+      const OffsetX : CFloat = 0; const OffsetY : CFloat = 0) : Boolean;
     {<< Draw lines between a point and its horizontal and vertical reflections
       relative to `X=0` and `Y=0`, and then shifted by `OffsetX` and `OffsetY`.
 
@@ -572,7 +576,8 @@ type
         @item(`F`, `F`: `PointMirrorHV`.)
       )
 
-      TODO: FPPointMirrorHVFilled
+      `FPPointMirrorHVFilled` rounds its inputs and delegates to
+      `SPPointMirrorHVFilled`.
 
       @param(X Horizontal position of the point.)
       @param(Y Vertical position of the point.)
@@ -666,18 +671,23 @@ type
   {
     LineMirror[X]
 
-    TODO: FP versions and document.
+    `SP*` variants use subpixel lines. `FP*` variants round their inputs with
+    `RoundFloat` and delegate to the corresponding `SP*` method.
   }
 
     function LineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat) : Boolean;
     function SPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat) : Boolean;
+    function FPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat) : Boolean;
 
     function LineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat) : Boolean;
     function SPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat) : Boolean;
+    function FPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat) : Boolean;
 
     function LineMirrorHV(const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat)
       : Boolean;
     function SPLineMirrorHV(const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat)
+      : Boolean;
+    function FPLineMirrorHV(const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat)
       : Boolean;
 
   {
@@ -1671,7 +1681,12 @@ type
       : Boolean;
     function SPCircle(const X, Y, R : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean;
+    function FPCircle(const X, Y, R : CFloat;
+      const BorderC, FillC : TSDL_FColor) : Boolean;
     {< Draw a circle and a its circunference with different colors.
+
+      `SPCircle` uses subpixel rasterization. `FPCircle` rounds `X`, `Y` and
+      `R` with `RoundFloat`, then delegates to `SPCircle`.
 
       @param(X Horizontal position of the center of the circunference.)
       @param(Y Vertical position of the center of the circunference.)
@@ -1686,7 +1701,12 @@ type
     function CircleBorder(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean;
     function SPCircleBorder(const X, Y : CFloat; R : CFloat) : Boolean;
+    function FPCircleBorder(const X, Y, R : CFloat) : Boolean;
     {< Draw a circunference with current color.
+
+      `SPCircleBorder` uses subpixel rasterization. `FPCircleBorder` rounds
+      `X`, `Y` and `R` with `RoundFloat`, then delegates to
+      `SPCircleBorder`.
 
       @param(X Horizontal position of the center of the circunference.)
       @param(Y Vertical position of the center of the circunference.)
@@ -1698,7 +1718,12 @@ type
     function CircleFilled(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean; inline;
     function SPCircleFilled(const X, Y : CFloat; R : CFloat) : Boolean;
+    function FPCircleFilled(const X, Y, R : CFloat) : Boolean;
     {< Draw a circle with current color.
+
+      `SPCircleFilled` uses subpixel rasterization. `FPCircleFilled` rounds
+      `X`, `Y` and `R` with `RoundFloat`, then delegates to
+      `SPCircleFilled`.
 
       @note(`Raw` draws filled circle without considering a border of
         1 Logical Pixel).
@@ -1711,7 +1736,12 @@ type
     function CircleFillOnly(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean; inline;
     function SPCircleFillOnly(const X, Y : CFloat; R : CFloat) : Boolean;
+    function FPCircleFillOnly(const X, Y, R : CFloat) : Boolean;
     {< Draw the fill of a circle with current color.
+
+      `SPCircleFillOnly` uses subpixel rasterization. `FPCircleFillOnly`
+      rounds `X`, `Y` and `R` with `RoundFloat`, then delegates to
+      `SPCircleFillOnly`.
 
       @param(X Horizontal position of the center of the circle.)
       @param(Y Vertical position of the center of the circle.)

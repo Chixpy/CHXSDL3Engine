@@ -1,9 +1,7 @@
 program TestCircle;
 {<
-  A simple program with cCHXSDL3Engine for testing Circle primitive.
-
-  1. Initial test program.
-    1. TState changed to TDrawMode and TFillMode.
+  A simple program with cCHXSDL3Engine for visually comparing Circle
+  primitives.
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
@@ -12,21 +10,26 @@ uses
   SysUtils, CTypes, SDL3, ucCHXSDL3Engine, uCHXSDL3TypeHelpers;
 
 const
-  kRadiusStep = 0.25;
-
+  kProgVersion = '1.2';
   kRenderH = 50;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
   kRDriver = '';
-  kProgVersion = '1.1';
+
+  kLenStep = 0.25;
 
 type
+  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel, dmAll);
+  TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
-  TDrawMode = (dmDefault, dmSubPixel, dmFullPixel);
+const
+  kDrawNames: array[TDrawModeEnum] of String =
+    ('Default', 'SubPixel', 'Full Pixel', 'All');
+  kFillNames: array[TFillModeEnum] of String =
+    ('Border', 'Filled', 'Border + Only Fill', 'All');
 
-  TFillMode = (fmBorder, fmFilled, fmBorFill, fmAll);
-
+type
   { cSDL3Eng }
 
   cSDL3Eng = class(cCHXSDL3Engine)
@@ -40,8 +43,8 @@ type
 
   public
     ShowHelp : Boolean;
-    DrawMode : TDrawMode; sDrawMode : String;
-    FillMode : TFillMode; sFillMode : String;
+    DrawMode : TDrawModeEnum; sDrawMode : String;
+    FillMode : TFillModeEnum; sFillMode : String;
     BorderColor, FillColor : TSDL_FColor;
 
     CenterX, CenterY, Radius : CFloat;
@@ -56,35 +59,22 @@ type
 
 procedure cSDL3Eng.ChangeDrawMode;
 begin
-  if DrawMode = High(TDrawMode) then
-    DrawMode := Low(TDrawMode)
+  if DrawMode = High(TDrawModeEnum) then
+    DrawMode := Low(TDrawModeEnum)
   else
     Inc(DrawMode);
 
-  case DrawMode of
-    dmDefault : sDrawMode := 'Default';
-    dmSubPixel : sDrawMode := 'Subpixel';
-    dmFullPixel : sDrawMode := 'Full Pixel';
-  otherwise
-    sDrawMode := '<Undefined>';
-  end;
+  sDrawMode := kDrawNames[DrawMode];
 end;
 
 procedure cSDL3Eng.ChangeFillMode;
 begin
-  if FillMode = High(TFillMode) then
-    FillMode := Low(TFillMode)
+  if FillMode = High(TFillModeEnum) then
+    FillMode := Low(TFillModeEnum)
   else
     Inc(FillMode);
 
-  case FillMode of
-    fmBorder : sFillMode := 'Border';
-    fmFilled : sFillMode := 'Filled';
-    fmBorFill : sFillMode := 'Fill Only with Border';
-    fmAll: sFillMode := 'All';
-  otherwise
-    sFillMode := '<Undefined>';
-  end;
+  sFillMode := kFillNames[FillMode];
 end;
 
 procedure cSDL3Eng.ChangeColors;
@@ -96,8 +86,8 @@ end;
 procedure cSDL3Eng.Setup;
 begin
   ShowFrameRate := True; ShowHelp := True;
-  DrawMode := High(TDrawMode); ChangeDrawMode;
-  FillMode := High(TFillMode); ChangeFillMode;
+  DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
   CenterX := kRenderW * 0.5;
@@ -125,7 +115,11 @@ begin
     case DrawMode of
       dmDefault : Render.CircleBorder(CenterX, CenterY, Radius);
       dmSubPixel : Render.SPCircleBorder(CenterX, CenterY, Radius);
-      // dmFullPixel : Render.FPCircleBorder(CenterX, CenterY, Radius);
+      dmFullPixel : Render.FPCircleBorder(CenterX, CenterY, Radius);
+    otherwise
+      Render.CircleBorder(CenterX, CenterY, Radius);
+      Render.SPCircleBorder(CenterX, CenterY, Radius);
+      Render.FPCircleBorder(CenterX, CenterY, Radius);
     end;
   end;
 
@@ -135,7 +129,11 @@ begin
     case DrawMode of
       dmDefault : Render.CircleFilled(CenterX, CenterY, Radius);
       dmSubPixel : Render.SPCircleFilled(CenterX, CenterY, Radius);
-      // dmFullPixel : Render.FPCircleFilled(CenterX, CenterY, Radius);
+      dmFullPixel : Render.FPCircleFilled(CenterX, CenterY, Radius);
+    otherwise
+      Render.CircleFilled(CenterX, CenterY, Radius);
+      Render.SPCircleFilled(CenterX, CenterY, Radius);
+      Render.FPCircleFilled(CenterX, CenterY, Radius);
     end;
   end;
 
@@ -143,10 +141,14 @@ begin
     case DrawMode of
       dmDefault : Render.Circle(CenterX, CenterY, Radius,
         BorderColor, FillColor);
-      dmSubPixel : Render.SPCircle(CenterX, CenterY, Radius, 
+      dmSubPixel : Render.SPCircle(CenterX, CenterY, Radius,
         BorderColor, FillColor);
-      // dmFullPixel : Render.FPCircle(CenterX, CenterY, Radius,
-      //   BorderColor, FillColor);
+      dmFullPixel : Render.FPCircle(CenterX, CenterY, Radius,
+        BorderColor, FillColor);
+    otherwise
+      Render.Circle(CenterX, CenterY, Radius, BorderColor, FillColor);
+      Render.SPCircle(CenterX, CenterY, Radius, BorderColor, FillColor);
+      Render.FPCircle(CenterX, CenterY, Radius, BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;
@@ -156,8 +158,8 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
-  Render.DebugTextF(0, 10, 'Radius = %g', [Radius]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Fill: %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 10, 'Radius: %.4f', [Radius]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');
@@ -188,8 +190,8 @@ begin
 
         SDLK_F : ChangeFillMode;
 
-        SDLK_UP : Radius += kRadiusStep;
-        SDLK_DOWN : Radius -= kRadiusStep;
+        SDLK_UP : Radius += kLenStep;
+        SDLK_DOWN : Radius -= kLenStep;
 
         SDLK_Q: ExitProg := True;
 

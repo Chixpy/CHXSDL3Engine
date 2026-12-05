@@ -1,5 +1,40 @@
 # ChangeLog 2026
 
+## 2026-12-05 18:01
+
+Add FP circles and point/line mirror variants
+
+### `Classes/CHXSDL3Renderer/Circle.inc`
+- Add `FPCircle`, `FPCircleBorder`, `FPCircleFilled` and
+  `FPCircleFillOnly`; round inputs with `RoundFloat` and delegate to the
+  matching SP method.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Declare the new FP circle and point/line mirror methods.
+- Document that FP variants round inputs with `RoundFloat` and delegate to SP.
+
+### `Classes/CHXSDL3Renderer/Point.inc`
+- Add `FPPointMirrorHV` and `FPPointMirrorHVFilled`.
+- Unify `FPPointMirrorH/V/HFilled/VFilled` to round inputs and delegate to SP.
+- Fix `FPPointMirrorV` using `Y` as its `X` coordinate.
+
+### `Classes/CHXSDL3Renderer/Line.inc`
+- Add `FPLineMirrorH`, `FPLineMirrorV` and `FPLineMirrorHV`; round inputs
+  and delegate to SP.
+
+### `Tests/TestPrimitivesPixels.pas`
+- Add `TestFPCircleRef` and `TestFPMirrorRef` covering FP/SP equivalence and
+  fractional-input rounding.
+
+### `Tests/Primitives/TestCircle.pas`
+### `Tests/Primitives/TestEllipse.pas`
+- Align the visual tests with `TestFrame`/`TestRect`: draw/fill enums, name
+  arrays, `dmAll` and FP drawing paths.
+
+### Documentation
+- Update `CheatSheet.md`, `README.md` and `Tests/Readme.md` for the new FP
+  coverage.
+
 ## 2026-12-05 16:12
 
 Use BWidth as the total frame band width

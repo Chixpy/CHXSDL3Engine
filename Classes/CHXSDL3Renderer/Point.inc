@@ -133,21 +133,9 @@ end;
 
 function cCHXSDL3Renderer.FPPointMirrorH(const X, Y, OffsetX : CFloat)
   : Boolean;
-var
-  PArr : array[0..1] of TSDL_FPoint;
 begin
-  PArr[0].X := RoundFloat(OffsetX - X); PArr[0].Y := RoundFloat(Y);
-  PArr[1].X := RoundFloat(OffsetX + X); PArr[1].Y := PArr[0].Y;
-
-  if SameValue(PArr[0].X, PArr[1].X) then
-  begin
-    Point(PArr[0]);
-    Exit(True);
-  end;
-
-  // TODO: ¿Draw a line if SameValue(Abs(PArr[0].X - PArr[1].X), 1)?
-
-  Result := PointsUnsafe(PArr, 0, 2);
+  Result := SPPointMirrorH(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(OffsetX));
 end;
 
 {
@@ -168,13 +156,9 @@ end;
 
 function cCHXSDL3Renderer.FPPointMirrorHFilled(const X, Y, OffsetX : CFloat)
   : Boolean;
-var
-  P1, P2 : TSDL_FPoint;
 begin
-  P1.X := RoundFloat(OffsetX - X); P1.Y := RoundFloat(Y);
-  P2.X := RoundFloat(OffsetX + X); P2.Y := P1.Y;
-
-  Result := Line(P1, P2);
+  Result := SPPointMirrorHFilled(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(OffsetX));
 end;
 
 {
@@ -199,21 +183,9 @@ begin
 end;
 
 function cCHXSDL3Renderer.FPPointMirrorV(const X, Y, OffsetY : CFloat) : Boolean;
-var
-  PArr : array[0..1] of TSDL_FPoint;
 begin
-  PArr[0].X := RoundFloat(Y); PArr[0].Y := RoundFloat(OffsetY - Y);
-  PArr[1].X := PArr[0].X; PArr[1].Y := RoundFloat(OffsetY + Y);
-
-  if SameValue(PArr[0].Y, PArr[1].Y) then
-  begin
-    Point(PArr[0]);
-    Exit(True);
-  end;
-
-  // TODO: ¿Draw a line if SameValue(Abs(PArr[0].Y - PArr[1].Y), 1)?
-
-  Result := PointsUnsafe(PArr, 0, 2);
+  Result := SPPointMirrorV(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(OffsetY));
 end;
 
 {
@@ -234,13 +206,9 @@ end;
 
 function cCHXSDL3Renderer.FPPointMirrorVFilled(const X, Y, OffsetY : CFloat)
   : Boolean;
-var
-  P1, P2 : TSDL_FPoint;
 begin
-  P1.X := RoundFloat(X); P1.Y := RoundFloat(OffsetY - Y);
-  P2.X := P1.X; P2.Y := RoundFloat(OffsetY + Y);
-
-  Result := Line(P1, P2);
+  Result := SPPointMirrorVFilled(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(OffsetY));
 end;
 
 {
@@ -275,8 +243,12 @@ begin
   Result := PointMirrorHV(X, Y, OffsetX, OffsetY); // Same as default
 end;
 
-
-// TODO: FPPointMirrorHV (const X, Y, OffsetX, OffsetY : CFloat) : Boolean;
+function cCHXSDL3Renderer.FPPointMirrorHV(const X, Y, OffsetX, OffsetY : CFloat)
+  : Boolean;
+begin
+  Result := SPPointMirrorHV(RoundFloat(X), RoundFloat(Y),
+    RoundFloat(OffsetX), RoundFloat(OffsetY));
+end;
 
 {
   PointMirrorHVFilled
@@ -333,7 +305,12 @@ begin
   Result := PointMirrorHVFilled(X, Y, FillH, FillV, OffsetX, OffsetY);
 end;
 
-// TODO: FPPointMirrorHVFilled (const X, Y, OffsetX, OffsetY : CFloat)
+function cCHXSDL3Renderer.FPPointMirrorHVFilled(const X, Y : CFloat;
+  const FillH, FillV : Boolean; const OffsetX, OffsetY : CFloat) : Boolean;
+begin
+  Result := SPPointMirrorHVFilled(RoundFloat(X), RoundFloat(Y),
+    FillH, FillV, RoundFloat(OffsetX), RoundFloat(OffsetY));
+end;
 
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

@@ -103,14 +103,16 @@ families (`SPEllipse*`, `FPEllipse*`, `SPEllipseInRect*`,
 holes, symmetry, extreme radius ratios, degenerate and negative radii,
 rect-based overloads, alpha blending, clipping, non-finite inputs and the
 FP/SP equivalence with integer inputs (and FP rounding with fractional
-inputs). `TestFPLineRef` covers `FPLine`; `TestFPRectRef` and
-`TestSPRectRef` cover `FPRect*`, `SPRect*`, opposite-edge FP rounding,
-negative sizes, tiny rectangles, alpha, invisible/out-of-range inputs and
-`SPRect* == Rect*`. `TestFPFrameRef` and `TestFrameWidthsRef` cover
-`FPFrame*` Full Pixel rounding, `BWidthW/BWidthH`, per-side
-`BWidthL/BWidthT/BWidthR/BWidthB`, corner ownership, total band widths,
-empty `BWidth=0`, small border/fill-only widths, negative/large border
-widths and default/SP/FP equivalence. Negative widths are checked only for
-pass-through equality, not corrected. It also includes minimal pixel checks
-for points, lines, rectangles, frames, circles, triangles, quads and
-polygons.
+inputs). `TestFPLineRef` covers `FPLine`; `TestFPCircleRef` covers
+`FPCircle*` rounding, color dispatch and FP/SP equivalence; `TestFPMirrorRef`
+covers `FPPointMirror*` and `FPLineMirror*` rounding and FP/SP equivalence.
+`TestFPRectRef` and `TestSPRectRef` cover `FPRect*`, `SPRect*`,
+opposite-edge FP rounding, negative sizes, tiny rectangles, alpha,
+invisible/out-of-range inputs and `SPRect* == Rect*`. `TestFPFrameRef` and
+`TestFrameWidthsRef` cover `FPFrame*` Full Pixel rounding,
+`BWidthW/BWidthH`, per-side `BWidthL/BWidthT/BWidthR/BWidthB`, corner
+ownership, total band widths, empty `BWidth=0`, small border/fill-only
+widths, negative/large border widths and default/SP/FP equivalence.
+Negative widths are checked only for pass-through equality, not corrected.
+It also includes minimal pixel checks for points, lines, rectangles, frames,
+circles, triangles, quads and polygons.

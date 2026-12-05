@@ -409,6 +409,33 @@ begin
     Result := PointMirrorHVFilled(CurrX + FracR - 1, CurrY + FracR,
       True, False, X, Y) and Result;
 end;
+
+{
+  FPCircle[x]
+}
+
+function cCHXSDL3Renderer.FPCircle(const X, Y, R : CFloat;
+  const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := SPCircle(RoundFloat(X), RoundFloat(Y), RoundFloat(R),
+    BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.FPCircleBorder(const X, Y, R : CFloat) : Boolean;
+begin
+  Result := SPCircleBorder(RoundFloat(X), RoundFloat(Y), RoundFloat(R));
+end;
+
+function cCHXSDL3Renderer.FPCircleFilled(const X, Y, R : CFloat) : Boolean;
+begin
+  Result := SPCircleFilled(RoundFloat(X), RoundFloat(Y), RoundFloat(R));
+end;
+
+function cCHXSDL3Renderer.FPCircleFillOnly(const X, Y, R : CFloat) : Boolean;
+begin
+  Result := SPCircleFillOnly(RoundFloat(X), RoundFloat(Y), RoundFloat(R));
+end;
+
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free
   Software Foundation; either version 3 of the License, or (at your option)

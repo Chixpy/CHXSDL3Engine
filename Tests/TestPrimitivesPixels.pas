@@ -104,8 +104,10 @@ type
     procedure TestEllipseColors;
     procedure TestFPvsSP;
     procedure TestPointAndLine;
+    procedure TestFPMirrorRef;
     procedure TestRectAndFrame;
     procedure TestCirclePixels;
+    procedure TestFPCircleRef;
     procedure TestTriangleQuadPolygon;
     procedure TestFPLineRef;
     procedure TestFPRectRef;
@@ -1149,6 +1151,200 @@ begin
   CheckPixel(F, 51, 120, 0, 0, 0, kTol, 'diagonal end right empty');
 end;
 
+procedure cPrimitivesPixelsTests.TestFPMirrorRef;
+var
+  A, B: TFrame;
+  Xr, Yr, X1r, Y1r, X2r, Y2r, OXr, OYr: CFloat;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // Integer inputs: FP mirrors match their SP counterparts.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorH(10, 20, 100), 'FPPointMirrorH int');
+  MustTrue(Capture(A), 'capture FPPointMirrorH int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorH(10, 20, 100), 'SPPointMirrorH int');
+  MustTrue(Capture(B), 'capture SPPointMirrorH int');
+  CheckFrameEqual(A, B, 'FPPointMirrorH int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorV(10, 20, 100), 'FPPointMirrorV int');
+  MustTrue(Capture(A), 'capture FPPointMirrorV int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorV(10, 20, 100), 'SPPointMirrorV int');
+  MustTrue(Capture(B), 'capture SPPointMirrorV int');
+  CheckFrameEqual(A, B, 'FPPointMirrorV int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorHFilled(10, 20, 100),
+    'FPPointMirrorHFilled int');
+  MustTrue(Capture(A), 'capture FPPointMirrorHFilled int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorHFilled(10, 20, 100),
+    'SPPointMirrorHFilled int');
+  MustTrue(Capture(B), 'capture SPPointMirrorHFilled int');
+  CheckFrameEqual(A, B, 'FPPointMirrorHFilled int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorVFilled(10, 20, 100),
+    'FPPointMirrorVFilled int');
+  MustTrue(Capture(A), 'capture FPPointMirrorVFilled int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorVFilled(10, 20, 100),
+    'SPPointMirrorVFilled int');
+  MustTrue(Capture(B), 'capture SPPointMirrorVFilled int');
+  CheckFrameEqual(A, B, 'FPPointMirrorVFilled int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorHV(10, 20, 100, 80), 'FPPointMirrorHV int');
+  MustTrue(Capture(A), 'capture FPPointMirrorHV int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorHV(10, 20, 100, 80), 'SPPointMirrorHV int');
+  MustTrue(Capture(B), 'capture SPPointMirrorHV int');
+  CheckFrameEqual(A, B, 'FPPointMirrorHV int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorHVFilled(10, 20, True, True, 100, 80),
+    'FPPointMirrorHVFilled int');
+  MustTrue(Capture(A), 'capture FPPointMirrorHVFilled int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorHVFilled(10, 20, True, True, 100, 80),
+    'SPPointMirrorHVFilled int');
+  MustTrue(Capture(B), 'capture SPPointMirrorHVFilled int');
+  CheckFrameEqual(A, B, 'FPPointMirrorHVFilled int == SP');
+
+  // Fractional inputs are rounded before delegating to SP.
+  Xr := RoundFloat(10.4); Yr := RoundFloat(20.6);
+  OXr := RoundFloat(100.4); OYr := RoundFloat(80.6);
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorH(10.4, 20.6, 100.4),
+    'FPPointMirrorH fractional');
+  MustTrue(Capture(A), 'capture FPPointMirrorH fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorH(Xr, Yr, OXr),
+    'SPPointMirrorH rounded');
+  MustTrue(Capture(B), 'capture SPPointMirrorH rounded');
+  CheckFrameEqual(A, B, 'FPPointMirrorH fractional rounding');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorV(10.4, 20.6, 100.4),
+    'FPPointMirrorV fractional');
+  MustTrue(Capture(A), 'capture FPPointMirrorV fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorV(Xr, Yr, OXr),
+    'SPPointMirrorV rounded');
+  MustTrue(Capture(B), 'capture SPPointMirrorV rounded');
+  CheckFrameEqual(A, B, 'FPPointMirrorV fractional rounding');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorHV(10.4, 20.6, 100.4, 80.6),
+    'FPPointMirrorHV fractional');
+  MustTrue(Capture(A), 'capture FPPointMirrorHV fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorHV(Xr, Yr, OXr, OYr),
+    'SPPointMirrorHV rounded');
+  MustTrue(Capture(B), 'capture SPPointMirrorHV rounded');
+  CheckFrameEqual(A, B, 'FPPointMirrorHV fractional rounding');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorHVFilled(10.4, 20.6, True, True, 100.4, 80.6),
+    'FPPointMirrorHVFilled fractional');
+  MustTrue(Capture(A), 'capture FPPointMirrorHVFilled fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPPointMirrorHVFilled(Xr, Yr, True, True, OXr, OYr),
+    'SPPointMirrorHVFilled rounded');
+  MustTrue(Capture(B), 'capture SPPointMirrorHVFilled rounded');
+  CheckFrameEqual(A, B, 'FPPointMirrorHVFilled fractional rounding');
+
+  // Line mirrors: integer and fractional FP/SP equivalence.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLineMirrorH(5, 5, 10, 10, 100), 'FPLineMirrorH int');
+  MustTrue(Capture(A), 'capture FPLineMirrorH int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorH(5, 5, 10, 10, 100), 'SPLineMirrorH int');
+  MustTrue(Capture(B), 'capture SPLineMirrorH int');
+  CheckFrameEqual(A, B, 'FPLineMirrorH int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLineMirrorV(5, 5, 10, 10, 100), 'FPLineMirrorV int');
+  MustTrue(Capture(A), 'capture FPLineMirrorV int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorV(5, 5, 10, 10, 100), 'SPLineMirrorV int');
+  MustTrue(Capture(B), 'capture SPLineMirrorV int');
+  CheckFrameEqual(A, B, 'FPLineMirrorV int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLineMirrorHV(5, 5, 10, 10, 100, 100),
+    'FPLineMirrorHV int');
+  MustTrue(Capture(A), 'capture FPLineMirrorHV int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorHV(5, 5, 10, 10, 100, 100),
+    'SPLineMirrorHV int');
+  MustTrue(Capture(B), 'capture SPLineMirrorHV int');
+  CheckFrameEqual(A, B, 'FPLineMirrorHV int == SP');
+
+  X1r := RoundFloat(5.4); Y1r := RoundFloat(5.6);
+  X2r := RoundFloat(10.4); Y2r := RoundFloat(10.6);
+  OYr := RoundFloat(100.6);
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLineMirrorH(5.4, 5.6, 10.4, 10.6, 100.4),
+    'FPLineMirrorH fractional');
+  MustTrue(Capture(A), 'capture FPLineMirrorH fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorH(X1r, Y1r, X2r, Y2r, OXr),
+    'SPLineMirrorH rounded');
+  MustTrue(Capture(B), 'capture SPLineMirrorH rounded');
+  CheckFrameEqual(A, B, 'FPLineMirrorH fractional rounding');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLineMirrorV(5.4, 5.6, 10.4, 10.6, 100.4),
+    'FPLineMirrorV fractional');
+  MustTrue(Capture(A), 'capture FPLineMirrorV fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorV(X1r, Y1r, X2r, Y2r, OXr),
+    'SPLineMirrorV rounded');
+  MustTrue(Capture(B), 'capture SPLineMirrorV rounded');
+  CheckFrameEqual(A, B, 'FPLineMirrorV fractional rounding');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLineMirrorHV(5.4, 5.6, 10.4, 10.6, 100.4, 100.6),
+    'FPLineMirrorHV fractional');
+  MustTrue(Capture(A), 'capture FPLineMirrorHV fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPLineMirrorHV(X1r, Y1r, X2r, Y2r, OXr, OYr),
+    'SPLineMirrorHV rounded');
+  MustTrue(Capture(B), 'capture SPLineMirrorHV rounded');
+  CheckFrameEqual(A, B, 'FPLineMirrorHV fractional rounding');
+
+  // Known pixels for the new point/line mirror variants.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorV(10, 5, 100), 'FPPointMirrorV pixels');
+  MustTrue(Capture(A), 'capture FPPointMirrorV pixels');
+  CheckPixel(A, 10, 95, kRedR, kRedG, kRedB, kTol, 'FPPointMirrorV top');
+  CheckPixel(A, 10, 105, kRedR, kRedG, kRedB, kTol, 'FPPointMirrorV bottom');
+  CheckPixel(A, 5, 95, 0, 0, 0, kTol, 'FPPointMirrorV wrong X empty');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPPointMirrorHV(5, 7, 100, 100),
+    'FPPointMirrorHV pixels');
+  MustTrue(Capture(A), 'capture FPPointMirrorHV pixels');
+  CheckPixel(A, 95, 93, kRedR, kRedG, kRedB, kTol, 'FPPointMirrorHV tl');
+  CheckPixel(A, 105, 93, kRedR, kRedG, kRedB, kTol, 'FPPointMirrorHV tr');
+  CheckPixel(A, 95, 107, kRedR, kRedG, kRedB, kTol, 'FPPointMirrorHV bl');
+  CheckPixel(A, 105, 107, kRedR, kRedG, kRedB, kTol, 'FPPointMirrorHV br');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPLineMirrorHV(5, 5, 10, 10, 100, 100),
+    'FPLineMirrorHV pixels');
+  MustTrue(Capture(A), 'capture FPLineMirrorHV pixels');
+  CheckPixel(A, 95, 95, kRedR, kRedG, kRedB, kTol, 'FPLineMirrorHV tl');
+  CheckPixel(A, 105, 95, kRedR, kRedG, kRedB, kTol, 'FPLineMirrorHV tr');
+  CheckPixel(A, 95, 105, kRedR, kRedG, kRedB, kTol, 'FPLineMirrorHV bl');
+  CheckPixel(A, 105, 105, kRedR, kRedG, kRedB, kTol, 'FPLineMirrorHV br');
+end;
+
 procedure cPrimitivesPixelsTests.TestRectAndFrame;
 var
   F: TFrame;
@@ -1269,6 +1465,132 @@ begin
     'SPCircleFillOnly R<1');
   MustTrue(Capture(F), 'capture circle fill-only R<1');
   CheckFrameEmpty(F, 'circle fill-only R<1');
+end;
+
+procedure cPrimitivesPixelsTests.TestFPCircleRef;
+var
+  A, B: TFrame;
+  Xr, Yr, Rr: CFloat;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // Integer inputs: FP circle methods match their SP counterparts.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleBorder(160, 120, 30), 'FPCircleBorder int');
+  MustTrue(Capture(A), 'capture FPCircleBorder int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPCircleBorder(160, 120, 30), 'SPCircleBorder int');
+  MustTrue(Capture(B), 'capture SPCircleBorder int');
+  CheckFrameEqual(A, B, 'FPCircleBorder int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleFilled(160, 120, 30), 'FPCircleFilled int');
+  MustTrue(Capture(A), 'capture FPCircleFilled int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPCircleFilled(160, 120, 30), 'SPCircleFilled int');
+  MustTrue(Capture(B), 'capture SPCircleFilled int');
+  CheckFrameEqual(A, B, 'FPCircleFilled int == SP');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleFillOnly(160, 120, 30), 'FPCircleFillOnly int');
+  MustTrue(Capture(A), 'capture FPCircleFillOnly int');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPCircleFillOnly(160, 120, 30), 'SPCircleFillOnly int');
+  MustTrue(Capture(B), 'capture SPCircleFillOnly int');
+  CheckFrameEqual(A, B, 'FPCircleFillOnly int == SP');
+
+  // Color dispatch.
+  ClearBlack;
+  MustTrue(FRender.FPCircle(160, 120, 30,
+    SDLFColor(1, 0, 0, 1), SDLFColor(0, 0, 1, 1)), 'FPCircle colors');
+  MustTrue(Capture(A), 'capture FPCircle colors');
+  CheckPixel(A, 160, 120, kBlueR, kBlueG, kBlueB, kTol,
+    'FPCircle center fill');
+  CheckPixel(A, 130, 120, kRedR, kRedG, kRedB, kTol,
+    'FPCircle left border');
+
+  ClearBlack;
+  MustTrue(FRender.FPCircle(160, 120, 30,
+    SDLFColor(0, 1, 0, 1), SDLFColor(0, 1, 0, 1)), 'FPCircle same color');
+  MustTrue(Capture(A), 'capture FPCircle same color');
+  CheckPixel(A, 160, 120, kGreenR, kGreenG, kGreenB, kTol,
+    'FPCircle same color center');
+  CheckPixel(A, 130, 120, kGreenR, kGreenG, kGreenB, kTol,
+    'FPCircle same color border');
+
+  ClearBlack;
+  MustTrue(FRender.FPCircle(160, 120, 30,
+    SDLFColor(1, 0, 0, 1), SDLFColor(0, 0, 1, 0)),
+    'FPCircle no fill');
+  MustTrue(Capture(A), 'capture FPCircle no fill');
+  CheckPixel(A, 160, 120, 0, 0, 0, kTol, 'FPCircle no fill center');
+  CheckPixel(A, 130, 120, kRedR, kRedG, kRedB, kTol,
+    'FPCircle no fill border');
+
+  ClearBlack;
+  MustTrue(FRender.FPCircle(160, 120, 30,
+    SDLFColor(1, 0, 0, 0), SDLFColor(0, 0, 1, 1)),
+    'FPCircle no border');
+  MustTrue(Capture(A), 'capture FPCircle no border');
+  CheckPixel(A, 160, 120, kBlueR, kBlueG, kBlueB, kTol,
+    'FPCircle no border center');
+  CheckPixel(A, 130, 120, 0, 0, 0, kTol, 'FPCircle no border left');
+
+  // Fractional inputs are rounded before delegating to SP.
+  Xr := RoundFloat(160.4); Yr := RoundFloat(120.6);
+  Rr := RoundFloat(30.6);
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleBorder(160.4, 120.6, 30.6),
+    'FPCircleBorder fractional');
+  MustTrue(Capture(A), 'capture FPCircleBorder fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPCircleBorder(Xr, Yr, Rr),
+    'SPCircleBorder rounded');
+  MustTrue(Capture(B), 'capture SPCircleBorder rounded');
+  CheckFrameEqual(A, B, 'FPCircleBorder fractional rounding');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleFilled(160.4, 120.6, 30.6),
+    'FPCircleFilled fractional');
+  MustTrue(Capture(A), 'capture FPCircleFilled fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPCircleFilled(Xr, Yr, Rr),
+    'SPCircleFilled rounded');
+  MustTrue(Capture(B), 'capture SPCircleFilled rounded');
+  CheckFrameEqual(A, B, 'FPCircleFilled fractional rounding');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleFillOnly(160.4, 120.6, 30.6),
+    'FPCircleFillOnly fractional');
+  MustTrue(Capture(A), 'capture FPCircleFillOnly fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPCircleFillOnly(Xr, Yr, Rr),
+    'SPCircleFillOnly rounded');
+  MustTrue(Capture(B), 'capture SPCircleFillOnly rounded');
+  CheckFrameEqual(A, B, 'FPCircleFillOnly fractional rounding');
+
+  // Negative radius and R < 1 follow SPCircle semantics after rounding.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleBorder(160, 120, -30), 'FPCircleBorder negative');
+  MustTrue(Capture(A), 'capture FPCircleBorder negative');
+  ClearBlack; SetRed;
+  MustTrue(FRender.SPCircleBorder(160, 120, 30),
+    'SPCircleBorder positive');
+  MustTrue(Capture(B), 'capture SPCircleBorder positive');
+  CheckFrameEqual(A, B, 'FPCircleBorder negative radius');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleBorder(160, 120, 0.4), 'FPCircleBorder R<1');
+  MustTrue(Capture(A), 'capture FPCircle R<1');
+  CheckPixel(A, 160, 120, kRedR, kRedG, kRedB, kTol, 'FPCircle R<1 point');
+  CheckBounds(A, 160, 120, 160, 120, 'FPCircle R<1 bbox');
+
+  ClearBlack; SetBlue;
+  MustTrue(FRender.FPCircleFillOnly(160, 120, 0.4),
+    'FPCircleFillOnly R<1');
+  MustTrue(Capture(A), 'capture FPCircle fill-only R<1');
+  CheckFrameEmpty(A, 'FPCircle fill-only R<1');
 end;
 
 procedure cPrimitivesPixelsTests.TestTriangleQuadPolygon;
@@ -2271,8 +2593,10 @@ begin
       MainTest.SetCaseEnabled('TestEllipseColors', False);
       MainTest.SetCaseEnabled('TestFPvsSP', False);
       MainTest.SetCaseEnabled('TestPointAndLine', False);
+      MainTest.SetCaseEnabled('TestFPMirrorRef', False);
       MainTest.SetCaseEnabled('TestRectAndFrame', False);
       MainTest.SetCaseEnabled('TestCirclePixels', False);
+      MainTest.SetCaseEnabled('TestFPCircleRef', False);
       MainTest.SetCaseEnabled('TestTriangleQuadPolygon', False);
       MainTest.SetCaseEnabled('TestFPLineRef', False);
       MainTest.SetCaseEnabled('TestFPRectRef', False);

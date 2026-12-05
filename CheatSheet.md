@@ -140,6 +140,8 @@ Omitted:
     - **PointMirrorV**[Filled] (X, Y, OffsetY) : Boolean
     - **PointMirrorHV** (X, Y, OffsetX, OffsetY) : Boolean
     - **PointMirrorHVFilled** (X, Y, FillH, FillV, OffsetX, OffsetY): Boolean
+    - **SPPointMirrorH/V/HV**[Filled] (same parameters) : Boolean
+    - **FPPointMirrorH/V/HV**[Filled] (same parameters) : Boolean
   - Lines:
     - [T]**Line** (P1, P2) : Boolean
       - (X1, Y1, X2, Y2) : Boolean
@@ -156,6 +158,7 @@ Omitted:
     - **SPLineMirrorH** (X1, Y1, X2, Y2, OffsetX) : Boolean
     - **SPLineMirrorV** (X1, Y1, X2, Y2, OffsetY) : Boolean
     - **SPLineMirrorHV** (X1, Y1, X2, Y2, OffsetX, OffsetY) : Boolean
+    - **FPLineMirrorH/V/HV** (same parameters) : Boolean
   - Triangles:
     - **TriangleUnsafe** (PointArr, idxFirst, BorderC, FillC) : Boolean
     - **Triangle** (PointArr, idxFirst, BorderC, FillC) : Boolean
@@ -211,8 +214,10 @@ Omitted:
        shared `SPLines` vertices drawn once; uses `CHXSDL3Round`, rejects
        `NaN`/`Inf` and lengths above `MaxRasterIterations`, returns without
        drawing for invisible segments checked with `GetRenderBounds`.
-     - `FPLine`: Full Pixel line; validates finite values, applies
-       `CHXSDL3Round` to `X1,Y1,X2,Y2`, then delegates to `SPLine`.
+     - `FPLine`: Full Pixel line; applies `CHXSDL3Round` to `X1,Y1,X2,Y2`,
+       then delegates to `SPLine`.
+     - `FPCircle*` and FP point/line mirrors: round their inputs with
+       `RoundFloat`, then delegate to the matching SP method.
      - `SPRect`: simple wrapper `SPRect -> Rect`, no rounding; X/Y/W/H
        overload calls `RectX`; `SPRectBorder -> RectBorder`,
        `SPRectFilled -> RectFilled`, `SPRectFillOnly -> RectFillOnly`.
@@ -266,6 +271,10 @@ Omitted:
   - Circles / Circunferences:
     - **Circle** (X, Y, R, BorderC, FillC) : Boolean
     - **Circle**[Border|Filled|FillOnly] (X, Y, R) : Boolean
+    - **SPCircle** (X, Y, R, BorderC, FillC) : Boolean
+    - **SPCircle**[Border|Filled|FillOnly] (X, Y, R) : Boolean
+    - **FPCircle** (X, Y, R, BorderC, FillC) : Boolean
+    - **FPCircle**[Border|Filled|FillOnly] (X, Y, R) : Boolean
     - **TCircleVertices** (_PArr_, Y, R, OctPoints)
     - **TCircle**[Border|Filled] (X, Y, R, OctPoints) : Boolean
   - Ellipses:

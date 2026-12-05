@@ -1,9 +1,7 @@
 program TestEllipse;
 {<
-  A simple program with cCHXSDL3Engine for testing Ellipse primitive.
-
-  1. Initial test program.
-    1. TState changed to TDrawMode and TFillMode.
+  A simple program with cCHXSDL3Engine for visually comparing Ellipse
+  primitives.
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
@@ -12,21 +10,26 @@ uses
   SysUtils, CTypes, SDL3, ucCHXSDL3Engine, uCHXSDL3TypeHelpers;
 
 const
-  kRadiusStep = 0.5;
-
+  kProgVersion = '1.2';
   kRenderH = 50;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
   kRDriver = '';
-  kProgVersion = '1.1';
+
+  kLenStep = 0.25;
 
 type
+  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel, dmAll);
+  TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
-  TDrawMode = (dmDefault, dmSubPixel, dmFullPixel);
+const
+  kDrawNames: array[TDrawModeEnum] of String =
+    ('Default', 'SubPixel', 'Full Pixel', 'All');
+  kFillNames: array[TFillModeEnum] of String =
+    ('Border', 'Filled', 'Border + Only Fill', 'All');
 
-  TFillMode = (fmBorder, fmFilled, fmBorFill, fmAll);
-
+type
   { cSDL3Eng }
 
   cSDL3Eng = class(cCHXSDL3Engine)
@@ -40,8 +43,8 @@ type
 
   public
     ShowHelp : Boolean;
-    DrawMode : TDrawMode; sDrawMode : String;
-    FillMode : TFillMode; sFillMode : String;
+    DrawMode : TDrawModeEnum; sDrawMode : String;
+    FillMode : TFillModeEnum; sFillMode : String;
     BorderColor, FillColor : TSDL_FColor;
 
     CenterX, CenterY, RadiusX, RadiusY : CFloat;
@@ -56,35 +59,22 @@ type
 
 procedure cSDL3Eng.ChangeDrawMode;
 begin
-  if DrawMode = High(TDrawMode) then
-    DrawMode := Low(TDrawMode)
+  if DrawMode = High(TDrawModeEnum) then
+    DrawMode := Low(TDrawModeEnum)
   else
     Inc(DrawMode);
 
-  case DrawMode of
-    dmDefault : sDrawMode := 'Default';
-    dmSubPixel : sDrawMode := 'Subpixel';
-    dmFullPixel : sDrawMode := 'Full Pixel';
-  otherwise
-    sDrawMode := '<Undefined>';
-  end;
+  sDrawMode := kDrawNames[DrawMode];
 end;
 
 procedure cSDL3Eng.ChangeFillMode;
 begin
-  if FillMode = High(TFillMode) then
-    FillMode := Low(TFillMode)
+  if FillMode = High(TFillModeEnum) then
+    FillMode := Low(TFillModeEnum)
   else
     Inc(FillMode);
 
-  case FillMode of
-    fmBorder : sFillMode := 'Border';
-    fmFilled : sFillMode := 'Filled';
-    fmBorFill : sFillMode := 'Fill Only with Border';
-    fmAll: sFillMode := 'All';
-  otherwise
-    sFillMode := '<Undefined>';
-  end;
+  sFillMode := kFillNames[FillMode];
 end;
 
 procedure cSDL3Eng.ChangeColors;
@@ -96,8 +86,8 @@ end;
 procedure cSDL3Eng.Setup;
 begin
   ShowFrameRate := True; ShowHelp := True;
-  DrawMode := High(TDrawMode); ChangeDrawMode;
-  FillMode := High(TFillMode); ChangeFillMode;
+  DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
   CenterX := kRenderW * 0.5;
@@ -127,6 +117,10 @@ begin
       dmDefault : Render.EllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
       dmSubPixel : Render.SPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
       dmFullPixel : Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
+    otherwise
+      Render.EllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
+      Render.SPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
+      Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
     end;
   end;
 
@@ -137,6 +131,10 @@ begin
       dmDefault : Render.EllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
       dmSubPixel : Render.SPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
       dmFullPixel : Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
+    otherwise
+      Render.EllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
+      Render.SPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
+      Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
     end;
   end;
 
@@ -148,6 +146,13 @@ begin
         BorderColor, FillColor);
       dmFullPixel : Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
         BorderColor, FillColor);
+    otherwise
+      Render.Ellipse(CenterX, CenterY, RadiusX, RadiusY,
+        BorderColor, FillColor);
+      Render.SPEllipse(CenterX, CenterY, RadiusX, RadiusY,
+        BorderColor, FillColor);
+      Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
+        BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;
@@ -157,14 +162,15 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
-  Render.DebugTextF(0, 10, 'RadiusX = %.4f RadiusY = %.4f', [RadiusX, RadiusY]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Fill: %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 10, 'Radius X: %.4f Y: %.4f',
+    [RadiusX, RadiusY]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');
   Render.DebugText(0, 50, '[F] Change fill mode');
-  Render.DebugText(0, 60, '[UP] [DOWN] Change radius X');
-  Render.DebugText(0, 70, '[LEFT] [RIGHT] Change radius Y');
+  Render.DebugText(0, 60, '[UP] [DOWN] Change radius Y');
+  Render.DebugText(0, 70, '[LEFT] [RIGHT] Change radius X');
   Render.PopDrawColor;
   Window.PopRenderSize;
 end;
@@ -190,10 +196,10 @@ begin
 
         SDLK_F : ChangeFillMode;
 
-        SDLK_UP : RadiusY += kRadiusStep;
-        SDLK_DOWN : RadiusY -= kRadiusStep;
-        SDLK_LEFT : RadiusX -= kRadiusStep;
-        SDLK_RIGHT : RadiusX += kRadiusStep;
+        SDLK_UP : RadiusY += kLenStep;
+        SDLK_DOWN : RadiusY -= kLenStep;
+        SDLK_LEFT : RadiusX -= kLenStep;
+        SDLK_RIGHT : RadiusX += kLenStep;
 
         SDLK_Q: ExitProg := True;
 

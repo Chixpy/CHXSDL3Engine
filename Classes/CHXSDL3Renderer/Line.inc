@@ -3,7 +3,6 @@
   This file is part of ucCHXSDL3Renderer.
 
   ToDo:
-  - SPLineMirror[x]
   - Add width parameter to default methods, and draw it with 2 triangles.
 
   (C) 2026 Chixpy https://github.com/Chixpy
@@ -322,6 +321,31 @@ begin
 
   Result := SPLine(P1XL, P1YU, P2XL, P2YU) and SPLine(P1XR, P1YU, P2XR, P2YU)
         and SPLine(P1XL, P1YD, P2XL, P2YD) and SPLine(P1XR, P1YD, P2XR, P2YD);
+end;
+
+{
+  FPLineMirror[x]
+}
+
+function cCHXSDL3Renderer.FPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat)
+  : Boolean;
+begin
+  Result := SPLineMirrorH(RoundFloat(X1), RoundFloat(Y1), RoundFloat(X2),
+    RoundFloat(Y2), RoundFloat(OffsetX));
+end;
+
+function cCHXSDL3Renderer.FPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat)
+  : Boolean;
+begin
+  Result := SPLineMirrorV(RoundFloat(X1), RoundFloat(Y1), RoundFloat(X2),
+    RoundFloat(Y2), RoundFloat(OffsetY));
+end;
+
+function cCHXSDL3Renderer.FPLineMirrorHV(
+  const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat) : Boolean;
+begin
+  Result := SPLineMirrorHV(RoundFloat(X1), RoundFloat(Y1), RoundFloat(X2),
+    RoundFloat(Y2), RoundFloat(OffsetX), RoundFloat(OffsetY));
 end;
 
 {
