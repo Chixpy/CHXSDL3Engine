@@ -156,6 +156,10 @@ begin
           dmDefault : Render.FrameBorder(FRect, BorderW, BorderH);
           dmSP : Render.SPFrameBorder(FRect, BorderW, BorderH);
           dmFP : Render.FPFrameBorder(FRect, BorderW, BorderH);
+        otherwise
+          Render.FrameBorder(FRect, BorderW, BorderH);
+          Render.SPFrameBorder(FRect, BorderW, BorderH);
+          Render.FPFrameBorder(FRect, BorderW, BorderH);
         end;
       bmSides :
         case DrawMode of
@@ -165,6 +169,10 @@ begin
             BorderL, BorderT, BorderR, BorderB);
           dmFP : Render.FPFrameBorder(FRect,
             BorderL, BorderT, BorderR, BorderB);
+        otherwise
+          Render.FrameBorder(FRect, BorderL, BorderT, BorderR, BorderB);
+          Render.SPFrameBorder(FRect, BorderL, BorderT, BorderR, BorderB);
+          Render.FPFrameBorder(FRect, BorderL, BorderT, BorderR, BorderB);
         end;
     end;
   end;
@@ -178,12 +186,20 @@ begin
           dmDefault : Render.FrameFilled(FRect, FBorder);
           dmSP : Render.SPFrameFilled(FRect, FBorder);
           dmFP : Render.FPFrameFilled(FRect, FBorder);
+        otherwise
+          Render.FrameFilled(FRect, FBorder);
+          Render.SPFrameFilled(FRect, FBorder);
+          Render.FPFrameFilled(FRect, FBorder);
         end;
       bmWidthWH :
         case DrawMode of
           dmDefault : Render.FrameFilled(FRect, BorderW, BorderH);
           dmSP : Render.SPFrameFilled(FRect, BorderW, BorderH);
           dmFP : Render.FPFrameFilled(FRect, BorderW, BorderH);
+        otherwise
+          Render.FrameFilled(FRect, BorderW, BorderH);
+          Render.SPFrameFilled(FRect, BorderW, BorderH);
+          Render.FPFrameFilled(FRect, BorderW, BorderH);
         end;
       bmSides :
         case DrawMode of
@@ -193,6 +209,10 @@ begin
             BorderL, BorderT, BorderR, BorderB);
           dmFP : Render.FPFrameFilled(FRect,
             BorderL, BorderT, BorderR, BorderB);
+        otherwise
+          Render.FrameFilled(FRect, BorderL, BorderT, BorderR, BorderB);
+          Render.SPFrameFilled(FRect, BorderL, BorderT, BorderR, BorderB);
+          Render.FPFrameFilled(FRect, BorderL, BorderT, BorderR, BorderB);
         end;
     end;
   end;
@@ -204,6 +224,10 @@ begin
           dmDefault : Render.Frame(FRect, FBorder, BorderColor, FillColor);
           dmSP : Render.SPFrame(FRect, FBorder, BorderColor, FillColor);
           dmFP : Render.FPFrame(FRect, FBorder, BorderColor, FillColor);
+        otherwise
+          Render.Frame(FRect, FBorder, BorderColor, FillColor);
+          Render.SPFrame(FRect, FBorder, BorderColor, FillColor);
+          Render.FPFrame(FRect, FBorder, BorderColor, FillColor);
         end;
       bmWidthWH :
         case DrawMode of
@@ -213,6 +237,10 @@ begin
             BorderColor, FillColor);
           dmFP : Render.FPFrame(FRect, BorderW, BorderH,
             BorderColor, FillColor);
+        otherwise
+          Render.Frame(FRect, BorderW, BorderH, BorderColor, FillColor);
+          Render.SPFrame(FRect, BorderW, BorderH, BorderColor, FillColor);
+          Render.FPFrame(FRect, BorderW, BorderH, BorderColor, FillColor);
         end;
       bmSides :
         case DrawMode of
@@ -221,6 +249,13 @@ begin
           dmSP : Render.SPFrame(FRect, BorderL, BorderT, BorderR, BorderB,
             BorderColor, FillColor);
           dmFP : Render.FPFrame(FRect, BorderL, BorderT, BorderR, BorderB,
+            BorderColor, FillColor);
+        otherwise
+          Render.Frame(FRect, BorderL, BorderT, BorderR, BorderB,
+            BorderColor, FillColor);
+          Render.SPFrame(FRect, BorderL, BorderT, BorderR, BorderB,
+            BorderColor, FillColor);
+          Render.FPFrame(FRect, BorderL, BorderT, BorderR, BorderB,
             BorderColor, FillColor);
         end;
     end;

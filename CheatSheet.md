@@ -223,16 +223,21 @@ Omitted:
        no `MaxRasterIterations`, no `GetRenderBounds`, no extra range checks;
        centered `W=2.99,H=3.01` can produce 2x4 because X/Y opposite edges
        round separately.
-     - `Frame*`, `SPFrame*`, `FPFrame*`: `BWidthW/BWidthH` set horizontal/
-       vertical borders; `BWidthL/BWidthT/BWidthR/BWidthB` set each side.
-       Four bands do not overlap: top owns upper-left, right upper-right,
-       bottom lower-right, left lower-left. `BWidth=0`: SP/FP filled draws
-       nothing, border draws once; `BWidth<0` expands outward;
-       `|BWidth|<=2` SP/FP fill-only draws nothing; large positive `BWidth`
-       fills the frame. `FPFrame*` validates finite geometry/borders and
-       rounds each band with `CHXSDL3RoundFPRect`; border widths are never
-       pre-rounded. No `MaxRasterIterations`, `GetRenderBounds`, `Int64` or
-       extra range checks.
+     - `Frame*`/`SPFrame*`: `BWidthW/BWidthH` set horizontal/vertical
+       borders; `BWidthL/BWidthT/BWidthR/BWidthB` set each side. Bands are
+       exactly `BWidth` wide, including the two 1px rectangle borders, so
+       `BWidth=0` draws nothing. Four bands do not overlap: top owns
+       upper-left, right upper-right, bottom lower-right, left lower-left.
+       `FrameBorder` calls `FrameFilled` when any side is `<2` (avoiding
+       overlapping 1px borders); otherwise it draws the outer rect and an
+       inner rect inset by `BWidth-1`. `FrameFillOnly` shrinks 1px and
+       subtracts 2 from each side, so sides `<=2` draw nothing. Negative
+       widths are passed to SDL in `FrameFilled`/`FrameBorder`; `SPFrame*`
+       delegate to `Frame*`.
+     - `FPFrame*`: round the outer rect and each border edge with
+       `RoundRect`/`RoundFloat`, then delegate to `Frame*`. No finite
+       checks, clamping or negative correction; SDL receives the rounded
+       values as-is.
   - Quadrilaterals:
     - **QuadUnsafe** (PointArr, idxFirst, BorderC, FillC) : Boolean
     - **Quad** (PointArr, idxFirst, BorderC, FillC) : Boolean

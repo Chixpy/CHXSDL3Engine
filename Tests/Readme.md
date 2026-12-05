@@ -108,7 +108,9 @@ inputs). `TestFPLineRef` covers `FPLine`; `TestFPRectRef` and
 negative sizes, tiny rectangles, alpha, invisible/out-of-range inputs and
 `SPRect* == Rect*`. `TestFPFrameRef` and `TestFrameWidthsRef` cover
 `FPFrame*` Full Pixel rounding, `BWidthW/BWidthH`, per-side
-`BWidthL/BWidthT/BWidthR/BWidthB`, corner ownership, negative/large/invalid
-border widths and default/SP/FP equivalence. It also includes minimal pixel
-checks for points, lines, rectangles, frames, circles, triangles, quads and
+`BWidthL/BWidthT/BWidthR/BWidthB`, corner ownership, total band widths,
+empty `BWidth=0`, small border/fill-only widths, negative/large border
+widths and default/SP/FP equivalence. Negative widths are checked only for
+pass-through equality, not corrected. It also includes minimal pixel checks
+for points, lines, rectangles, frames, circles, triangles, quads and
 polygons.

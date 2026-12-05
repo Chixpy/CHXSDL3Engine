@@ -1049,7 +1049,8 @@ type
 
       Overloads with `BorderV/BorderH` set horizontal/vertical borders and
       overloads with `BorderL/BorderT/BorderR/BorderB` set each side; the
-      four bands share corners without overlap.
+      four bands share corners without overlap. `BorderW` is the total band
+      width, including the two 1px rectangle borders.
 
       @param(X Horizontal position of the top left "corner".)
       @param(Y Vertical position of the top left "corner".)
@@ -1100,9 +1101,10 @@ type
       overload; inline;
     {<< Draw the border of an axis-aligned frame.
 
-      `SPFrameBorder` draws pixelated SP rect borders. `BorderW=0` draws a
-      single border; `BorderW<0` expands outward; positive `BorderW >= W/2` or
-      `>= H/2` fills the rect.
+      `BorderW` is the total band width, including the two 1px rectangle
+      borders. If any side is `<2`, the bands are drawn with `FrameFilled`
+      so the two borders do not overlap. Otherwise the outer rect and an
+      inner rect inset by `BorderW-1` are drawn. `BorderW=0` draws nothing.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal position of the top left corner.)
@@ -1152,8 +1154,9 @@ type
       overload; inline;
     {<< Draw a filled axis-aligned frame.
 
-      `SPFrameFilled` draws pixelated SP bands. `BorderW=0` draws nothing;
-      `BorderW<0` fills the outward band.
+      Bands are exactly `BorderW` wide, including the two 1px rectangle
+      borders, so `BorderW=0` draws nothing. Negative widths are passed to
+      SDL without normalization or `Abs`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal position of the top left corner.)
@@ -1201,10 +1204,10 @@ type
       : Boolean; overload; inline;
     function FPFrameFillOnly(const X, Y, W, H, BorderW : CFloat) : Boolean;
       overload; inline;
-    {<< Draw the fill of an axis-aligned frame without the 1 px border.
+    {<< Draw the fill of an axis-aligned frame without its two 1px borders.
 
-      `SPFrameFillOnly` draws nothing when the effective band width is <= 2;
-      `BorderW<0` fills the outward band without 1 px borders.
+      `BorderW` is the total band width, so the fill uses `BorderW-2`. Sides
+      `<=2` draw nothing. `SPFrameFillOnly` delegates to `FrameFillOnly`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal position of the top left corner.)

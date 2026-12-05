@@ -1,5 +1,38 @@
 # ChangeLog 2026
 
+## 2026-12-05 16:12
+
+Use BWidth as the total frame band width
+
+### `Classes/CHXSDL3Renderer/Frame.inc`
+- `FrameFilled` draws bands exactly `BorderW` wide; `BorderW=0` draws nothing.
+- Keep non-overlapping corner ownership: top owns upper-left, right upper-right, bottom lower-right, left lower-left.
+- `FrameBorder` delegates to `FrameFilled` when any side is `<2`; otherwise it draws the outer rect and an inner rect inset by `BorderW-1`.
+- `FrameFillOnly` shrinks 1px, subtracts 2 per side, and skips sides `<=2`.
+- `FPFrameFillOnly` delegates with the rounded `TempRect`.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Update PasDoc for `Frame`, `FrameBorder`, `FrameFilled` and `FrameFillOnly`: total band width, small-width behavior and negative pass-through.
+
+### `Tests/TestPrimitivesPixels.pas`
+- Update frame pixel expectations for `BWidth`-wide bands and the new corner ownership.
+- Cover empty `BWidth=0` filled/border, `BWidth=1`, `BWidth=2`, `BWidth=4` borders, `FrameFillOnly` `B<=2` empty and `B=3` 1px fill.
+- Update the FP frame reference helper to mirror `RoundRect`/`RoundFloat` band rounding.
+- Cover fractional `FPFrameFillOnly` and `Frame` border + fill colors.
+- Remove non-finite and huge-input frame assertions; these values are passed through to SDL.
+- Suite: 24 cases, 1836 assertions, 0 unfreed blocks.
+
+### `CheatSheet.md`
+- Document total band width, empty `BWidth=0`, `FrameBorder` `<2` delegation, `FrameFillOnly` `<=2` empty and FP delegation.
+
+### `Tests/Readme.md`
+- Update `TestFPFrameRef` and `TestFrameWidthsRef` coverage notes.
+
+### `Tests/Primitives/TestFrame.pas`
+- Draw the default, SP and FP variants for `dmAll` in the `bmWidthWH` and `bmSides` border modes.
+
+Verification: `SDL_VIDEODRIVER=dummy ./run_tests.sh` (all headless suites passed); `Tests/Primitives/TestFrame.pas` compiles.
+
 ## 2026-12-04 23:10
 
 FPFrame[X] implementation.

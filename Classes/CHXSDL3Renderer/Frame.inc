@@ -178,16 +178,18 @@ function cCHXSDL3Renderer.FrameBorder(const aRect : TSDL_FRect;
 var
   aRect2 : TSDL_FRect;
 begin
+  // A frame thinner than the two 1px borders is just a filled band.
+  if (BorderL < 2) or (BorderT < 2) or (BorderR < 2) or (BorderB < 2) then
+    Exit(FrameFilled(aRect, BorderL, BorderT, BorderR, BorderB));
+
   // OuterRect
   Result := RectBorder(aRect);
 
-  // Border size is greater than outer Rect
-  if (BorderL + BorderR >= aRect.W) or (BorderT + BorderB >= aRect.H) then
-      Exit;
-
-  aRect2.Init(aRect.X + BorderL, aRect.Y + BorderT,
-    aRect.W - BorderL - BorderR, aRect.H - BorderT - BorderB);
-  Result := RectBorder(aRect2) and Result;
+  // Inner border is the last pixel of each frame band.
+  aRect2.Init(aRect.X + BorderL - 1, aRect.Y + BorderT - 1,
+    aRect.W - BorderL - BorderR + 2, aRect.H - BorderT - BorderB + 2);
+  if (aRect2.W > 0) and (aRect2.H > 0) then
+    Result := RectBorder(aRect2) and Result;
 end;
 
 function cCHXSDL3Renderer.FrameBorder(const aRect : TSDL_FRect;
@@ -327,22 +329,22 @@ var
   aBand : TSDL_FRect;
 begin
   // Left
-  aBand.Init(aRect.X, aRect.Y + BorderT + 1,
-    BorderL + 1, aRect.H - BorderT - 1);
+  aBand.Init(aRect.X, aRect.Y + BorderT,
+    BorderL, aRect.H - BorderT);
   Result := RectFilled(aBand);
 
   // Top
-  aBand.Init(aRect.X, aRect.Y, aRect.W - BorderR - 1, BorderT + 1);
+  aBand.Init(aRect.X, aRect.Y, aRect.W - BorderR, BorderT);
   Result := RectFilled(aBand) and Result;
 
   // Right
-  aBand.Init(aRect.X + aRect.W - BorderR - 1, aRect.Y,
-    BorderR + 1, aRect.H - BorderB - 1);
+  aBand.Init(aRect.X + aRect.W - BorderR, aRect.Y,
+    BorderR, aRect.H - BorderB);
   Result := RectFilled(aBand) and Result;
 
   // Bottom
-  aBand.Init(aRect.X + BorderL + 1, aRect.Y + aRect.H - BorderB - 1,
-    aRect.W - BorderL - 1, BorderB + 1);
+  aBand.Init(aRect.X + BorderL, aRect.Y + aRect.H - BorderB,
+    aRect.W - BorderL, BorderB);
   Result := RectFilled(aBand) and Result;
 end;
 
@@ -481,7 +483,12 @@ function cCHXSDL3Renderer.FrameFillOnly(aRect : TSDL_FRect;
   BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
 begin
   aRect.Shrink(1);
-  BorderL -= 2; BorderT -= 2; BorderR -= 2; BorderB -= 2;
+
+  // BWidth includes the two 1px borders; with no interior left, skip the side.
+  if BorderL <= 2 then BorderL := 0 else BorderL -= 2;
+  if BorderT <= 2 then BorderT := 0 else BorderT -= 2;
+  if BorderR <= 2 then BorderR := 0 else BorderR -= 2;
+  if BorderB <= 2 then BorderB := 0 else BorderB -= 2;
 
   Result := FrameFilled(aRect, BorderL, BorderT, BorderR, BorderB);
 end;
@@ -573,7 +580,7 @@ begin
   BorderR := TempRect.X + TempRect.W - RoundFloat(aRect.X + aRect.W - BorderR);
   BorderB := TempRect.Y + TempRect.H - RoundFloat(aRect.Y + aRect.H - BorderB);
 
-  Result := FrameFillOnly(aRect, BorderL, BorderT, BorderR, BorderB);
+  Result := FrameFillOnly(TempRect, BorderL, BorderT, BorderR, BorderB);
 end;
 
 function cCHXSDL3Renderer.FPFrameFillOnly(const aRect : TSDL_FRect;
