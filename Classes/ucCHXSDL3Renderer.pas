@@ -929,6 +929,9 @@ type
       @param(FillC Color for fill.)
     }
 
+    function RectBorderRaw(const aRect : TSDL_FRect) : Boolean;  overload;
+    function RectBorderRaw(const X, Y, W, H : CFloat) : Boolean; overload;
+      inline;
     function RectBorder(const aRect : TSDL_FRect) : Boolean;  overload;
     function RectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
       inline;
@@ -943,8 +946,9 @@ type
       inline;
     {<< Draw an Axis Aligned Rectangle border with current color.
 
-      `SPRectBorder` delegates to `RectBorder`; border drawing uses SDL's
-      native 1px `SDL_RenderRect`.
+      `RectBorderRaw` calls SDL directly. `RectBorder` applies centered-stroke
+      offset (`X/Y - 0.5`, `W/H + 1`) and delegates to `RectBorderRaw`.
+      `SPRectBorder` delegates to `RectBorder`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -953,6 +957,8 @@ type
       @param(H Height of the rectangle.)
     }
 
+    function RectFilledRaw(const aRect : TSDL_FRect) : Boolean; overload; inline;
+    function RectFilledRaw(const X, Y, W, H : CFloat) : Boolean; overload; inline;
     function RectFilled(const aRect : TSDL_FRect) : Boolean; overload; inline;
     function RectFilled(const X, Y, W, H : CFloat) : Boolean; overload; inline;
 
@@ -967,7 +973,8 @@ type
       inline;
     {<< Draw a filled Axis Aligned Rectangle with current color.
 
-      `SPRectFilled` delegates to `RectFilled` without rounding.
+      `RectFilledRaw` calls SDL directly. `RectFilled` stays as raw fill area
+      (no centered-stroke offset). `SPRectFilled` delegates to `RectFilled`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -991,8 +998,9 @@ type
       inline;
     {<< Draw the fill of Axis Aligned Rectangle with current color.
 
-      `SPRectFillOnly` delegates to `RectFillOnly`, excludes the 1 px border
-      and returns True when there is no inner area.
+      `RectFillOnly` applies centered-stroke inset (`X/Y + 0.5`, `W/H - 1`),
+      excludes the 1 px border and returns True when there is no inner area.
+      `SPRectFillOnly` delegates to `RectFillOnly`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -1001,6 +1009,10 @@ type
       @param(H Height of the rectangle.)
     }
 
+    function RectsBorderRawUnsafe(const RArr : TSDLFRectDynArray;
+      const idxFirst, Count : CInt) : Boolean; inline;
+    function RectsBorderRaw(const RArr : TSDLFRectDynArray;
+      const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
     function RectsBorderUnsafe(const RArr : TSDLFRectDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
     function RectsBorder(const RArr : TSDLFRectDynArray;
@@ -1013,6 +1025,10 @@ type
         the array.)
     }
 
+    function RectsFilledRawUnsafe(const RArr : TSDLFRectDynArray;
+      const idxFirst, Count : CInt) : Boolean; inline;
+    function RectsFilledRaw(const RArr : TSDLFRectDynArray;
+      const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
     function RectsFilledUnsafe(const RArr : TSDLFRectDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
     function RectsFilled(const RArr : TSDLFRectDynArray;

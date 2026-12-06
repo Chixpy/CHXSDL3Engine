@@ -1,5 +1,29 @@
 # ChangeLog 2026
 
+## 2026-12-06 21:06
+
+Add raw Rect variants and apply centered-stroke border/fill inset
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Declare `RectBorderRaw`/`RectFilledRaw` and `RectsBorderRaw*`/`RectsFilledRaw*`.
+- Document centered-stroke Rect behavior: `RectBorder` offsets `X/Y - 0.5` and
+  `W/H + 1`; `RectFillOnly` insets `X/Y + 0.5` and `W/H - 1`; `RectFilled`
+  remains raw fill area.
+
+### `Classes/CHXSDL3Renderer/Rect.inc`
+- Add `RectBorderRaw`/`RectFilledRaw` as direct SDL rect calls (border raw keeps
+  the small-size SDL overdraw guard).
+- Make `RectBorder` apply centered-stroke offset and delegate to
+  `RectBorderRaw`; keep `SP/FP` wrappers aligned.
+- Make `RectFillOnly` apply centered-stroke inset (`+0.5/-1`, small-size guard
+  adjusted) and draw via `RectFilledRaw`.
+- Add `RectsBorderRaw*`/`RectsFilledRaw*` and make non-raw array variants alias
+  them for consistency.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelRectFrame.pas`
+- Update rect/frame pixel expectations affected by the centered RectBorder/
+  RectFillOnly geometry (border corners/bounds and small-size cases).
+
 ## 2026-12-06 20:00
 
 Add raw Point/Line wrappers and apply centered-stroke offset

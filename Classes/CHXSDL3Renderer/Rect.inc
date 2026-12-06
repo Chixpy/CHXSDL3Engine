@@ -69,22 +69,36 @@ begin
 end;
 
 {
+  RectBorderRaw
+}
+
+function cCHXSDL3Renderer.RectBorderRaw(const aRect: TSDL_FRect): Boolean;
+begin
+  // SDL_RenderRect overdraws if W or H less than 2.
+  // Drawing it as a filled rect with its actual size.
+  if InRange(aRect.W, 0, 2) or InRange(aRect.H, 0, 2) then
+    Exit(RectFilledRaw(aRect));
+
+  Result := SDL_RenderRect(SDLRenderer, @aRect);
+end;
+
+function cCHXSDL3Renderer.RectBorderRaw(const X, Y, W, H: CFloat): Boolean;
+begin
+  Result := RectBorderRaw(SDLFRect(X, Y, W, H));
+end;
+
+{
   RectBorder
 }
 
 function cCHXSDL3Renderer.RectBorder(const aRect: TSDL_FRect): Boolean;
 begin
-  // SDL_RenderRect overdraws if W or H less than 2.
-  // Drawing it as a filled rect with its actual size.
-  if InRange(aRect.W, 0, 2) or InRange(aRect.H, 0, 2) then
-    Exit(RectFilled(aRect));
-
-  Result := SDL_RenderRect(SDLRenderer, @aRect);
+  Result := RectBorderRaw(aRect.X - 0.5, aRect.Y - 0.5, aRect.W + 1, aRect.H + 1);
 end;
 
 function cCHXSDL3Renderer.RectBorder(const X, Y, W, H: CFloat): Boolean;
 begin
-  Result := RectBorder(SDLFRect(X, Y, W, H));
+  Result := RectBorderRaw(X - 0.5, Y - 0.5, W + 1, H + 1);
 end;
 
 function cCHXSDL3Renderer.SPRectBorder(const aRect: TSDL_FRect): Boolean;
@@ -99,6 +113,7 @@ end;
 
 function cCHXSDL3Renderer.FPRectBorder(const aRect: TSDL_FRect): Boolean;
 begin
+  // FP semantics pending (traditional integer rasterization).
   Result := SPRectBorder(RoundRect(aRect));
 end;
 
@@ -108,17 +123,31 @@ begin
 end;
 
 {
+  RectFilledRaw
+}
+
+function cCHXSDL3Renderer.RectFilledRaw(const aRect: TSDL_FRect): Boolean;
+begin
+  Result := SDL_RenderFillRect(SDLRenderer, @aRect);
+end;
+
+function cCHXSDL3Renderer.RectFilledRaw(const X, Y, W, H: CFloat): Boolean;
+begin
+  Result := RectFilledRaw(SDLFRect(X, Y, W, H));
+end;
+
+{
   RectFilled
 }
 
 function cCHXSDL3Renderer.RectFilled(const aRect: TSDL_FRect): Boolean;
 begin
-  Result := SDL_RenderFillRect(SDLRenderer, @aRect);
+  Result := RectFilledRaw(aRect);
 end;
 
 function cCHXSDL3Renderer.RectFilled(const X, Y, W, H: CFloat): Boolean;
 begin
-  Result := RectFilled(SDLFRect(X, Y, W, H));
+  Result := RectFilledRaw(X, Y, W, H);
 end;
 
 function cCHXSDL3Renderer.SPRectFilled(const aRect: TSDL_FRect): Boolean;
@@ -133,6 +162,7 @@ end;
 
 function cCHXSDL3Renderer.FPRectFilled(const aRect: TSDL_FRect): Boolean;
 begin
+  // FP semantics pending (traditional integer rasterization).
   Result := SPRectFilled(RoundRect(aRect));
 end;
 
@@ -147,13 +177,13 @@ end;
 
 function cCHXSDL3Renderer.RectFillOnly(aRect: TSDL_FRect): Boolean;
 begin
-  if InRange(aRect.W, 0, 2) or InRange(aRect.H, 0, 2) then
+  if InRange(aRect.W, 0, 1) or InRange(aRect.H, 0, 1) then
     Exit(True); // Nothing to fill, but OK.
 
-  aRect.X += 1; aRect.W -= 2;
-  aRect.Y += 1; aRect.H -= 2;
+  aRect.X += 0.5; aRect.W -= 1;
+  aRect.Y += 0.5; aRect.H -= 1;
 
-  Result := SDL_RenderFillRect(SDLRenderer, @aRect);
+  Result := RectFilledRaw(aRect);
 end;
 
 function cCHXSDL3Renderer.RectFillOnly(const X, Y, W, H: CFloat): Boolean;
@@ -173,6 +203,7 @@ end;
 
 function cCHXSDL3Renderer.FPRectFillOnly(const aRect: TSDL_FRect): Boolean;
 begin
+  // FP semantics pending (traditional integer rasterization).
   Result := SPRectFillOnly(RoundRect(aRect));
 end;
 
@@ -189,40 +220,64 @@ end;
     - FillOnly
 *)
 
-function cCHXSDL3Renderer.RectsBorderUnsafe(const RArr: TSDLFRectDynArray;
+function cCHXSDL3Renderer.RectsBorderRawUnsafe(const RArr: TSDLFRectDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
   Result := SDL_RenderRects(SDLRenderer, @RArr[idxFirst], Count)
 end;
 
-function cCHXSDL3Renderer.RectsBorder(const RArr: TSDLFRectDynArray;
+function cCHXSDL3Renderer.RectsBorderRaw(const RArr: TSDLFRectDynArray;
   const idxFirst : CInt; Count : CInt): Boolean;
 begin
   Result := IsValidArrayRange(Length(RArr), idxFirst, Count, 1,
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
 
   if Count > 0 then
-    Result := RectsBorderUnsafe(RArr, idxFirst, Count) and Result;
+    Result := RectsBorderRawUnsafe(RArr, idxFirst, Count) and Result;
+end;
+
+function cCHXSDL3Renderer.RectsBorderUnsafe(const RArr: TSDLFRectDynArray;
+  const idxFirst, Count : CInt): Boolean;
+begin
+  Result := RectsBorderRawUnsafe(RArr, idxFirst, Count);
+end;
+
+function cCHXSDL3Renderer.RectsBorder(const RArr: TSDLFRectDynArray;
+  const idxFirst : CInt; Count : CInt): Boolean;
+begin
+  Result := RectsBorderRaw(RArr, idxFirst, Count);
 end;
 
 {
   RectsFilled
 }
 
-function cCHXSDL3Renderer.RectsFilledUnsafe(const RArr: TSDLFRectDynArray;
+function cCHXSDL3Renderer.RectsFilledRawUnsafe(const RArr: TSDLFRectDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
   Result := SDL_RenderFillRects(SDLRenderer, @RArr[idxFirst], Count)
 end;
 
-function cCHXSDL3Renderer.RectsFilled(const RArr: TSDLFRectDynArray;
+function cCHXSDL3Renderer.RectsFilledRaw(const RArr: TSDLFRectDynArray;
   const idxFirst : CInt; Count : CInt): Boolean;
 begin
   Result := IsValidArrayRange(Length(RArr), idxFirst, Count, 1,
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
 
   if Count > 0 then
-    Result := RectsFilledUnsafe(RArr, idxFirst, Count) and Result;
+    Result := RectsFilledRawUnsafe(RArr, idxFirst, Count) and Result;
+end;
+
+function cCHXSDL3Renderer.RectsFilledUnsafe(const RArr: TSDLFRectDynArray;
+  const idxFirst, Count : CInt): Boolean;
+begin
+  Result := RectsFilledRawUnsafe(RArr, idxFirst, Count);
+end;
+
+function cCHXSDL3Renderer.RectsFilled(const RArr: TSDLFRectDynArray;
+  const idxFirst : CInt; Count : CInt): Boolean;
+begin
+  Result := RectsFilledRaw(RArr, idxFirst, Count);
 end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

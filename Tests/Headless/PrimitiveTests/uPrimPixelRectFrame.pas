@@ -106,18 +106,18 @@ begin
   CheckPixel(F, 9, 10, 0, 0, 0, kTol, 'rect excludes left');
   CheckBounds(F, 10, 10, 29, 29, 'filled rect bbox');
 
-  // Rect border.
+  // Rect border (centered stroke: -0.5/+1 => raw 9.5,9.5,21,21).
   ClearBlack; SetRed;
   MustTrue(FRender.SPRectBorder(10, 10, 20, 20), 'SPRectBorder');
   MustTrue(Capture(F), 'capture rect border');
-  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'border top-left');
-  CheckPixel(F, 29, 10, kRedR, kRedG, kRedB, kTol, 'border top-right');
-  CheckPixel(F, 10, 29, kRedR, kRedG, kRedB, kTol, 'border bottom-left');
+  CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, 'border top-left');
+  CheckPixel(F, 29, 9, kRedR, kRedG, kRedB, kTol, 'border top-right');
+  CheckPixel(F, 9, 29, kRedR, kRedG, kRedB, kTol, 'border bottom-left');
   CheckPixel(F, 29, 29, kRedR, kRedG, kRedB, kTol, 'border bottom-right');
   CheckPixel(F, 20, 20, 0, 0, 0, kTol, 'border center empty');
   CheckPixel(F, 30, 10, 0, 0, 0, kTol, 'border excludes X + W');
   CheckPixel(F, 10, 30, 0, 0, 0, kTol, 'border excludes Y + H');
-  CheckBounds(F, 10, 10, 29, 29, 'rect border bbox');
+  CheckBounds(F, 9, 9, 29, 29, 'rect border bbox');
 
   // Negative W/H filled rect.
   ClearBlack; SetRed;
@@ -251,7 +251,8 @@ begin
   MustTrue(FRender.SetDrawColor(1, 0, 0, 0.5), 'FPRect alpha');
   MustTrue(FRender.FPRectBorder(10, 10, 20, 20), 'FPRectBorder alpha');
   MustTrue(Capture(A), 'capture FPRectBorder alpha');
-  CheckPixel(A, 10, 10, 128, 0, 0, kAlphaTol, 'FPRect corner once');
+  // Centered stroke: border corner is now at (9,9).
+  CheckPixel(A, 9, 9, 128, 0, 0, kAlphaTol, 'FPRect corner once');
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFilled(1000, 1000, 10, 10), 'FPRect invisible');
   MustTrue(Capture(A), 'capture FPRect invisible');
@@ -269,11 +270,13 @@ begin
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectBorder(10, 10, 2, 2), 'FPRectBorder 2x2');
   MustTrue(Capture(A), 'capture FPRectBorder 2x2');
-  MustTrue(CountNonBg(A) = 4, 'FPRectBorder 2x2 count');
+  // Centered stroke: raw (9.5,9.5,3,3) -> 3x3 outline = 8 pixels.
+  MustTrue(CountNonBg(A) = 8, 'FPRectBorder 2x2 count');
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFillOnly(10, 10, 2, 2), 'FPRectFillOnly 2x2');
   MustTrue(Capture(A), 'capture FPRectFillOnly 2x2');
-  MustTrue(CountNonBg(A) = 0, 'FPRectFillOnly 2x2 empty');
+  // Centered stroke: inset (10.5,10.5,1,1) -> 1px fill.
+  MustTrue(CountNonBg(A) = 1, 'FPRectFillOnly 2x2 one pixel');
 end;
 
 procedure cPrimPixelRectFrameTests.TestSPRectRef;
@@ -285,17 +288,19 @@ begin
   ClearBlack; SetRed;
   MustTrue(FRender.SPRectBorder(10, 10, 20, 20), 'SPRectBorder int');
   MustTrue(Capture(F), 'capture rect border int');
-  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'rb tl');
+  // Centered stroke: raw (9.5,9.5,21,21) -> bbox (9,9)-(29,29)
+  CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, 'rb tl');
   CheckPixel(F, 29, 29, kRedR, kRedG, kRedB, kTol, 'rb br');
   CheckPixel(F, 20, 20, 0, 0, 0, kTol, 'rb center');
-  CheckBounds(F, 10, 10, 29, 29, 'rb bbox');
+  CheckBounds(F, 9, 9, 29, 29, 'rb bbox');
 
   ClearBlack; SetRed;
   MustTrue(FRender.SPRectBorder(10, 10, 1, 20), 'SPRectBorder W<2');
   MustTrue(Capture(F), 'capture rb W<2');
-  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'rb W<2 tl');
-  CheckPixel(F, 10, 29, kRedR, kRedG, kRedB, kTol, 'rb W<2 bl');
-  CheckBounds(F, 10, 10, 10, 29, 'rb W<2 bbox');
+  // Centered stroke: raw (9.5,9.5,2,21), guard (W<=2) => filled raw rect.
+  CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, 'rb W<2 tl');
+  CheckPixel(F, 9, 29, kRedR, kRedG, kRedB, kTol, 'rb W<2 bl');
+  CheckBounds(F, 9, 9, 10, 29, 'rb W<2 bbox');
 
   ClearBlack; SetRed;
   MustTrue(FRender.SPRectFilled(30, 30, -20, -20), 'SPRectFilled neg');
@@ -313,7 +318,8 @@ begin
   MustTrue(FRender.SPRect(50, 50, 20, 20,
     SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect colors');
   MustTrue(Capture(F), 'capture SPRect colors');
-  CheckPixel(F, 50, 50, 128, 0, 0, kAlphaTol, 'SPRect corner border');
+  // Centered stroke: border outer edge at (49,49), inner fill starts at (50.5,50.5).
+  CheckPixel(F, 49, 49, 128, 0, 0, kAlphaTol, 'SPRect corner border');
   CheckPixel(F, 60, 60, 0, 0, 128, kAlphaTol, 'SPRect fill center');
 
   // W/H 0,1,2.
@@ -331,9 +337,10 @@ begin
   ClearBlack; SetRed;
   MustTrue(FRender.SPRectBorder(10, 10, 2, 2), 'SPRectBorder 2x2');
   MustTrue(Capture(F), 'capture 2x2');
-  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, '2x2 tl');
+  // Centered stroke: raw (9.5,9.5,3,3) -> 3x3 outline.
+  CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, '2x2 tl');
   CheckPixel(F, 11, 11, kRedR, kRedG, kRedB, kTol, '2x2 br');
-  MustTrue(CountNonBg(F) = 4, '2x2 count');
+  MustTrue(CountNonBg(F) = 8, '2x2 count');
 
   // SPRect* are simple wrappers with exactly the same pixels as Rect*.
   ClearBlack; SetRed;
@@ -431,10 +438,11 @@ begin
   CheckFrameEqual(A, B, 'FPFrame integer == SPFrame');
 
   // No corner receives alpha twice; every corner belongs to one band.
-  CheckPixel(A, 20, 20, 128, 0, 0, kAlphaTol, 'FPFrame upper-left corner');
-  CheckPixel(A, 59, 20, 128, 0, 0, kAlphaTol, 'FPFrame upper-right corner');
+  // Centered stroke border shifts top/left edge by -1 (raw -0.5/+1 formula).
+  CheckPixel(A, 19, 19, 128, 0, 0, kAlphaTol, 'FPFrame upper-left corner');
+  CheckPixel(A, 59, 19, 128, 0, 0, kAlphaTol, 'FPFrame upper-right corner');
   CheckPixel(A, 59, 49, 128, 0, 0, kAlphaTol, 'FPFrame lower-right corner');
-  CheckPixel(A, 20, 49, 128, 0, 0, kAlphaTol, 'FPFrame lower-left corner');
+  CheckPixel(A, 19, 49, 128, 0, 0, kAlphaTol, 'FPFrame lower-left corner');
 
   // Full Pixel geometry, BWidth-wide bands and no X+W/Y+H extension.
   ClearBlack; SetRed;
@@ -529,7 +537,7 @@ begin
   MustTrue(FRender.FPFrameBorder(SDLFRect(20, 20, 40, 30), 2, 3, 4, 5),
     'FPFrameBorder sides');
   MustTrue(Capture(B), 'capture FPFrameBorder sides');
-  CheckPixel(B, 20, 20, kRedR, kRedG, kRedB, kTol, 'FP sides outer tl');
+  CheckPixel(B, 19, 19, kRedR, kRedG, kRedB, kTol, 'FP sides outer tl');
   CheckPixel(B, 59, 49, kRedR, kRedG, kRedB, kTol, 'FP sides outer br');
 
   ClearBlack; SetRed;
@@ -623,7 +631,7 @@ begin
   MustTrue(FRender.FrameBorder(20, 20, 40, 30, 2, 4),
     'FrameBorder WH');
   MustTrue(Capture(A), 'capture FrameBorder WH');
-  CheckPixel(A, 20, 20, kRedR, kRedG, kRedB, kTol, 'WH border outer tl');
+  CheckPixel(A, 19, 19, kRedR, kRedG, kRedB, kTol, 'WH border outer tl');
   CheckPixel(A, 59, 49, kRedR, kRedG, kRedB, kTol, 'WH border outer br');
   CheckPixel(A, 21, 23, kRedR, kRedG, kRedB, kTol, 'WH border inner tl');
   CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'WH border hole');
