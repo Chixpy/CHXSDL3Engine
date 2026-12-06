@@ -2,8 +2,8 @@
 
 pushd "$(dirname "$0")" > /dev/null || exit
 
-mkdir -p bin
-mkdir -p lib
+mkdir -p ../bin
+mkdir -p ../lib
 
 fpc @fpcfg.cfg "$@"
 ERRCOMP=$?

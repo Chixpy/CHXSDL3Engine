@@ -23,11 +23,16 @@ const
   kProgVersion = '1.1';
 
 type
+  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel, dmAll);
+  TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
-  TDrawMode = (dmDefault, dmSubPixel, dmFullPixel);
+const
+  kDrawNames: array[TDrawModeEnum] of String =
+    ('Default', 'SubPixel', 'Full Pixel', 'All');
+  kFillNames: array[TFillModeEnum] of String =
+    ('Border', 'Filled', 'Border + Only Fill', 'All');
 
-  TFillMode = (fmBorder, fmFilled, fmBorFill, fmAll);
-
+type
   { cSDL3Eng }
 
   cSDL3Eng = class(cCHXSDL3Engine)
@@ -41,8 +46,8 @@ type
 
   public
     ShowHelp : Boolean;
-    DrawMode : TDrawMode; sDrawMode : String;
-    FillMode : TFillMode; sFillMode : String;
+    DrawMode : TDrawModeEnum; sDrawMode : String;
+    FillMode : TFillModeEnum; sFillMode : String;
     BorderColor, FillColor : TSDL_FColor;
 
     CenterX, CenterY: CFloat;
@@ -58,35 +63,22 @@ type
 
 procedure cSDL3Eng.ChangeDrawMode;
 begin
-  if DrawMode = High(TDrawMode) then
-    DrawMode := Low(TDrawMode)
+  if DrawMode = High(TDrawModeEnum) then
+    DrawMode := Low(TDrawModeEnum)
   else
     Inc(DrawMode);
 
-  case DrawMode of
-    dmDefault : sDrawMode := 'Default';
-    dmSubPixel : sDrawMode := 'Subpixel';
-    dmFullPixel : sDrawMode := 'Full Pixel';
-  otherwise
-    sDrawMode := '<Undefined>';
-  end;
+  sDrawMode := kDrawNames[DrawMode];
 end;
 
 procedure cSDL3Eng.ChangeFillMode;
 begin
-  if FillMode = High(TFillMode) then
-    FillMode := Low(TFillMode)
+  if FillMode = High(TFillModeEnum) then
+    FillMode := Low(TFillModeEnum)
   else
     Inc(FillMode);
 
-  case FillMode of
-    fmBorder : sFillMode := 'Border';
-    fmFilled : sFillMode := 'Filled';
-    fmBorFill : sFillMode := 'Fill Only with Border';
-    fmAll: sFillMode := 'All';
-  otherwise
-    sFillMode := '<Undefined>';
-  end;
+  sFillMode := kFillNames[FillMode];
 end;
 
 procedure cSDL3Eng.ChangeColors;
@@ -98,8 +90,8 @@ end;
 procedure cSDL3Eng.Setup;
 begin
   ShowFrameRate := True; ShowHelp := True;
-  DrawMode := High(TDrawMode); ChangeDrawMode;
-  FillMode := High(TFillMode); ChangeFillMode;
+  DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
   CenterX := kRenderW * 0.5;
@@ -131,6 +123,10 @@ begin
       dmDefault : Render.EllipseInRectBorder(Rect);
       dmSubPixel : Render.SPEllipseInRectBorder(Rect);
       dmFullPixel : Render.FPEllipseInRectBorder(Rect);
+    otherwise
+      Render.EllipseInRectBorder(Rect);
+      Render.SPEllipseInRectBorder(Rect);
+      Render.FPEllipseInRectBorder(Rect);
     end;
   end;
 
@@ -141,6 +137,10 @@ begin
       dmDefault : Render.EllipseInRectFilled(Rect);
       dmSubPixel : Render.SPEllipseInRectFilled(Rect);
       dmFullPixel : Render.FPEllipseInRectFilled(Rect);
+    otherwise
+      Render.EllipseInRectFilled(Rect);
+      Render.SPEllipseInRectFilled(Rect);
+      Render.FPEllipseInRectFilled(Rect);
     end;
   end;
 
@@ -149,6 +149,10 @@ begin
       dmDefault : Render.EllipseInRect(Rect, BorderColor, FillColor);
       dmSubPixel : Render.SPEllipseInRect(Rect, BorderColor, FillColor);
       dmFullPixel : Render.FPEllipseInRect(Rect, BorderColor, FillColor);
+    otherwise
+      Render.EllipseInRect(Rect, BorderColor, FillColor);
+      Render.SPEllipseInRect(Rect, BorderColor, FillColor);
+      Render.FPEllipseInRect(Rect, BorderColor, FillColor);
     end;
 
   // Reference Rect
@@ -162,7 +166,7 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Fill: %s', [sDrawMode, sFillMode]);
   Render.DebugTextF(0, 10, 'DiamX = %.4f DiamY = %.4f', [Rect.W, Rect.H]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');

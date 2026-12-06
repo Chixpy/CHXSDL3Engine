@@ -2,9 +2,6 @@ program TestPolygon;
 {<
   A simple program with cCHXSDL3Engine for testing Polygon primitive.
 
-  1. Initial test program.
-    1. TState changed to TDrawMode and TFillMode.
-
   (C) 2026 Chixpy https://github.com/Chixpy
 }
 {$mode ObjFPC}{$H+}{$INLINE ON}{$WARN 6058 OFF}
@@ -12,21 +9,25 @@ uses
   SysUtils, CTypes, SDL3, ucCHXSDL3Engine, uCHXSDL3TypeHelpers;
 
 const
+  kProgVersion = '1.1';
   kNPoints = 10;
-
   kRenderH = 25;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
   kRDriver = '';
-  kProgVersion = '1.1';
 
 type
+  TDrawModeEnum = (dmDefault, dmSubPixel, dmAll);
+  TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
-  TDrawMode = (dmDefault, dmSubPixel, dmFullPixel);
+const
+  kDrawNames: array[TDrawModeEnum] of String =
+    ('Default', 'SubPixel', 'All');
+  kFillNames: array[TFillModeEnum] of String =
+    ('Border', 'Filled', 'Border + Only Fill', 'All');
 
-  TFillMode = (fmBorder, fmFilled, fmBorFill, fmAll);
-
+type
   { cSDL3Eng }
 
   cSDL3Eng = class(cCHXSDL3Engine)
@@ -40,8 +41,8 @@ type
 
   public
     ShowHelp : Boolean;
-    DrawMode : TDrawMode; sDrawMode : String;
-    FillMode : TFillMode; sFillMode : String;
+    DrawMode : TDrawModeEnum; sDrawMode : String;
+    FillMode : TFillModeEnum; sFillMode : String;
     BorderColor, FillColor : TSDL_FColor;
 
     Points : Array of TSDL_FPoint;
@@ -49,7 +50,6 @@ type
     procedure AddPoint;
     procedure RemovePoint;
     procedure ChangePoints;
-
     procedure ChangeDrawMode;
     procedure ChangeFillMode;
     procedure ChangeColors;
@@ -67,7 +67,7 @@ end;
 procedure cSDL3Eng.RemovePoint;
 begin
   if Length(Points) > 1 then
-    SetLength(Points, Length(Points) - 1); // or High(Points)
+    SetLength(Points, Length(Points) - 1);
 end;
 
 procedure cSDL3Eng.ChangePoints;
@@ -80,35 +80,22 @@ end;
 
 procedure cSDL3Eng.ChangeDrawMode;
 begin
-  if DrawMode = High(TDrawMode) then
-    DrawMode := Low(TDrawMode)
+  if DrawMode = High(TDrawModeEnum) then
+    DrawMode := Low(TDrawModeEnum)
   else
     Inc(DrawMode);
 
-  case DrawMode of
-    dmDefault : sDrawMode := 'Default';
-    dmSubPixel : sDrawMode := 'Subpixel';
-    dmFullPixel : sDrawMode := 'Full Pixel';
-  otherwise
-    sDrawMode := '<Undefined>';
-  end;
+  sDrawMode := kDrawNames[DrawMode];
 end;
 
 procedure cSDL3Eng.ChangeFillMode;
 begin
-  if FillMode = High(TFillMode) then
-    FillMode := Low(TFillMode)
+  if FillMode = High(TFillModeEnum) then
+    FillMode := Low(TFillModeEnum)
   else
     Inc(FillMode);
 
-  case FillMode of
-    fmBorder : sFillMode := 'Border';
-    fmFilled : sFillMode := 'Filled';
-    fmBorFill : sFillMode := 'Fill Only with Border';
-    fmAll: sFillMode := 'All';
-  otherwise
-    sFillMode := '<Undefined>';
-  end;
+  sFillMode := kFillNames[FillMode];
 end;
 
 procedure cSDL3Eng.ChangeColors;
@@ -120,11 +107,11 @@ end;
 procedure cSDL3Eng.Setup;
 begin
   ShowFrameRate := True; ShowHelp := True;
-  DrawMode := High(TDrawMode); ChangeDrawMode;
-  FillMode := High(TFillMode); ChangeFillMode;
+  DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
-  SetLength(Points, 7);
+  SetLength(Points, kNPoints);
   ChangePoints;
 end;
 
@@ -148,7 +135,9 @@ begin
     case DrawMode of
       dmDefault : Render.PolygonBorder(Points);
       dmSubPixel : Render.SPPolygonBorder(Points);
-      // dmFullPixel : Render.FPPolygonBorder(PointsInt);
+    otherwise
+      Render.PolygonBorder(Points);
+      Render.SPPolygonBorder(Points);
     end;
   end;
 
@@ -158,7 +147,9 @@ begin
     case DrawMode of
       dmDefault : Render.PolygonFilled(Points);
       dmSubPixel : Render.SPPolygonFilled(Points);
-      // dmFullPixel : Render.FPPolygonFilled(PointsInt);
+    otherwise
+      Render.PolygonFilled(Points);
+      Render.SPPolygonFilled(Points);
     end;
   end;
 
@@ -166,7 +157,9 @@ begin
     case DrawMode of
       dmDefault : Render.Polygon(Points, BorderColor, FillColor);
       dmSubPixel : Render.SPPolygon(Points, BorderColor, FillColor);
-      // dmFullPixel : Render.FPPolygon(PointsInt, BorderColor, FillColor);
+    otherwise
+      Render.Polygon(Points, BorderColor, FillColor);
+      Render.SPPolygon(Points, BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;
@@ -176,13 +169,14 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Fill: %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 10, 'Points: %d', [Length(Points)]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');
   Render.DebugText(0, 50, '[F] Change fill mode');
-  Render.DebugText(0, 60, '[A] [Z] Change number of vertices');
-  Render.DebugText(0, 70, '[P] Change points');
+  Render.DebugText(0, 60, '[P] Change points');
+  Render.DebugText(0, 70, '[A / Z] Add / Remove point');
   Render.PopDrawColor;
   Window.PopRenderSize;
 end;
@@ -211,7 +205,6 @@ begin
         SDLK_P : ChangePoints;
 
         SDLK_A : AddPoint;
-
         SDLK_Z : RemovePoint;
 
         SDLK_Q : ExitProg := True;
@@ -223,11 +216,11 @@ begin
   end; // case aEvent.type_ of
 end;
 
-  { Main program }
+{ Main program }
 
 var
   SDL3Eng : cSDL3Eng;
-  ProgName: String;
+  ProgName : String;
 begin
   ProgName := ExtractFileName(ParamStr(0));
   ChDir(ExtractFilePath(ParamStr(0)));

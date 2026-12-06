@@ -2,11 +2,6 @@ program TestTriangle;
 {<
   A simple program with cCHXSDL3Engine for testing Triangle primitive.
 
-  1. Draw many triangles on screen.
-    1. Changed to be like other primitive tests, one triangle at low
-      resolution.
-    2. TState changed to TDrawMode and TFillMode.
-
   (C) 2026 Chixpy https://github.com/Chixpy
 }
 {$mode ObjFPC}{$H+}{$INLINE ON}{$WARN 6058 OFF}
@@ -14,19 +9,24 @@ uses
   SysUtils, CTypes, SDL3, ucCHXSDL3Engine, uCHXSDL3TypeHelpers;
 
 const
+  kProgVersion = '1.2';
   kRenderH = 25;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
   kRDriver = '';
-  kProgVersion = '1.2';
 
 type
+  TDrawModeEnum = (dmDefault, dmSubPixel, dmAll);
+  TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
-  TDrawMode = (dmDefault, dmSubPixel, dmFullPixel);
+const
+  kDrawNames: array[TDrawModeEnum] of String =
+    ('Default', 'SubPixel', 'All');
+  kFillNames: array[TFillModeEnum] of String =
+    ('Border', 'Filled', 'Border + Only Fill', 'All');
 
-  TFillMode = (fmBorder, fmFilled, fmBorFill, fmAll);
-
+type
   { cSDL3Eng }
 
   cSDL3Eng = class(cCHXSDL3Engine)
@@ -40,14 +40,13 @@ type
 
   public
     ShowHelp : Boolean;
-    DrawMode : TDrawMode; sDrawMode : String;
-    FillMode : TFillMode; sFillMode : String;
+    DrawMode : TDrawModeEnum; sDrawMode : String;
+    FillMode : TFillModeEnum; sFillMode : String;
     BorderColor, FillColor : TSDL_FColor;
 
     Points : Array[0..2] of TSDL_FPoint;
 
     procedure ChangePoints;
-
     procedure ChangeDrawMode;
     procedure ChangeFillMode;
     procedure ChangeColors;
@@ -66,35 +65,22 @@ end;
 
 procedure cSDL3Eng.ChangeDrawMode;
 begin
-  if DrawMode = High(TDrawMode) then
-    DrawMode := Low(TDrawMode)
+  if DrawMode = High(TDrawModeEnum) then
+    DrawMode := Low(TDrawModeEnum)
   else
     Inc(DrawMode);
 
-  case DrawMode of
-    dmDefault : sDrawMode := 'Default';
-    dmSubPixel : sDrawMode := 'Subpixel';
-    dmFullPixel : sDrawMode := 'Full Pixel';
-  otherwise
-    sDrawMode := '<Undefined>';
-  end;
+  sDrawMode := kDrawNames[DrawMode];
 end;
 
 procedure cSDL3Eng.ChangeFillMode;
 begin
-  if FillMode = High(TFillMode) then
-    FillMode := Low(TFillMode)
+  if FillMode = High(TFillModeEnum) then
+    FillMode := Low(TFillModeEnum)
   else
     Inc(FillMode);
 
-  case FillMode of
-    fmBorder : sFillMode := 'Border';
-    fmFilled : sFillMode := 'Filled';
-    fmBorFill : sFillMode := 'Fill Only with Border';
-    fmAll: sFillMode := 'All';
-  otherwise
-    sFillMode := '<Undefined>';
-  end;
+  sFillMode := kFillNames[FillMode];
 end;
 
 procedure cSDL3Eng.ChangeColors;
@@ -106,8 +92,8 @@ end;
 procedure cSDL3Eng.Setup;
 begin
   ShowFrameRate := True; ShowHelp := True;
-  DrawMode := High(TDrawMode); ChangeDrawMode;
-  FillMode := High(TFillMode); ChangeFillMode;
+  DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
   ChangePoints;
@@ -133,7 +119,9 @@ begin
     case DrawMode of
       dmDefault : Render.TriangleBorder(Points);
       dmSubPixel : Render.SPTriangleBorder(Points);
-      // dmFullPixel : Render.FPTriangleBorder(PointsInt);
+    otherwise
+      Render.TriangleBorder(Points);
+      Render.SPTriangleBorder(Points);
     end;
   end;
 
@@ -143,7 +131,9 @@ begin
     case DrawMode of
       dmDefault : Render.TriangleFilled(Points);
       dmSubPixel : Render.SPTriangleFilled(Points);
-      // dmFullPixel : Render.FPTriangleFilled(PointsInt);
+    otherwise
+      Render.TriangleFilled(Points);
+      Render.SPTriangleFilled(Points);
     end;
   end;
 
@@ -151,7 +141,9 @@ begin
     case DrawMode of
       dmDefault : Render.Triangle(Points, BorderColor, FillColor);
       dmSubPixel : Render.SPTriangle(Points, BorderColor, FillColor);
-      // dmFullPixel : Render.FPTriangle(PointsInt, BorderColor, FillColor);
+    otherwise
+      Render.Triangle(Points, BorderColor, FillColor);
+      Render.SPTriangle(Points, BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;
@@ -161,7 +153,7 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Fill: %s', [sDrawMode, sFillMode]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');

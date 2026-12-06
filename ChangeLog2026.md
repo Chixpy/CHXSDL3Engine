@@ -1,5 +1,43 @@
 # ChangeLog 2026
 
+## 2026-12-06 11:04
+
+Reorganize test programs into category folders with shared build scripts.
+
+### `Tests/` layout
+- Move tests into `Basic/`, `Components/`, `Primitives/` and `Headless/`.
+- Move the CHXTests submodule to `Tests/Headless/CHXTests` and update
+  `.gitmodules`.
+- Rename `Tests/TestPoints.pas` to `Tests/Primitives/TestPointsArrSpd.pas`;
+  keep `Tests/Primitives/TestPoints.pas`.
+- Move `TestLineVsRect.pas` and `TestPointVsRect.pas` to `Primitives/`.
+
+### Build scripts
+- Add `build.sh`/`Build.bat`/`fpcfg.cfg` per category, using shared
+  `Tests/bin` and `Tests/lib` (`-FE../bin -FU../lib`).
+- Add per-category `buildall` scripts and root `Tests/buildall.sh` /
+  `BuildAll.bat` to compile all tests without running them.
+- Remove obsolete root `Tests/build.sh`, `Tests/Build.bat` and
+  `Tests/fpcfg.cfg`.
+
+### Headless suites
+- Move `run_tests.sh`/`RunTests.bat` to `Tests/Headless/` and update paths to
+  `../bin/`.
+- Split `TestPrimitivesPixels` into one program plus family units in
+  `Tests/Headless/PrimitiveTests/` (`uPrimPixelBase` and ellipse/line/
+  rect-frame/circle/poly units), keeping the same case coverage and SP ref
+  filter mode.
+
+### Visual primitive tests
+- Normalize `TestTriangle`, `TestQuad`, `TestPolygon`, `TestRegPoly`,
+  `TestRndRectC`, `TestRndRectE` and `TestEllipseInRect` to the common
+  draw/fill comparison style where applicable, without enabling
+  unimplemented primitive modes.
+
+### Documentation
+- Update `README.md`, `Tests/Readme.md` and `Tests/Primitives/Readme.md` for
+  the new test layout and commands.
+
 ## 2026-12-06 00:29
 
 Fix RenderDynStrClipped overflow alignment for bitmap and debug fonts.

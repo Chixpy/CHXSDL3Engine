@@ -52,24 +52,33 @@ git submodule update --init --recursive
 
 ## Building the tests
 
-The test programs are in `Tests/` and `Tests/Primitives/`.
+Test programs are organized by category under `Tests/`: `Basic/`,
+`Components/`, `Primitives/` (visual/interactive) and `Headless/`
+(CHXTests). Each category has its own `build.sh`/`Build.bat` and
+`fpcfg.cfg`; all binaries go to `Tests/bin/` and units to `Tests/lib/`.
 
-Unix-like:
+Unix-like (example):
 
 ```sh
-cd Tests
+cd Tests/Basic
 ./build.sh CHXSDL3Engine.pas
 ```
 
 Windows:
 
 ```bat
-cd Tests
+cd Tests\Basic
 Build.bat CHXSDL3Engine.pas
 ```
 
-The executable is written to `Tests/bin/`. Add `-dRELEASE` for an optimized,
-stripped build:
+To compile every test in every category (without running them):
+
+```sh
+cd Tests
+./buildall.sh
+```
+
+Add `-dRELEASE` for an optimized, stripped build:
 
 ```sh
 ./build.sh -dRELEASE CHXSDL3Engine.pas
@@ -87,14 +96,14 @@ The non-interactive suites use CHXTests: `TestConfig.pas`,
 Unix-like:
 
 ```sh
-cd Tests
+cd Tests/Headless
 ./run_tests.sh
 ```
 
 Windows:
 
 ```bat
-cd Tests
+cd Tests\Headless
 RunTests.bat
 ```
 
@@ -102,7 +111,7 @@ The runners build those programs, then run them with
 `SDL_VIDEODRIVER=dummy` unless the caller defines another driver. Exit
 codes are `0` success, `1` failed assertion, `2` unexpected error and `3`
 skipped or no cases executed. Individual suites can still be built and run
-with `build.sh` or `Build.bat`.
+with `build.sh` or `Build.bat` from `Tests/Headless/`.
 
 ### Optional JSON reports
 

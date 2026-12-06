@@ -2,9 +2,6 @@ program TestRegPoly;
 {<
   A simple program with cCHXSDL3Engine for testing RegPolyCC primitives.
 
-  1. Initial test program.
-    1. TState changed to TDrawMode and TFillMode.
-
   (C) 2026 Chixpy https://github.com/Chixpy
 }
 {$mode ObjFPC}{$H+}{$INLINE ON}{$WARN 6058 OFF}
@@ -12,21 +9,26 @@ uses
   SysUtils, CTypes, SDL3, ucCHXSDL3Engine, uCHXSDL3TypeHelpers;
 
 const
-  kRadiusStep = 0.25;
-
+  kProgVersion = '1.1';
   kRenderH = 50;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
   kRDriver = '';
-  kProgVersion = '1.1';
+
+  kRadiusStep = 0.25;
 
 type
+  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel);
+  TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
-  TDrawMode = (dmDefault, dmSubPixel, dmFullPixel);
+const
+  kDrawNames: array[TDrawModeEnum] of String =
+    ('Default', 'SubPixel', 'Full Pixel');
+  kFillNames: array[TFillModeEnum] of String =
+    ('Border', 'Filled', 'Border + Only Fill', 'All');
 
-  TFillMode = (fmBorder, fmFilled, fmBorFill, fmAll);
-
+type
   { cSDL3Eng }
 
   cSDL3Eng = class(cCHXSDL3Engine)
@@ -40,8 +42,8 @@ type
 
   public
     ShowHelp : Boolean;
-    DrawMode : TDrawMode; sDrawMode : String;
-    FillMode : TFillMode; sFillMode : String;
+    DrawMode : TDrawModeEnum; sDrawMode : String;
+    FillMode : TFillModeEnum; sFillMode : String;
     BorderColor, FillColor : TSDL_FColor;
 
     NSides: Integer;
@@ -58,35 +60,22 @@ type
 
 procedure cSDL3Eng.ChangeDrawMode;
 begin
-  if DrawMode = High(TDrawMode) then
-    DrawMode := Low(TDrawMode)
+  if DrawMode = High(TDrawModeEnum) then
+    DrawMode := Low(TDrawModeEnum)
   else
     Inc(DrawMode);
 
-  case DrawMode of
-    dmDefault : sDrawMode := 'Default';
-    dmSubPixel : sDrawMode := 'Subpixel';
-    dmFullPixel : sDrawMode := 'Full Pixel';
-  otherwise
-    sDrawMode := '<Undefined>';
-  end;
+  sDrawMode := kDrawNames[DrawMode];
 end;
 
 procedure cSDL3Eng.ChangeFillMode;
 begin
-  if FillMode = High(TFillMode) then
-    FillMode := Low(TFillMode)
+  if FillMode = High(TFillModeEnum) then
+    FillMode := Low(TFillModeEnum)
   else
     Inc(FillMode);
 
-  case FillMode of
-    fmBorder : sFillMode := 'Border';
-    fmFilled : sFillMode := 'Filled';
-    fmBorFill : sFillMode := 'Fill Only with Border';
-    fmAll: sFillMode := 'All';
-  otherwise
-    sFillMode := '<Undefined>';
-  end;
+  sFillMode := kFillNames[FillMode];
 end;
 
 procedure cSDL3Eng.ChangeColors;
@@ -98,8 +87,8 @@ end;
 procedure cSDL3Eng.Setup;
 begin
   ShowFrameRate := True; ShowHelp := True;
-  DrawMode := High(TDrawMode); ChangeDrawMode;
-  FillMode := High(TFillMode); ChangeFillMode;
+  DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
   NSides := 5;
@@ -133,6 +122,8 @@ begin
       //   NSides, Angle);
       // dmFullPixel : Render.FPRegPolyCCBorder(CenterX, CenterY, Radius,
       //   NSides, Angle);
+    otherwise
+      Render.RegPolyCCBorder(CenterX, CenterY, Radius, NSides, Angle);
     end;
   end;
 
@@ -146,6 +137,8 @@ begin
       //   NSides, Angle);
       // dmFullPixel : Render.FPRegPolyCCFilled(CenterX, CenterY, Radius,
       //   NSides, Angle);
+    otherwise
+      Render.RegPolyCCFilled(CenterX, CenterY, Radius, NSides, Angle);
     end;
   end;
 
@@ -157,6 +150,9 @@ begin
       //   Nsides, BorderColor, FillColor, Angle);
       // dmFullPixel : Render.FPRegPolyCC(CenterX, CenterY, Radius,
       //   Nsides, BorderColor, FillColor, Angle);
+    otherwise
+      Render.RegPolyCC(CenterX, CenterY, Radius,
+        Nsides, BorderColor, FillColor, Angle);
     end;
 
   if ShowHelp then DrawHelp;
@@ -166,13 +162,14 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, '%s %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Fill: %s', [sDrawMode, sFillMode]);
+  Render.DebugTextF(0, 10, 'Sides: %d  Radius: %.4f', [NSides, Radius]);
   Render.DebugText(0, 20, '[F1] Toggle help');
   Render.DebugText(0, 30, '[C] Change color');
   Render.DebugText(0, 40, '[M] Change draw mode');
   Render.DebugText(0, 50, '[F] Change fill mode');
-  Render.DebugText(0, 60, '[<=] [=>] Change sides');
-  Render.DebugText(0, 70, '[UP] [DOWN] Change radius');
+  Render.DebugText(0, 60, '[LEFT / RIGHT] Change sides');
+  Render.DebugText(0, 70, '[UP / DOWN] Change radius');
   Render.PopDrawColor;
   Window.PopRenderSize;
 end;
@@ -204,7 +201,7 @@ begin
         SDLK_UP : Radius += kRadiusStep;
         SDLK_DOWN : Radius -= kRadiusStep;
 
-        SDLK_Q: ExitProg := True;
+        SDLK_Q : ExitProg := True;
 
       otherwise
         Handled := False;
@@ -213,7 +210,7 @@ begin
   end; // case aEvent.type_ of
 end;
 
-  { Main program }
+{ Main program }
 
 var
   SDL3Eng : cSDL3Eng;
