@@ -1,5 +1,26 @@
 # ChangeLog 2026
 
+## 2026-12-06 23:25
+
+Adjust Frame primitives for centered-stroke rect model
+
+### `Classes/CHXSDL3Renderer/Frame.inc`
+- Expand `FrameFilled` logical rect by `-0.5/+1` so filled frame bands match
+  centered-stroke borders.
+- Update `FrameFillOnly` to centered inset (`+0.5/-1`, border threshold `<=1`,
+  border width `-1`) and draw raw bands directly.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelRectFrame.pas`
+- Update frame pixel expectations for centered-stroke outer/inner border and
+  fill-only geometry.
+
+### `Tests/Primitives/TestVisualDebug.pas`
+- Add a quick visual debug program that draws rect/frame centered-stroke cases
+  and saves a PNG via SDL3_image.
+
+### `Tests/Primitives/TestRect.pas`
+- Update visual rect test case.
+
 ## 2026-12-06 21:06
 
 Add raw Rect variants and apply centered-stroke border/fill inset

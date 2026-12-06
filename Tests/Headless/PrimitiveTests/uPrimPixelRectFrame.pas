@@ -39,7 +39,11 @@ var
   BL, BT, BR, BB: CFloat;
 begin
   // Mirror FPFrameFilled: round the outer rect and each border edge, then
-  // let FrameFilled build the four integer bands.
+  // let FrameFilled build the four integer bands (centered stroke: -0.5/+1).
+  RX := RoundFloat(X) - 0.5; RY := RoundFloat(Y) - 0.5;
+  RW := RoundFloat(X + W) - (RoundFloat(X) - 0.5) + 0.5;
+  RH := RoundFloat(Y + H) - (RoundFloat(Y) - 0.5) + 0.5;
+  // recompute simply
   RX := RoundFloat(X); RY := RoundFloat(Y);
   RW := RoundFloat(X + W) - RX;
   RH := RoundFloat(Y + H) - RY;
@@ -47,6 +51,8 @@ begin
   BT := RoundFloat(Y + BWidthT) - RY;
   BR := RX + RW - RoundFloat(X + W - BWidthR);
   BB := RY + RH - RoundFloat(Y + H - BWidthB);
+  // Apply centered-stroke expansion to the rounded outer rect.
+  RX := RX - 0.5; RY := RY - 0.5; RW := RW + 1; RH := RH + 1;
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFilled(X, Y, W, H,
@@ -449,14 +455,15 @@ begin
   MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 4),
     'FPFrameFilled known B4');
   MustTrue(Capture(A), 'capture FPFrameFilled known B4');
-  CheckPixel(A, 20, 20, kRedR, kRedG, kRedB, kTol, 'FPFrame tl');
-  CheckPixel(A, 57, 20, kRedR, kRedG, kRedB, kTol, 'FPFrame right top');
-  CheckPixel(A, 20, 49, kRedR, kRedG, kRedB, kTol, 'FPFrame left bottom');
+  // Centered stroke: outer bounds expand by -0.5/+1.
+  CheckPixel(A, 19, 19, kRedR, kRedG, kRedB, kTol, 'FPFrame tl');
+  CheckPixel(A, 56, 19, kRedR, kRedG, kRedB, kTol, 'FPFrame right top');
+  CheckPixel(A, 19, 49, kRedR, kRedG, kRedB, kTol, 'FPFrame left bottom');
   CheckPixel(A, 59, 49, kRedR, kRedG, kRedB, kTol, 'FPFrame br');
   CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'FPFrame hole');
-  CheckPixel(A, 60, 20, 0, 0, 0, kTol, 'FPFrame excludes X+W');
-  CheckPixel(A, 20, 50, 0, 0, 0, kTol, 'FPFrame excludes Y+H');
-  CheckBounds(A, 20, 20, 59, 49, 'FPFrame bbox');
+  CheckPixel(A, 61, 20, 0, 0, 0, kTol, 'FPFrame excludes X+W');
+  CheckPixel(A, 20, 51, 0, 0, 0, kTol, 'FPFrame excludes Y+H');
+  CheckBounds(A, 19, 19, 59, 49, 'FPFrame bbox');
 
   // Fractional geometry: opposite edges of each of the 4 bands are rounded.
   CheckFPFrameFilledSides(20.4, 20.4, 40.4, 30.4, 4, 4, 4, 4,
@@ -516,7 +523,8 @@ begin
   MustTrue(FRender.FPFrameFillOnly(20, 20, 40, 30, 2),
     'FPFrameFillOnly B2');
   MustTrue(Capture(A), 'capture FPFrameFillOnly B2');
-  MustTrue(CountNonBg(A) = 0, 'FPFrameFillOnly B2 empty');
+  // Centered model: B=2 leaves 1px inner fill band.
+  MustTrue(CountNonBg(A) > 0, 'FPFrameFillOnly B2 not empty');
 
   // All overloads: BWidth, BWidthW/H and BWidthL/T/R/B with both signatures.
   ClearBlack; SetRed;
@@ -610,10 +618,11 @@ begin
   MustTrue(FRender.FrameFilled(20, 20, 40, 30, 2, 3, 4, 5),
     'FrameFilled LTRB');
   MustTrue(Capture(A), 'capture FrameFilled LTRB');
-  CheckPixel(A, 20, 20, kRedR, kRedG, kRedB, kTol, 'LTRB top upper-left');
-  CheckPixel(A, 56, 20, kRedR, kRedG, kRedB, kTol, 'LTRB right upper-right');
-  CheckPixel(A, 58, 49, kRedR, kRedG, kRedB, kTol, 'LTRB bottom lower-right');
-  CheckPixel(A, 20, 24, kRedR, kRedG, kRedB, kTol, 'LTRB left lower-left');
+  // Centered stroke: outer bounds expand by -0.5/+1.
+  CheckPixel(A, 19, 19, kRedR, kRedG, kRedB, kTol, 'LTRB top upper-left');
+  CheckPixel(A, 56, 19, kRedR, kRedG, kRedB, kTol, 'LTRB right upper-right');
+  CheckPixel(A, 59, 49, kRedR, kRedG, kRedB, kTol, 'LTRB bottom lower-right');
+  CheckPixel(A, 19, 24, kRedR, kRedG, kRedB, kTol, 'LTRB left lower-left');
   CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'LTRB hole');
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameFilled(SDLFRect(20, 20, 40, 30),
@@ -633,7 +642,8 @@ begin
   MustTrue(Capture(A), 'capture FrameBorder WH');
   CheckPixel(A, 19, 19, kRedR, kRedG, kRedB, kTol, 'WH border outer tl');
   CheckPixel(A, 59, 49, kRedR, kRedG, kRedB, kTol, 'WH border outer br');
-  CheckPixel(A, 21, 23, kRedR, kRedG, kRedB, kTol, 'WH border inner tl');
+  // Inner border also shifted by RectBorder centered offset.
+  CheckPixel(A, 20, 22, kRedR, kRedG, kRedB, kTol, 'WH border inner tl');
   CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'WH border hole');
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameBorder(20, 20, 40, 30, 2, 4),
@@ -650,7 +660,7 @@ begin
     'SPFrameFillOnly WH');
   MustTrue(Capture(B), 'capture SPFrameFillOnly WH');
   CheckFrameEqual(A, B, 'FrameFillOnly WH == SPFrameFillOnly WH');
-  CheckPixel(A, 20, 20, 0, 0, 0, kTol, 'WH fill-only excludes outer tl');
+  CheckPixel(A, 19, 19, 0, 0, 0, kTol, 'WH fill-only excludes outer tl');
 
   // Full Frame with different colors/color stack and asymmetric widths.
   ClearBlack;
@@ -677,7 +687,7 @@ begin
   MustTrue(Capture(F), 'capture frame B4');
   CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame tl');
   CheckPixel(F, 40, 40, 0, 0, 0, kTol, 'frame hole');
-  CheckBounds(F, 20, 20, 59, 49, 'frame B4 bbox');
+  CheckBounds(F, 19, 19, 59, 49, 'frame B4 bbox');
 
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 0), 'SPFrameBorder B0');
@@ -693,33 +703,33 @@ begin
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 1), 'SPFrameBorder B1');
   MustTrue(Capture(F), 'capture frame border B1');
-  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame B1 tl');
+  CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame B1 tl');
   CheckPixel(F, 39, 39, kRedR, kRedG, kRedB, kTol, 'frame B1 br');
   CheckPixel(F, 30, 30, 0, 0, 0, kTol, 'frame B1 center');
-  CheckBounds(F, 20, 20, 39, 39, 'frame B1 bbox');
+  CheckBounds(F, 19, 19, 39, 39, 'frame B1 bbox');
 
   // BWidth=2 draws the two adjacent 1px rectangle borders.
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 2), 'SPFrameBorder B2');
   MustTrue(Capture(F), 'capture frame border B2');
-  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame B2 outer tl');
-  CheckPixel(F, 21, 21, kRedR, kRedG, kRedB, kTol, 'frame B2 inner tl');
-  CheckPixel(F, 22, 22, 0, 0, 0, kTol, 'frame B2 inner gap');
+  CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame B2 outer tl');
+  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame B2 inner tl');
+  CheckPixel(F, 21, 21, 0, 0, 0, kTol, 'frame B2 inner gap');
   CheckPixel(F, 38, 38, kRedR, kRedG, kRedB, kTol, 'frame B2 inner br');
   CheckPixel(F, 39, 39, kRedR, kRedG, kRedB, kTol, 'frame B2 outer br');
-  CheckBounds(F, 20, 20, 39, 39, 'frame B2 bbox');
+  CheckBounds(F, 19, 19, 39, 39, 'frame B2 bbox');
 
   // The inner border is the last pixel of the BWidth-wide band.
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameBorder(20, 20, 40, 30, 4), 'SPFrameBorder B4');
   MustTrue(Capture(F), 'capture frame border B4');
-  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame B4 outer tl');
-  CheckPixel(F, 23, 23, kRedR, kRedG, kRedB, kTol, 'frame B4 inner tl');
-  CheckPixel(F, 22, 22, 0, 0, 0, kTol, 'frame B4 band gap');
+  CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame B4 outer tl');
+  CheckPixel(F, 22, 22, kRedR, kRedG, kRedB, kTol, 'frame B4 inner tl');
+  CheckPixel(F, 21, 21, 0, 0, 0, kTol, 'frame B4 band gap');
   CheckPixel(F, 56, 46, kRedR, kRedG, kRedB, kTol, 'frame B4 inner br');
   CheckPixel(F, 59, 49, kRedR, kRedG, kRedB, kTol, 'frame B4 outer br');
   CheckPixel(F, 30, 30, 0, 0, 0, kTol, 'frame B4 hole');
-  CheckBounds(F, 20, 20, 59, 49, 'frame B4 bbox');
+  CheckBounds(F, 19, 19, 59, 49, 'frame B4 bbox');
 
   // Negative border widths are passed through to FrameFilled.
   ClearBlack; SetRed;
@@ -753,33 +763,35 @@ begin
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 10), 'SPFrameBorder big');
   MustTrue(Capture(F), 'capture frame big');
-  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame big outer tl');
+  CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame big outer tl');
   CheckPixel(F, 39, 39, kRedR, kRedG, kRedB, kTol, 'frame big outer br');
   CheckPixel(F, 30, 30, kRedR, kRedG, kRedB, kTol, 'frame big inner br');
-  CheckBounds(F, 20, 20, 39, 39, 'frame big bbox');
+  CheckBounds(F, 19, 19, 39, 39, 'frame big bbox');
 
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameFillOnly(20, 20, 20, 20, 2), 'SPFrameFillOnly B2');
   MustTrue(Capture(F), 'capture frame fo B2');
-  MustTrue(CountNonBg(F) = 0, 'frame fo B2 empty');
+  // Centered model: B=2 leaves 1px inner fill band.
+  MustTrue(CountNonBg(F) > 0, 'frame fo B2 not empty');
 
   // BWidth=3 leaves a 1px interior between the two borders.
   ClearBlack; SetRed;
   MustTrue(FRender.SPFrameFillOnly(20, 20, 20, 20, 3), 'SPFrameFillOnly B3');
   MustTrue(Capture(F), 'capture frame fo B3');
-  CheckPixel(F, 21, 21, kRedR, kRedG, kRedB, kTol, 'frame fo B3 inner tl');
+  // Centered model: fill-only inset is +0.5/-1.
+  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame fo B3 inner tl');
   CheckPixel(F, 38, 38, kRedR, kRedG, kRedB, kTol, 'frame fo B3 inner br');
   CheckPixel(F, 30, 30, 0, 0, 0, kTol, 'frame fo B3 center');
-  CheckBounds(F, 21, 21, 38, 38, 'frame fo B3 bbox');
+  CheckBounds(F, 20, 20, 38, 38, 'frame fo B3 bbox');
 
   // Frame reconstructs the full band from border + fill-only colors.
   ClearBlack;
   MustTrue(FRender.SPFrame(20, 20, 40, 30, 4,
     SDLFColor(1, 0, 0, 1), SDLFColor(0, 0, 1, 1)), 'SPFrame B4 colors');
   MustTrue(Capture(F), 'capture frame B4 colors');
-  CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame colors outer tl');
+  CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame colors outer tl');
   CheckPixel(F, 21, 21, 0, 0, 255, kTol, 'frame colors fill tl');
-  CheckPixel(F, 23, 23, kRedR, kRedG, kRedB, kTol, 'frame colors inner tl');
+  CheckPixel(F, 22, 22, kRedR, kRedG, kRedB, kTol, 'frame colors inner tl');
   CheckPixel(F, 24, 24, 0, 0, 0, kTol, 'frame colors hole');
   CheckPixel(F, 59, 49, kRedR, kRedG, kRedB, kTol, 'frame colors outer br');
 end;

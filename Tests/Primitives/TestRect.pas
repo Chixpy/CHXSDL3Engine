@@ -14,9 +14,13 @@ uses
 
 const
   kProgVersion = '1.3';
-  kRenderH = 10;
-  kRenderW = kRenderH * 4 div 3;
-  kWinScale = 900 div kRenderH;
+
+  // kRenderH = 10;
+  // kRenderW = kRenderH * 4 div 3;
+  // kWinScale = 900 div kRenderH;
+  kRenderH = 300;
+  kRenderW = 300;
+  kWinScale = 1;
   kFullScreen = False;
   kRDriver = '';
 
@@ -93,8 +97,9 @@ begin
   FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
-  aRect.W := RoundFloat(kRenderW * 0.8);
-  aRect.H := RoundFloat(kRenderH * 0.7);
+  aRect.Init(100,100,99,99);
+  // aRect.W := RoundFloat(kRenderW * 0.8);
+  // aRect.H := RoundFloat(kRenderH * 0.7);
 end;
 
 procedure cSDL3Eng.Finish;
@@ -104,13 +109,13 @@ end;
 
 procedure cSDL3Eng.Compute(var ExitProg : Boolean);
 begin
-  aRect.X := (kRenderW - aRect.W) * 0.5;
-  aRect.Y := (kRenderH - aRect.H) * 0.5;
+  // aRect.X := (kRenderW - aRect.W) * 0.5;
+  // aRect.Y := (kRenderH - aRect.H) * 0.5;
 end;
 
 procedure cSDL3Eng.Draw;
 begin
-  Render.Clear(0.05);
+  Render.Clear(0.2);
 
   if (FillMode = fmBorder) then
   begin
