@@ -407,6 +407,8 @@ type
     Point[s]
   }
 
+    function PointRaw(const X, Y : CFloat) : Boolean; overload; inline;
+    function PointRaw(const P : TSDL_FPoint) : Boolean; overload; inline;
     function Point(const X, Y : CFloat) : Boolean; overload; inline;
     function Point(const P : TSDL_FPoint) : Boolean; overload; inline;
 
@@ -417,6 +419,11 @@ type
     function FPPoint(const P : TSDL_FPoint) : Boolean; overload; inline;
     {<< Draw a point with current draw color.
 
+      `PointRaw` calls SDL directly. `Point` applies -0.5 offset
+      (stroke-centered experiment) and delegates to `PointRaw`.
+      `SPPoint` is the same as `Point`. `FPPoint` keeps old integer-rounded
+      raw behavior for now.
+
       @note(Renderer If Logical Presentation is used, it will draw it as
         a rect with 1 logical pixel of size.)
 
@@ -426,8 +433,12 @@ type
       @param(P Point coordinates.)
     }
 
-    function PointsUnsafe(const PArr : TSDLFPointDynArray;
+    function PointsRawUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
+    function PointsRaw(const PArr : TSDLFPointDynArray;
+      const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
+    function PointsUnsafe(const PArr : TSDLFPointDynArray;
+      const idxFirst, Count : CInt) : Boolean;
     function Points(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 
@@ -595,6 +606,9 @@ type
     Line[s]
   }
 
+    function LineRaw(const X1, Y1, X2, Y2 : CFloat) : Boolean; overload;
+    function LineRaw(const P1, P2 : TSDL_FPoint) : Boolean; overload; inline;
+    function LineRaw(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
     function Line(const X1, Y1, X2, Y2 : CFloat) : Boolean; overload;
     function Line(const P1, P2 : TSDL_FPoint) : Boolean; overload; inline;
     function Line(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
@@ -614,12 +628,13 @@ type
       const SkipFirst : Boolean = False) : Boolean; overload; inline;
     {<< Draw a line with current draw color.
 
-      `Line` uses SDL's geometric line. `SPLine` rasterizes a 1px pixelated
-      line with subpixel offset (DDA), no antialiasing. `SPLine` draws a point
-      when the length is < 1, rejects `NaN`/`Inf` and lengths above
-      `MaxRasterIterations`, uses `CHXSDL3Round`, returns without drawing
-      for invisible segments checked with `GetRenderBounds`, and keeps
-      axis-aligned lines as filled rects.
+      `LineRaw` uses SDL's geometric line directly. `Line` applies a -0.5
+      offset (stroke-centered experiment) and delegates to `LineRaw`.
+      `SPLine` rasterizes a 1px pixelated line with subpixel offset (DDA),
+      no antialiasing. `SPLine` draws a point when the length is < 1, rejects
+      `NaN`/`Inf` and lengths above `MaxRasterIterations`, uses `CHXSDL3Round`,
+      returns without drawing for invisible segments checked with
+      `GetRenderBounds`, and keeps axis-aligned lines as filled rects.
 
       `FPLine` is Full Pixel: finite coordinates are rounded to whole pixels
       with `CHXSDL3Round` before delegating to `SPLine`. With integer inputs
@@ -644,8 +659,12 @@ type
         complex primitives.)
     }
 
-    function LinesUnsafe(const PArr : TSDLFPointDynArray;
+    function LinesRawUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
+    function LinesRaw(const PArr : TSDLFPointDynArray;
+      const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
+    function LinesUnsafe(const PArr : TSDLFPointDynArray;
+      const idxFirst, Count : CInt) : Boolean;
     function Lines(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 

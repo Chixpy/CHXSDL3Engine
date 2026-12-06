@@ -5,14 +5,32 @@
   (C) 2026 Chixpy https://github.com/Chixpy
 }
 
-function cCHXSDL3Renderer.Point(const X, Y : CFloat) : Boolean;
+{
+  PointRaw
+}
+
+function cCHXSDL3Renderer.PointRaw(const X, Y : CFloat) : Boolean;
 begin
   Result := SDL_RenderPoint(SDLRenderer, X, Y);
 end;
 
-function cCHXSDL3Renderer.Point(const P : TSDL_FPoint) : Boolean;
+function cCHXSDL3Renderer.PointRaw(const P : TSDL_FPoint) : Boolean;
 begin
   Result := SDL_RenderPoints(SDLRenderer, @P, 1);
+end;
+
+{
+  Point
+}
+
+function cCHXSDL3Renderer.Point(const X, Y : CFloat) : Boolean;
+begin
+  Result := PointRaw(X - 0.5, Y - 0.5);
+end;
+
+function cCHXSDL3Renderer.Point(const P : TSDL_FPoint) : Boolean;
+begin
+  Result := PointRaw(P.X - 0.5, P.Y - 0.5);
 end;
 
 function cCHXSDL3Renderer.SPPoint(const X, Y : CFloat) : Boolean;
@@ -27,19 +45,21 @@ end;
 
 function cCHXSDL3Renderer.FPPoint(const X, Y : CFloat) : Boolean;
 begin
-  Result := Point(RoundFloat(X), RoundFloat(Y));
+  // FP semantics pending decision; keep old pixel-grid behavior for now.
+  Result := PointRaw(RoundFloat(X), RoundFloat(Y));
 end;
 
 function cCHXSDL3Renderer.FPPoint(const P : TSDL_FPoint) : Boolean;
 begin
-  Result := Point(P.RoundF);
+  // FP semantics pending decision; keep old pixel-grid behavior for now.
+  Result := PointRaw(P.RoundF.X, P.RoundF.Y);
 end;
 
 {
-  Points[Unsafe]
+  PointsRaw[Unsafe]
 }
 
-function cCHXSDL3Renderer.PointsUnsafe(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.PointsRawUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst, Count : CInt) : Boolean;
 { Notes about SDL_RenderPoints:
 
@@ -50,6 +70,34 @@ function cCHXSDL3Renderer.PointsUnsafe(const PArr : TSDLFPointDynArray;
 }
 begin
   Result := SDL_RenderPoints(SDLRenderer, @PArr[idxFirst], Count)
+end;
+
+function cCHXSDL3Renderer.PointsRaw(const PArr : TSDLFPointDynArray;
+  const idxFirst : CInt; Count : CInt) : Boolean;
+begin
+  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
+    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
+
+  if Count > 0 then
+    Result := PointsRawUnsafe(PArr, idxFirst, Count) and Result;
+end;
+
+{
+  Points[Unsafe]
+}
+
+function cCHXSDL3Renderer.PointsUnsafe(const PArr : TSDLFPointDynArray;
+  const idxFirst, Count : CInt) : Boolean;
+var
+  TmpArr : TSDLFPointDynArray;
+  i : Integer;
+begin
+  SetLength(TmpArr, Count);
+  for i := 0 to High(TmpArr) do
+    TmpArr[i] := SDLFPoint(PArr[i + idxFirst].X - 0.5,
+      PArr[i + idxFirst].Y - 0.5);
+
+  Result := PointsRawUnsafe(TmpArr, 0, Count)
 end;
 
 function cCHXSDL3Renderer.Points(const PArr : TSDLFPointDynArray;
@@ -64,13 +112,6 @@ end;
 
 function cCHXSDL3Renderer.SPPointsUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst, Count : CInt) : Boolean;
-{ Notes about SDL_RenderPoints:
-
-  - It doesn't draw anything with `Count <= 0`.
-  - No error with negative `Count`.
-  - If `Count` exceeds array end, it doesn't care and draw points with
-    "invalid" data (usually 0,0). No error is set.
-}
 begin
   Result := PointsUnsafe(PArr, idxFirst, Count)
 end;
@@ -96,7 +137,8 @@ begin
   for i := 0 to High(TmpArr) do
     TmpArr[i] := PArr[i + idxFirst].RoundF;
 
-  Result := PointsUnsafe(TmpArr, 0, Count)
+  // Keep FP behavior unchanged for now (no -0.5 offset).
+  Result := PointsRawUnsafe(TmpArr, 0, Count)
 end;
 
 function cCHXSDL3Renderer.FPPoints(const PArr : TSDLFPointDynArray;
@@ -118,11 +160,11 @@ var
   PArr : array[0..1] of TSDL_FPoint;
 begin
   if (Abs(X) <= 0.5) then
-      Exit(RectFilled(OffsetX - Abs(X), Y, Abs(X) * 2 + 1, 1));
+      Exit(RectFilled(OffsetX - Abs(X) - 0.5, Y - 0.5, Abs(X) * 2 + 1, 1));
 
-  PArr[0].X := OffsetX - X; PArr[0].Y := Y;
-  PArr[1].X := OffsetX + X; PArr[1].Y := Y;
-  Result := PointsUnsafe(PArr, 0, 2);
+  PArr[0].X := OffsetX - X - 0.5; PArr[0].Y := Y - 0.5;
+  PArr[1].X := OffsetX + X - 0.5; PArr[1].Y := Y - 0.5;
+  Result := PointsRawUnsafe(PArr, 0, 2);
 end;
 
 function cCHXSDL3Renderer.SPPointMirrorH(const X, Y, OffsetX : CFloat)
@@ -170,11 +212,11 @@ var
   PArr : array[0..1] of TSDL_FPoint;
 begin
   if (Abs(Y) <= 0.5) then
-    Exit(RectFilled(X, OffsetY - Abs(Y), 1, Abs(Y) * 2 + 1));
+    Exit(RectFilled(X - 0.5, OffsetY - Abs(Y) - 0.5, 1, Abs(Y) * 2 + 1));
 
-  PArr[0].X := X; PArr[0].Y := OffsetY - Y;
-  PArr[1].X := X; PArr[1].Y := OffsetY + Y;
-  Result := PointsUnsafe(PArr, 0, 2);
+  PArr[0].X := X - 0.5; PArr[0].Y := OffsetY - Y - 0.5;
+  PArr[1].X := X - 0.5; PArr[1].Y := OffsetY + Y - 0.5;
+  Result := PointsRawUnsafe(PArr, 0, 2);
 end;
 
 function cCHXSDL3Renderer.SPPointMirrorV(const X, Y, OffsetY : CFloat) : Boolean;
@@ -222,19 +264,19 @@ var
 begin
   if (Abs(X) <= 0.5) then
     if (Abs(Y) <= 0.5) then
-      Exit(RectFilled(OffsetX - Abs(X), OffsetY - Abs(Y),
+      Exit(RectFilled(OffsetX - Abs(X) - 0.5, OffsetY - Abs(Y) - 0.5,
         Abs(X) * 2 + 1, Abs(Y) * 2 + 1))
     else
       Exit(LineMirrorV(OffsetX - X, Y, OffsetX + X, Y, OffsetY));
   if (Abs(Y) <= 0.5) then
     Exit(LineMirrorH(X, OffsetY - Y, X, OffsetY + Y, OffsetX));
 
-  PArr[0].X := OffsetX - X; PArr[0].Y := OffsetY - Y; // '+
-  PArr[1].X := OffsetX + X; PArr[1].Y := PArr[0].Y;   //  +'
-  PArr[2].X := PArr[0].X;   PArr[2].Y := OffsetY + Y; // .+
-  PArr[3].X := PArr[1].X;   PArr[3].Y := PArr[2].Y;   //  +.
+  PArr[0].X := OffsetX - X - 0.5; PArr[0].Y := OffsetY - Y - 0.5; // '+
+  PArr[1].X := OffsetX + X - 0.5; PArr[1].Y := PArr[0].Y;          //  +'
+  PArr[2].X := PArr[0].X;         PArr[2].Y := OffsetY + Y - 0.5;  // .+
+  PArr[3].X := PArr[1].X;         PArr[3].Y := PArr[2].Y;          //  +.
 
-  Result := PointsUnsafe(PArr, 0, 4);
+  Result := PointsRawUnsafe(PArr, 0, 4);
 end;
 
 function cCHXSDL3Renderer.SPPointMirrorHV(const X, Y, OffsetX, OffsetY : CFloat)
@@ -265,37 +307,37 @@ begin
     // if (not (Abs(Y) <= 0.5)) and (not FillV) then
       Exit(LineMirrorV(OffsetX - X, Y, OffsetX + X, Y, OffsetY))
     else
-      Exit(RectFilled(OffsetX - Abs(X), OffsetY - Abs(Y),
+      Exit(RectFilled(OffsetX - Abs(X) - 0.5, OffsetY - Abs(Y) - 0.5,
         Abs(X) * 2 + 1, Abs(Y) * 2 + 1));
   if (Abs(Y) <= 0.5) then
     if FillH then
-      Exit(RectFilled(OffsetX - Abs(X), OffsetY - Abs(Y),
+      Exit(RectFilled(OffsetX - Abs(X) - 0.5, OffsetY - Abs(Y) - 0.5,
         Abs(X) * 2 + 1, Abs(Y) * 2 + 1))
     else
       Exit(LineMirrorH(X, OffsetY - Y, X, OffsetY + Y, OffsetX));
 
   // Sorted this way is better
-  PArr[0].X := OffsetX - X; PArr[0].Y := OffsetY - Y; // '+
-  PArr[1].X := OffsetX + X; PArr[1].Y := PArr[0].Y;   //  +'
-  PArr[2].X := PArr[1].X;   PArr[2].Y := OffsetY + Y; //  +.
-  PArr[3].X := PArr[0].X;   PArr[3].Y := PArr[2].Y;   // .+
+  PArr[0].X := OffsetX - X - 0.5; PArr[0].Y := OffsetY - Y - 0.5; // '+
+  PArr[1].X := OffsetX + X - 0.5; PArr[1].Y := PArr[0].Y;          //  +'
+  PArr[2].X := PArr[1].X;         PArr[2].Y := OffsetY + Y - 0.5;  //  +.
+  PArr[3].X := PArr[0].X;         PArr[3].Y := PArr[2].Y;          // .+
 
   if FillV then
   begin
     PArr[4] := PArr[0];
     if FillH then // HV
-      Result := LinesUnsafe(PArr, 0, 5)
+      Result := LinesRawUnsafe(PArr, 0, 5)
     else // V
-      Result := LinesUnsafe(PArr, 1, 2)
-        and LinesUnsafe(PArr, 3, 2);
+      Result := LinesRawUnsafe(PArr, 1, 2)
+        and LinesRawUnsafe(PArr, 3, 2);
   end
   else
   begin
     if FillH then // H
-      Result := LinesUnsafe(PArr, 0, 2)
-        and LinesUnsafe(PArr, 2, 2)
+      Result := LinesRawUnsafe(PArr, 0, 2)
+        and LinesRawUnsafe(PArr, 2, 2)
     else // No Fill
-      Result := PointsUnsafe(PArr, 0, 4)
+      Result := PointsRawUnsafe(PArr, 0, 4)
   end;
 end;
 

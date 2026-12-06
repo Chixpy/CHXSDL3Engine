@@ -51,10 +51,11 @@ begin
   ClearBlack; SetRed;
   MustTrue(FRender.SPPoint(10, 10), 'SPPoint');
   MustTrue(Capture(F), 'capture point');
-  CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'point');
-  CheckPixel(F, 9, 10, 0, 0, 0, kTol, 'point left empty');
-  CheckPixel(F, 11, 10, 0, 0, 0, kTol, 'point right empty');
-  CheckBounds(F, 10, 10, 10, 10, 'point bbox');
+  // Centered-stroke: Point(10,10) -> raw (9.5,9.5), renders at pixel (9,9).
+  CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, 'point');
+  CheckPixel(F, 8, 9, 0, 0, 0, kTol, 'point left empty');
+  CheckPixel(F, 10, 9, 0, 0, 0, kTol, 'point right empty');
+  CheckBounds(F, 9, 9, 9, 9, 'point bbox');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPPoint(20, 20), 'FPPoint');

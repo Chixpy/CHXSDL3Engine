@@ -9,20 +9,19 @@
 }
 
 {
-  Line
+  LineRaw
 }
 
-function cCHXSDL3Renderer.Line(const X1, Y1, X2, Y2 : CFloat) : Boolean;
+function cCHXSDL3Renderer.LineRaw(const X1, Y1, X2, Y2 : CFloat) : Boolean;
 {
-  Renderer Logical Presentation draw it _smooth_, with 1 logical
-  pixel of width. If Length < 2, 2 logical pixels will overlap their
-  opacity. This was fixed for Horizontal and Vertical lines.
+  Raw SDL/primitive line. No -0.5 offset is applied.
+  Axis-aligned lines keep the RectFilled workaround to avoid SDL overlap.
 }
 begin
   if SameValue(X1, X2) then // Vertical Line
   begin
     if SameValue(Y1, Y2) then // Actually a Point
-      Exit(Point(X1, Y2));
+      Exit(PointRaw(X1, Y2));
 
     if Y1 < Y2 then
       Exit(RectFilled(X1, Y1, 1, Y2 - Y1 + 1))
@@ -40,6 +39,25 @@ begin
 
   // Diagonal line
   Result := SDL_RenderLine(SDLRenderer, X1, Y1, X2, Y2);
+end;
+
+function cCHXSDL3Renderer.LineRaw(const P1, P2 : TSDL_FPoint) : Boolean;
+begin
+  Result := LineRaw(P1.X, P1.Y, P2.X, P2.Y);
+end;
+
+function cCHXSDL3Renderer.LineRaw(const Seg : TCHXSDLFSegment) : Boolean;
+begin
+  Result := LineRaw(Seg.P1.X, Seg.P1.Y, Seg.P2.X, Seg.P2.Y);
+end;
+
+{
+  Line
+}
+
+function cCHXSDL3Renderer.Line(const X1, Y1, X2, Y2 : CFloat) : Boolean;
+begin
+  Result := LineRaw(X1 - 0.5, Y1 - 0.5, X2 - 0.5, Y2 - 0.5);
 end;
 
 function cCHXSDL3Renderer.Line(const P1, P2 : TSDL_FPoint) : Boolean;
@@ -184,20 +202,45 @@ begin
 end;
 
 {
-  LinesUnsafe
+  LinesRaw[Unsafe]
+}
+
+function cCHXSDL3Renderer.LinesRawUnsafe(const PArr : TSDLFPointDynArray;
+  const idxFirst, Count : CInt) : Boolean;
+begin
+  Result := SDL_RenderLines(SDLRenderer, @PArr[idxFirst], Count)
+end;
+
+function cCHXSDL3Renderer.LinesRaw(const PArr : TSDLFPointDynArray;
+  const idxFirst : CInt; Count : CInt) : Boolean;
+begin
+  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
+    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
+
+  if Count <= 0 then Exit;
+
+  if Count = 1 then
+    Exit(PointRaw(PArr[idxFirst]) and Result);
+
+  Result := LinesRawUnsafe(PArr, idxFirst, Count) and Result;
+end;
+
+{
+  Lines[Unsafe]
 }
 
 function cCHXSDL3Renderer.LinesUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst, Count : CInt) : Boolean;
-{ Notes about SDL_RenderLines:
-
-  - It doesn't draw anything with `Count <= 0`.
-  - No error with negative `Count`.
-  - If `Count` exceeds array end, it doesn't care and draw lines with
-    "invalid" data (usually 0,0). No error.
-}
+var
+  TmpArr : TSDLFPointDynArray;
+  i : Integer;
 begin
-  Result := SDL_RenderLines(SDLRenderer, @PArr[idxFirst], Count)
+  SetLength(TmpArr, Count);
+  for i := 0 to High(TmpArr) do
+    TmpArr[i] := SDLFPoint(PArr[i + idxFirst].X - 0.5,
+      PArr[i + idxFirst].Y - 0.5);
+
+  Result := LinesRawUnsafe(TmpArr, 0, Count)
 end;
 
 function cCHXSDL3Renderer.Lines(const PArr : TSDLFPointDynArray;

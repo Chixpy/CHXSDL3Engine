@@ -1,5 +1,32 @@
 # ChangeLog 2026
 
+## 2026-12-06 20:00
+
+Add raw Point/Line wrappers and apply centered-stroke offset
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Declare `PointRaw`/`PointsRaw*` and `LineRaw`/`LinesRaw*` wrappers.
+- Document the experimental centered-stroke convention: default `Point`/`Line`
+  apply a `-0.5` offset and delegate to raw SDL/primitive calls.
+
+### `Classes/CHXSDL3Renderer/Point.inc`
+- Add `PointRaw`/`PointsRawUnsafe`/`PointsRaw` as direct SDL point calls.
+- Make `Point`/`Points`/`PointsUnsafe` apply the `-0.5` offset and delegate to
+  raw variants.
+- Keep `SPPoint`/`SPPoints` as default aliases; keep `FPPoint`/`FPPoints` on
+  the raw rounded path pending FP semantics.
+- Update `PointMirrorH/V/HV` to apply the `-0.5` offset directly and call
+  `PointsRawUnsafe`; apply the offset to `RectFilled` special cases.
+- Update `PointMirrorHVFilled` to apply the `-0.5` offset to `RectFilled`
+  special cases and use raw line/point array calls.
+
+### `Classes/CHXSDL3Renderer/Line.inc`
+- Add `LineRaw`/`LinesRawUnsafe`/`LinesRaw` as direct SDL/primitive line calls.
+- Make `Line`/`Lines`/`LinesUnsafe` apply the `-0.5` offset and delegate to raw
+  variants.
+- Keep the axis-aligned `LineRaw` workaround via `RectFilled` and use
+  `PointRaw` for the zero-length case.
+
 ## 2026-12-06 11:04
 
 Reorganize test programs into category folders with shared build scripts.
