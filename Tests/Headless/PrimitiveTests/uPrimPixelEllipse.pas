@@ -37,6 +37,7 @@ type
     procedure TestEllipseClipping;
     procedure TestEllipseColors;
     procedure TestFPvsSP;
+    procedure TestDefaultEllipse;
   end;
 
 implementation
@@ -660,8 +661,54 @@ begin
   CheckFPRoundingInRect(100.4, 50.6, 60.6, 40.4, 'in-rect fractional');
 end;
 
-{
-  Minimal pixel tests for the other primitives.
-}
+procedure cPrimPixelEllipseTests.TestDefaultEllipse;
+var
+  F: TFrame;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // Default ellipse border (polygon/lines path, centered stroke).
+  ClearBlack; SetRed;
+  MustTrue(FRender.EllipseBorder(160, 120, 30, 20), 'EllipseBorder');
+  MustTrue(Capture(F), 'capture ellipse border');
+  CheckPixel(F, 160, 120, 0, 0, 0, kTol, 'ellipse center empty');
+  CheckAnyPixel(F, 129, 119, 131, 121, kRedR, kRedG, kRedB, kTol,
+    'ellipse left area');
+  CheckAnyPixel(F, 189, 119, 191, 121, kRedR, kRedG, kRedB, kTol,
+    'ellipse right area');
+  CheckAnyPixel(F, 159, 99, 161, 101, kRedR, kRedG, kRedB, kTol,
+    'ellipse top area');
+  CheckAnyPixel(F, 159, 139, 161, 141, kRedR, kRedG, kRedB, kTol,
+    'ellipse bottom area');
+
+  // Filled raw geometry.
+  ClearBlack; SetRed;
+  MustTrue(FRender.EllipseFilled(160, 120, 30, 20), 'EllipseFilled');
+  MustTrue(Capture(F), 'capture ellipse filled');
+  CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'ellipse filled center');
+  CheckPixel(F, 160, 110, kRedR, kRedG, kRedB, kTol, 'ellipse filled inside');
+  CheckPixel(F, 160, 98, 0, 0, 0, kTol, 'ellipse filled outside top');
+  CheckPixel(F, 128, 120, 0, 0, 0, kTol, 'ellipse filled outside left');
+
+  // Fill-only inset by 0.5 px per radius.
+  ClearBlack; SetRed;
+  MustTrue(FRender.EllipseBorder(160, 120, 30, 20), 'ellipse fill-only border');
+  SetBlue;
+  MustTrue(FRender.EllipseFillOnly(160, 120, 30, 20), 'EllipseFillOnly');
+  MustTrue(Capture(F), 'capture ellipse fill-only');
+  CheckPixel(F, 160, 120, kBlueR, kBlueG, kBlueB, kTol,
+    'ellipse fill-only center');
+  CheckPixel(F, 160, 110, kBlueR, kBlueG, kBlueB, kTol,
+    'ellipse fill-only inside');
+
+  // EllipseInRect delegates to Ellipse*.
+  ClearBlack; SetRed;
+  MustTrue(FRender.EllipseInRectBorder(130, 100, 61, 41),
+    'EllipseInRectBorder');
+  MustTrue(Capture(F), 'capture ellipseinrect border');
+  CheckPixel(F, 160, 120, 0, 0, 0, kTol, 'ellipseinrect center empty');
+  CheckAnyPixel(F, 129, 119, 131, 121, kRedR, kRedG, kRedB, kTol,
+    'ellipseinrect left area');
+end;
 
 end.

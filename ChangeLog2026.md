@@ -1,5 +1,20 @@
 # ChangeLog 2026
 
+## 2026-12-07 22:17
+
+Convert default Ellipse/EllipseInRect to centered 1 px stroke model
+
+### `Classes/CHXSDL3Renderer/Ellipse.inc`
+- Make `EllipseFilled` draw raw geometry (remove the old `+0.5` center/radius offset), matching the centered-stroke model used by other primitives.
+- Rework `EllipseFillOnly` to inset radii by `0.5` px for a centered 1 px border (`RX-0.5`, `RY-0.5`, instead of the previous `-1` whole-pixel inset). Keep a safe no-fill return when an inset radius is `<= 0`.
+- Leave `EllipseInRect*` delegation unchanged (it now inherits the corrected default ellipse behavior).
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Update `EllipseFilled`/`EllipseFillOnly` PasDoc to document raw filled geometry and radial inset behavior.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelEllipse.pas`
+- Add `TestDefaultEllipse` pixel checks for default `EllipseBorder`/`EllipseFilled`/`EllipseFillOnly` and an `EllipseInRectBorder` delegation smoke case.
+
 ## 2026-12-07 21:22
 
 Convert default Circle to centered 1 px stroke model

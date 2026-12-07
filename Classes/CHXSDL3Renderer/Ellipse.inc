@@ -126,7 +126,8 @@ var
   FColor: TSDL_FColor;
   i, j: CInt;
 begin
-  EllipseVertices(PArr, X + 0.5, Y + 0.5, RX + 0.5, RY + 0.5, QuadPoints);
+  // Raw geometry: border is centered by the line/polygon border path.
+  EllipseVertices(PArr, X, Y, RX, RY, QuadPoints);
   if Length(PArr) < 3 then
     Exit(False);
 
@@ -159,11 +160,15 @@ end;
 
 function cCHXSDL3Renderer.EllipseFillOnly(const X, Y: CFloat; RX, RY: CFloat;
   const QuadPoints : CInt): Boolean;
+var
+  RXInset, RYInset: CFloat;
 begin
-  RX := Abs(RX); RY := Abs(RY);
-  if (RX <= 1) or (RY <= 1) then
+  RXInset := Abs(RX) - 0.5;
+  RYInset := Abs(RY) - 0.5;
+  // Inset radii by 0.5 px for a centered 1 px border.
+  if (RXInset <= 0) or (RYInset <= 0) then
     Exit(True);
-  Result := EllipseFilled(X, Y, RX - 1, RY - 1, QuadPoints);
+  Result := EllipseFilled(X, Y, RXInset, RYInset, QuadPoints);
 end;
 
 {

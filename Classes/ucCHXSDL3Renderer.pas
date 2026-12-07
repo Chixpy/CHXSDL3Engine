@@ -1745,6 +1745,9 @@ type
     {< Draw a filled Axis Aligned Ellipse with current draw color
       described by its center and radii.
 
+      `EllipseFilled` uses raw geometry (no border offset); the centered 1 px
+      border is drawn by the border/line path.
+
       @param(X Horizontal position of the ellipse's center.)
       @param(Y Vertical position of the ellipse's center.)
       @param(RX Horizontal radius of the ellipse.)
@@ -1756,6 +1759,9 @@ type
     function FPEllipseFillOnly(X, Y, RX, RY : CFloat) : Boolean;
     {< Draw the fill of an Axis Aligned Ellipse with current draw color
       described by its center and radii.
+
+      `EllipseFillOnly` insets radii by 0.5 px for a centered 1 px border
+      (`RX-0.5`, `RY-0.5`) and draws nothing when an inset radius <= 0.
 
       @param(X Horizontal position of the ellipse's center.)
       @param(Y Vertical position of the ellipse's center.)
