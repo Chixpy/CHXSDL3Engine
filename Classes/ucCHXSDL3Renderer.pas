@@ -1661,18 +1661,16 @@ type
       @param(R Radius of the circunference.)
     }
 
-    function CircleFilledRaw(const X, Y, R : CFloat;
-      const OctPoints : CInt = -1) : Boolean;
     function CircleFilled(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean; inline;
     function FPCircleFilled(X, Y, R : CFloat) : Boolean;
     {< Draw a circle with current color.
 
+      `CircleFilled` uses raw geometry (no border offset); the centered 1 px
+      border is drawn by the border/line path.
+
       `FPCircleFilled` rounds `X`, `Y` and `R` with `RoundFloat` and
       rasterizes with the integer pixel-circle algorithm.
-
-      @note(`Raw` draws filled circle without considering a border of
-        1 Logical Pixel).
 
       @param(X Horizontal position of the center of the circle.)
       @param(Y Vertical position of the center of the circle.)
@@ -1683,6 +1681,9 @@ type
       const OctPoints : CInt = -1) : Boolean; inline;
     function FPCircleFillOnly(X, Y, R : CFloat) : Boolean;
     {< Draw the fill of a circle with current color.
+
+      `CircleFillOnly` insets radius by 0.5 px for a centered 1 px border
+      (`R - 0.5`) and draws nothing when `RInset <= 0`.
 
       `FPCircleFillOnly` rounds `X`, `Y` and `R` with `RoundFloat` and
       rasterizes with the integer pixel-circle algorithm.

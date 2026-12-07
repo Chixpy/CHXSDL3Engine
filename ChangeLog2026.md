@@ -1,5 +1,20 @@
 # ChangeLog 2026
 
+## 2026-12-07 21:22
+
+Convert default Circle to centered 1 px stroke model
+
+### `Classes/CHXSDL3Renderer/Circle.inc`
+- Make `CircleFilled` draw raw geometry (remove the old `+0.5` center/radius offset), matching the centered-stroke model used by other primitives.
+- Rework `CircleFillOnly` to inset the fill by `0.5` px radially for a centered 1 px border (`RInset := R - 0.5`, without center offset). Keep a safe no-fill return when `RInset <= 0`.
+- Remove the unnecessary `CircleFilledRaw` helper (not a direct SDL call wrapper).
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Remove `CircleFilledRaw` declaration and update `CircleFilled`/`CircleFillOnly` PasDoc to document raw filled geometry and radial inset behavior.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelCircle.pas`
+- Add default `CircleBorder`/`CircleFilled`/`CircleFillOnly` pixel checks covering centered border, raw fill, and radial fill-only inset.
+
 ## 2026-12-07 19:55
 
 Convert RegPolyCC/RegPolySS to centered 1 px stroke model

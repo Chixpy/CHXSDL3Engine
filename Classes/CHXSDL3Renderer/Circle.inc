@@ -116,7 +116,7 @@ begin
   Result := PolygonBorder(PArr);
 end;
 
-function cCHXSDL3Renderer.CircleFilledRaw(const X, Y, R : CFloat;
+function cCHXSDL3Renderer.CircleFilled(const X, Y, R : CFloat;
   const OctPoints : CInt) : Boolean;
 var
   PArr : TSDLFPointDynArray;
@@ -124,7 +124,7 @@ var
   FColor : TSDL_FColor;
   i, j : CInt;
 begin
-  // Adding border size
+  // Raw geometry: border is centered by the line/polygon border path.
   CircleVertices(PArr, X, Y, R, OctPoints);
   if Length(PArr) < 3 then
     Exit(False);
@@ -156,16 +156,15 @@ begin
       SizeOf(Cardinal)); // Indices
 end;
 
-function cCHXSDL3Renderer.CircleFilled(const X, Y, R : CFloat;
-  const OctPoints : CInt) : Boolean;
-begin
-  Result := CircleFilledRaw(X + 0.5, Y + 0.5, R + 0.5, OctPoints);
-end;
-
 function cCHXSDL3Renderer.CircleFillOnly(const X, Y, R : CFloat;
   const OctPoints : CInt) : Boolean;
+var
+  RInset : CFloat;
 begin
-  Result := CircleFilledRaw(X + 0.5, Y + 0.5, R - 0.5, OctPoints);
+  // Inset radius by 0.5 px for a centered 1 px border.
+  RInset := R - 0.5;
+  if RInset <= 0 then Exit(True);
+  Result := CircleFilled(X, Y, RInset, OctPoints);
 end;
 
 {

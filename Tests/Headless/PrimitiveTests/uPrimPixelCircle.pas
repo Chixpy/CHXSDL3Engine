@@ -86,6 +86,35 @@ begin
     'FPCircleFillOnly R<1');
   MustTrue(Capture(F), 'capture circle fill-only R<1');
   CheckFrameEmpty(F, 'circle fill-only R<1');
+
+  // Default (polygon/geometry) circle: centered stroke model.
+  ClearBlack; SetRed;
+  MustTrue(FRender.CircleBorder(160, 120, 30), 'CircleBorder');
+  MustTrue(Capture(F), 'capture default circle border');
+  CheckPixel(F, 160, 120, 0, 0, 0, kTol, 'def circle center empty');
+  // Border is a polygon approximation drawn with centered lines.
+  CheckAnyPixel(F, 129, 119, 131, 121, kRedR, kRedG, kRedB, kTol,
+    'def circle left area');
+  CheckAnyPixel(F, 159, 89, 161, 91, kRedR, kRedG, kRedB, kTol,
+    'def circle top area');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.CircleFilled(160, 120, 30), 'CircleFilled');
+  MustTrue(Capture(F), 'capture default circle filled');
+  CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'def circle filled center');
+  CheckPixel(F, 160, 100, kRedR, kRedG, kRedB, kTol, 'def circle filled inside');
+  CheckPixel(F, 160, 88, 0, 0, 0, kTol, 'def circle filled outside top');
+  CheckPixel(F, 128, 120, 0, 0, 0, kTol, 'def circle filled outside left');
+
+  ClearBlack; SetRed;
+  MustTrue(FRender.CircleBorder(160, 120, 30), 'def circle fill-only border');
+  SetBlue;
+  MustTrue(FRender.CircleFillOnly(160, 120, 30), 'CircleFillOnly');
+  MustTrue(Capture(F), 'capture default circle fill-only');
+  CheckPixel(F, 160, 120, kBlueR, kBlueG, kBlueB, kTol,
+    'def circle fill-only center');
+  CheckPixel(F, 160, 100, kBlueR, kBlueG, kBlueB, kTol,
+    'def circle fill-only inside top');
 end;
 
 procedure cPrimPixelCircleTests.TestFPCircleRef;
