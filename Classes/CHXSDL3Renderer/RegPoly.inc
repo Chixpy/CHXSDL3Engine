@@ -94,7 +94,7 @@ begin
     and PolygonBorder(PArr);
 end;
 
-function cCHXSDL3Renderer.RegPolyCCFilledRaw(const X, Y, R: CFloat;
+function cCHXSDL3Renderer.RegPolyCCFilled(const X, Y, R: CFloat;
   const NSides : CInt; const Angle: CFloat): Boolean;
 var
   PArr: TSDLFPointDynArray;
@@ -102,6 +102,7 @@ var
   FColor: TSDL_FColor;
   i, j: CInt;
 begin
+  // Raw geometry: border is centered by the line/polygon border path.
   if not RegPolyCCVertices(PArr, X, Y, R, NSides, Angle) then Exit(False);
 
   SetLength(Indices, NSides * 3);
@@ -129,19 +130,21 @@ begin
       SizeOf(Cardinal)); // Indices
 end;
 
-function cCHXSDL3Renderer.RegPolyCCFilled(const X, Y, R: CFloat;
-  const NSides : CInt; const Angle: CFloat): Boolean;
-begin
-  Result := RegPolyCCFilledRaw(X + 0.5, Y + 0.5, R + 0.5, NSides, Angle);
-end;
-
 function cCHXSDL3Renderer.RegPolyCCFillOnly(const X, Y, R: CFloat;
   const NSides : CInt; const Angle: CFloat): Boolean;
+var
+  RInset: CFloat;
 begin
   case NSides of
     1, 2: Exit(True); // Nothing to fill but OK
   otherwise
-    Result := RegPolyCCFilledRaw(X + 0.5, Y + 0.5, R - 0.5, NSides, Angle);
+    begin
+      // Inset edge by 0.5 px for a centered 1 px border: apothem -= 0.5,
+      // therefore circumradius -= 0.5 / cos(pi / NSides).
+      RInset := R - 0.5 / cos(Pi / NSides);
+      if RInset <= 0 then Exit(True);
+      Result := RegPolyCCFilled(X, Y, RInset, NSides, Angle);
+    end;
   end;
 end;
 

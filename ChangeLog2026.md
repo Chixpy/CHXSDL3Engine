@@ -1,5 +1,23 @@
 # ChangeLog 2026
 
+## 2026-12-07 19:55
+
+Convert RegPolyCC/RegPolySS to centered 1 px stroke model
+
+### `Classes/CHXSDL3Renderer/RegPoly.inc`
+- Make `RegPolyCCFilled` draw raw geometry (remove the old `+0.5` radius hack), matching the centered-stroke model used by other primitives.
+- Rework `RegPolyCCFillOnly` to inset the fill by `0.5` px from each edge for a centered 1 px border (`RInset := R - 0.5 / cos(Pi / NSides)`, apothem `-0.5`). Keep safe no-fill returns for `NSides < 3` or non-positive inset radius.
+- Remove the unnecessary `RegPolyCCFilledRaw` helper (not a direct SDL call wrapper); `RegPolySS*` keeps delegating to `RegPolyCC*`.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Remove `RegPolyCCFilledRaw` declaration and update `RegPolyCCFilled`/`RegPolyCCFillOnly` PasDoc to document raw filled geometry and edge inset behavior.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelPoly.pas`
+- Add `TestRegPoly` pixel checks for `RegPolyCCBorder`, `RegPolyCCFilled`, `RegPolyCCFillOnly` (including the `0.5/cos(pi/n)` inset regression for `n=3`) and an `RegPolySSBorder` delegation smoke case.
+
+### `Tests/Primitives/TestRegPoly.pas`
+- Remove the obsolete `SubPixel` draw mode from the visual RegPoly test, leaving default/full-pixel placeholders.
+
 ## 2026-12-07 18:17
 
 Implement centered TriangleFillOnly inset using vertex bisectors

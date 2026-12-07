@@ -1503,14 +1503,13 @@ type
       @param(Angle Rotation angle of the polygon. `0` first vertex at top.)
     }
 
-    function RegPolyCCFilledRaw(const X, Y, R : CFloat; const NSides : CInt;
-      const Angle : CFloat = 0) : Boolean;
     function RegPolyCCFilled(const X, Y, R : CFloat; const NSides : CInt;
       const Angle : CFloat = 0) : Boolean; inline;
     {< Draw a filled regular polygon with current draw color described by
       its circumscribed circunference.
 
-      @note(`Raw` method don't consider a border of one logical pixel.)
+      Uses raw geometry (no border offset); the centered 1 px border is drawn
+      by the border/line path.
 
       @param(X Horizontal position of the enter of the polygon and it's
         circumscribed circunference.)
@@ -1525,6 +1524,11 @@ type
       const Angle : CFloat = 0) : Boolean;
     {< Draw the fill of a regular polygon with current draw color described by
       its circumscribed circunference.
+
+      Insets the polygon by 0.5 px from each edge (apothem - 0.5, i.e.
+      circumradius - 0.5/cos(pi/NSides)) for a centered 1 px border.
+      Returns True and draws nothing when there is no fill area
+      (`NSides < 3` or inset radius <= 0).
 
       @param(X Horizontal position of the enter of the polygon and it's
         circumscribed circunference.)
