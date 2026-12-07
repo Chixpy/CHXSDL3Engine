@@ -406,36 +406,57 @@ end;
 
 function cCHXSDL3Renderer.TriangleFillOnlyUnsafe(
   const PArr : TSDLFPointDynArray; const idxFirst : CInt) : Boolean;
+
+  function InsetVertex(const PPrev, P, PNext : TSDL_FPoint; const Inset : CFloat;
+    out OutP : TSDL_FPoint) : Boolean;
+  var
+    V1x, V1y, V2x, V2y, L1, L2, Bx, By, BL, DotN, SinHalf, Dist : CFloat;
+  begin
+    Result := False;
+    V1x := PPrev.X - P.X; V1y := PPrev.Y - P.Y;
+    V2x := PNext.X - P.X; V2y := PNext.Y - P.Y;
+    L1 := Sqrt(V1x * V1x + V1y * V1y);
+    L2 := Sqrt(V2x * V2x + V2y * V2y);
+    if (L1 <= 0) or (L2 <= 0) then Exit;
+
+    V1x := V1x / L1; V1y := V1y / L1;
+    V2x := V2x / L2; V2y := V2y / L2;
+
+    Bx := V1x + V2x; By := V1y + V2y;
+    BL := Sqrt(Bx * Bx + By * By);
+    if BL <= 1e-6 then Exit; // Degenerate (near 180 degrees)
+
+    DotN := V1x * V2x + V1y * V2y;
+    if DotN > 1 then DotN := 1
+    else if DotN < -1 then DotN := -1;
+    SinHalf := Sqrt((1 - DotN) * 0.5);
+    if SinHalf <= 1e-6 then Exit; // Degenerate (near 0 degrees)
+
+    Dist := Inset / SinHalf;
+    OutP.X := P.X + (Bx / BL) * Dist;
+    OutP.Y := P.Y + (By / BL) * Dist;
+    Result := True;
+  end;
+
 var
   FColor : TSDL_FColor;
   TempPArr : TSDLFPointDynArray;
-  i : Integer;
+  P0, P1, P2 : TSDL_FPoint;
 begin
-  // Try not to halt the program.
-  try
-    // Copying Dynamic Array, as it's actually a pointer
-    TempPArr := Copy(PArr, idxFirst, 3);
-  except
-    on e: Exception do
-    begin
-      SDL_SetError('%s(%s) %s: PArr[%d..%d] invalid subrange [%d..%d]',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-        Low(PArr), High(PArr), idxFirst, idxFirst + 1]);
-      Exit(False);
-    end;
-  end;
+  P0 := PArr[idxFirst];
+  P1 := PArr[idxFirst + 1];
+  P2 := PArr[idxFirst + 2];
 
-  for i := 0 to High(TempPArr) do
-  begin
-    // As other primitives includes a border of 1 unit,
-    // so, we need to move vertices down right 0.5 units.
-    TempPArr[i].X += 0.5;
-    TempPArr[i].Y += 0.5;
+  SetLength(TempPArr, 3);
+  if not InsetVertex(P2, P0, P1, 0.5, TempPArr[0]) then Exit(True);
+  if not InsetVertex(P0, P1, P2, 0.5, TempPArr[1]) then Exit(True);
+  if not InsetVertex(P1, P2, P0, 0.5, TempPArr[2]) then Exit(True);
 
-    // ToDo: After this, Vertices must be moved again 0.5
-    // (or half of the border) INwards from the center (or along its
-    // bisectriz)
-  end;
+  // Skip if inset triangle collapsed or inverted (very small/acute cases).
+  if ((P1.X - P0.X) * (P2.Y - P0.Y) - (P1.Y - P0.Y) * (P2.X - P0.X)) *
+     ((TempPArr[1].X - TempPArr[0].X) * (TempPArr[2].Y - TempPArr[0].Y) -
+      (TempPArr[1].Y - TempPArr[0].Y) * (TempPArr[2].X - TempPArr[0].X)) <= 0 then
+    Exit(True);
 
   Result := GetDrawColor(FColor)
     and SDL_RenderGeometryRaw(SDLRenderer, nil, @TempPArr[0],

@@ -851,6 +851,11 @@ type
       : Boolean; overload; inline;
     {<< Draw the fill of a triangle with current draw color.
 
+      Default `TriangleFillOnly*` insets vertices along angle bisectors by
+      `0.5` (centered 1 px border) before drawing geometry; degenerate or
+      inverted inset cases are skipped. `FPTriangleFillOnly*` uses integer
+      rasterization.
+
       With idxFirst, three contiguous points can be used from a bigger array.
 
       @param(PArr Array of points.)

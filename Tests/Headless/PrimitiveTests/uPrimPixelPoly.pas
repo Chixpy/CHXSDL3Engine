@@ -40,7 +40,7 @@ begin
   CheckPixel(F, 70, 40, kRedR, kRedG, kRedB, kTol, 'triangle left middle');
   CheckPixel(F, 90, 40, kRedR, kRedG, kRedB, kTol, 'triangle right middle');
   CheckPixel(F, 80, 33, 0, 0, 0, kTol, 'triangle center empty');
-  CheckBounds(F, 60, 20, 100, 60, 'triangle border bbox');
+  CheckBounds(F, 59, 19, 100, 59, 'triangle border bbox');
 
   // Triangle filled.
   ClearBlack; SetRed;
@@ -53,7 +53,7 @@ begin
   CheckPixel(F, 59, 20, 0, 0, 0, kTol, 'triangle outside left');
   CheckPixel(F, 101, 20, 0, 0, 0, kTol, 'triangle outside right');
   CheckPixel(F, 80, 61, 0, 0, 0, kTol, 'triangle outside bottom');
-  CheckBoundsTol(F, 60, 20, 100, 60, 1, 'triangle filled bbox');
+  CheckBoundsTol(F, 59, 19, 99, 59, 1, 'triangle filled bbox');
 
   // Quad border.
   ClearBlack; SetRed;
@@ -78,11 +78,11 @@ begin
   MustTrue(Capture(F), 'capture quad filled');
   CheckPixel(F, 80, 80, kRedR, kRedG, kRedB, kTol, 'quad center');
   CheckPixel(F, 70, 70, kRedR, kRedG, kRedB, kTol, 'quad inside');
-  CheckPixel(F, 59, 60, 0, 0, 0, kTol, 'quad outside left');
+  CheckPixel(F, 58, 60, 0, 0, 0, kTol, 'quad outside left');
   CheckPixel(F, 101, 60, 0, 0, 0, kTol, 'quad outside right');
-  CheckPixel(F, 80, 59, 0, 0, 0, kTol, 'quad outside top');
+  CheckPixel(F, 80, 58, 0, 0, 0, kTol, 'quad outside top');
   CheckPixel(F, 80, 101, 0, 0, 0, kTol, 'quad outside bottom');
-  CheckBoundsTol(F, 60, 60, 100, 100, 1, 'quad filled bbox');
+  CheckBoundsTol(F, 59, 59, 100, 99, 1, 'quad filled bbox');
 
   // Polygon border/filled/fill-only.
   SetLength(PArr, 4);
@@ -108,11 +108,11 @@ begin
   MustTrue(Capture(F), 'capture polygon filled');
   CheckPixel(F, 30, 30, kRedR, kRedG, kRedB, kTol, 'polygon center');
   CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'polygon inside');
-  CheckPixel(F, 9, 10, 0, 0, 0, kTol, 'polygon outside left');
+  CheckPixel(F, 8, 10, 0, 0, 0, kTol, 'polygon outside left');
   CheckPixel(F, 51, 10, 0, 0, 0, kTol, 'polygon outside right');
-  CheckPixel(F, 30, 9, 0, 0, 0, kTol, 'polygon outside top');
+  CheckPixel(F, 30, 8, 0, 0, 0, kTol, 'polygon outside top');
   CheckPixel(F, 30, 51, 0, 0, 0, kTol, 'polygon outside bottom');
-  CheckBoundsTol(F, 10, 10, 50, 50, 1, 'polygon filled bbox');
+  CheckBoundsTol(F, 9, 9, 50, 49, 1, 'polygon filled bbox');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPPolygonBorder(PArr), 'polygon fill-only border');

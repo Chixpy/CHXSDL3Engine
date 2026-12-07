@@ -1,5 +1,20 @@
 # ChangeLog 2026
 
+## 2026-12-07 18:17
+
+Implement centered TriangleFillOnly inset using vertex bisectors
+
+### `Classes/CHXSDL3Renderer/Triangle.inc`
+- Rework `TriangleFillOnlyUnsafe` to inset each vertex along its angle bisector by `0.5` for centered 1 px borders.
+- Remove the previous fixed `+0.5/+0.5` vertex offset.
+- Skip degenerate or inverted/collapsed inset triangles safely.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Update `TriangleFillOnly*` PasDoc to document bisector inset behavior and degenerate/inverted-case skipping.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelPoly.pas`
+- Adjust triangle/quad/polygon pixel expectations for the centered-stroke cascade offsets where applicable.
+
 ## 2026-12-07 17:37
 
 Remove SP* renderer API and consolidate pixel rasterization in FP*
