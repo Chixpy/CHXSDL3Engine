@@ -304,45 +304,64 @@ begin
 end;
 
 {
+  TriangleFilledRaw
+}
+
+function cCHXSDL3Renderer.TriangleFilledRawUnsafe(const PArr : TSDLFPointDynArray;
+  const idxFirst : CInt) : Boolean;
+var
+  FColor : TSDL_FColor;
+begin
+  Result := GetDrawColor(FColor)
+    and SDL_RenderGeometryRaw(SDLRenderer, nil, @PArr[idxFirst],
+      SizeOf(TSDL_FPoint), @FColor, 0, nil, 0, 3, nil, 0, 0);
+end;
+
+function cCHXSDL3Renderer.TriangleFilledRaw(const PArr : TSDLFPointDynArray;
+  const idxFirst : CInt) : Boolean;
+var
+  Count : CInt;
+begin
+  Count := 3;
+
+  IsValidArrayRange(Length(PArr), idxFirst, Count, 3,
+    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
+  if Count < 3 then Exit(False);
+
+  Result := TriangleFilledRawUnsafe(PArr, idxFirst);
+end;
+
+function cCHXSDL3Renderer.TriangleFilledRaw(const P1, P2, P3 : TSDL_FPoint)
+  : Boolean;
+var
+  PArr : Array[0..2] of TSDL_FPoint;
+begin
+  PArr[0] := P1; PArr[1] := P2; PArr[2] := P3;
+
+  Result := TriangleFilledRawUnsafe(PArr, 0);
+end;
+
+function cCHXSDL3Renderer.TriangleFilledRaw(const X1, Y1, X2, Y2, X3, Y3 : CFloat)
+  : Boolean;
+var
+  PArr : Array[0..2] of TSDL_FPoint;
+begin
+  PArr[0].X := X1; PArr[0].Y := Y1;
+  PArr[1].X := X2; PArr[1].Y := Y2;
+  PArr[2].X := X3; PArr[2].Y := Y3;
+
+  Result := TriangleFilledRawUnsafe(PArr, 0);
+end;
+
+{
   TriangleFilled
 }
 
 function cCHXSDL3Renderer.TriangleFilledUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
-var
-  FColor : TSDL_FColor;
-  TempPArr : TSDLFPointDynArray;
-  i : Integer;
 begin
-  // Try not to halt the program.
-  try
-    // Copying Dynamic Array, as it's actually a pointer
-    TempPArr := Copy(PArr, idxFirst, 3);
-  except
-    on e: Exception do
-    begin
-      SDL_SetError('%s(%s) %s: PArr[%d..%d] invalid subrange [%d..%d]',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-        Low(PArr), High(PArr), idxFirst, idxFirst + 1]);
-      Exit(False);
-    end;
-  end;
-
-  for i := 0 to High(TempPArr) do
-  begin
-    // As other primitives includes a border of 1 unit,
-    // so, we need to move vertices down right 0.5 units.
-    TempPArr[i].X += 0.5;
-    TempPArr[i].Y += 0.5;
-
-    // ToDo: After this, Vertices must be moved again 0.5
-    // (or half of the border) OUTwards from the center (or along its
-    // bisectriz)
-  end;
-
-  Result := GetDrawColor(FColor)
-    and SDL_RenderGeometryRaw(SDLRenderer, nil, @TempPArr[0],
-      SizeOf(TSDL_FPoint), @FColor, 0, nil, 0, 3, nil, 0, 0);
+  // Raw fill (centered-stroke model): no +0.5 hack.
+  Result := TriangleFilledRawUnsafe(PArr, idxFirst);
 end;
 
 function cCHXSDL3Renderer.TriangleFilled(const PArr : TSDLFPointDynArray;

@@ -823,6 +823,14 @@ type
       @param(Y3 Vertical coordinate of the third point.)
     }
 
+    function TriangleFilledRawUnsafe(const PArr : TSDLFPointDynArray;
+      const idxFirst : CInt) : Boolean;
+    function TriangleFilledRaw(const PArr : TSDLFPointDynArray;
+      const idxFirst : CInt = 0) : Boolean; overload;
+    function TriangleFilledRaw(const P1, P2, P3 : TSDL_FPoint) : Boolean;
+      overload; inline;
+    function TriangleFilledRaw(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
+      overload; inline;
     function TriangleFilledUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean;
     function TriangleFilled(const PArr : TSDLFPointDynArray;

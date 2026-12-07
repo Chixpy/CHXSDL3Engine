@@ -1,5 +1,21 @@
 # ChangeLog 2026
 
+## 2026-12-07 01:25
+
+Make TriangleFilled raw and add TriangleFilledRaw
+
+### `Classes/CHXSDL3Renderer/Triangle.inc`
+- Remove the old `+0.5` vertex hack from `TriangleFilledUnsafe` and draw
+  directly with `SDL_RenderGeometryRaw`.
+- Add `TriangleFilledRaw*` variants as explicit raw SDL geometry entry points;
+  `TriangleFilled*` remains raw.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Declare `TriangleFilledRaw*` methods.
+
+### `Tests/Primitives/TestRect.pas`
+- Restore visual rect test to its previous state.
+
 ## 2026-12-06 23:25
 
 Adjust Frame primitives for centered-stroke rect model
