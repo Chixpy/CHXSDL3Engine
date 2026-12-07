@@ -1,5 +1,54 @@
 # ChangeLog 2026
 
+## 2026-12-07 17:37
+
+Remove SP* renderer API and consolidate pixel rasterization in FP*
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Remove `SP*` primitive declarations/docs (point, line, rect, frame, circle, ellipse, polygon, quad, triangle, rounded rect).
+- Keep `*Raw` direct-SDL variants where applicable and `FP*` as the integer rasterization API.
+- Update renderer model docs and `SkipFirst` parameter docs to match the current API.
+
+### `Classes/CHXSDL3Renderer/Point.inc`
+- Remove `SPPoint`/`SPPoints` aliases and SP mirror helpers; route to `Point*`/`FPPoint*` as appropriate.
+
+### `Classes/CHXSDL3Renderer/Line.inc`
+- Move SP DDA line rasterization into `FPLine` (rounded entry, keeps `SkipFirst`) and add `FPLines*`.
+- Remove `SPLine*`/`SPLines*`; keep `Line*` default centered offset and `LineRaw*` direct SDL calls.
+
+### `Classes/CHXSDL3Renderer/Rect.inc`
+- Remove `SPRect*` aliases; keep `Rect*`/`Rect*Raw*`/`FPRect*` with FP rounding before default rect calls.
+
+### `Classes/CHXSDL3Renderer/Frame.inc`
+- Remove `SPFrame*` aliases; keep default centered frame behavior and `FPFrame*` rounded wrappers.
+
+### `Classes/CHXSDL3Renderer/Circle.inc`
+- Move SP circle rasterization into `FPCircle*` (rounded entry) and remove `SPCircle*`.
+- Keep default circle geometry/polygon-based methods unchanged.
+
+### `Classes/CHXSDL3Renderer/Ellipse.inc`
+- Move SP ellipse rasterization into `FPEllipse*`/`FPEllipseInRect*` and remove `SPEllipse*`.
+- Fix `FPEllipseInRect(X,Y,W,H,...)` to dispatch to fill/border routines (avoid self-recursion).
+
+### `Classes/CHXSDL3Renderer/Polygon.inc`
+- Rename `SPPolygon*` pixel routines to `FPPolygon*`; keep default polygon behavior unchanged.
+
+### `Classes/CHXSDL3Renderer/Quad.inc`
+- Rename `SPQuad*` pixel routines to `FPQuad*`; keep default quad behavior unchanged.
+
+### `Classes/CHXSDL3Renderer/Triangle.inc`
+- Rename `SPTriangle*` pixel routines to `FPTriangle*` (including fill-only/fill/border variants); keep default triangle behavior unchanged.
+
+### `Classes/CHXSDL3Renderer/RndRect.inc`
+- Rename `SPRndRect*` pixel routines to `FPRndRect*`.
+
+### `Tests/`
+- Update headless and visual primitive tests to use `FP*`/default names instead of removed `SP*` APIs.
+- Rename rect/frame pixel reference cases to `TestRectRef`/`TestFrameRef` and keep smoke/pixel coverage building.
+
+### `README.md`
+- Update the outdated SP regular-polygon note to reflect FP naming.
+
 ## 2026-12-07 01:25
 
 Make TriangleFilled raw and add TriangleFilledRaw

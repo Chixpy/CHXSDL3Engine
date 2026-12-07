@@ -2,8 +2,8 @@ program TestOptimizerDiff;
 {<
   Minimal visual reproducer for optimized-build differences.
 
-  Green shapes use only `SPRectFilled`/`SPPoint`, which are stable in the
-  current compiler. Red shapes use `SPLine`.
+  Green shapes use only `RectFilled`/`Point`, which are stable in the
+  current compiler. Red shapes use `FPLine`.
 
   Debug build: green and red shapes should match.
   Release build: the red horizontal line starts at X=0, the vertical line is
@@ -63,7 +63,7 @@ begin
 
   while True do
   begin
-    Render.SPPoint(X, Y);
+    Render.Point(X, Y);
     if (X = X2) and (Y = Y2) then Break;
 
     E2 := 2 * Err;
@@ -82,26 +82,26 @@ end;
 
 procedure cSDL3Eng.DrawShapes;
 begin
-  // Horizontal: reference and SPLine on separate rows.
+  // Horizontal: reference and FPLine on separate rows.
   Render.SetDrawColor(0, 1, 0, 1);
-  Render.SPRectFilled(20, 35, 51, 1);
+  Render.RectFilled(20, 35, 51, 1);
 
   Render.SetDrawColor(1, 0, 0, 1);
-  Render.SPLine(20, 45, 70, 45);
+  Render.FPLine(20, 45, 70, 45);
 
-  // Vertical: reference and SPLine side by side.
+  // Vertical: reference and FPLine side by side.
   Render.SetDrawColor(0, 1, 0, 1);
-  Render.SPRectFilled(20, 65, 1, 41);
+  Render.RectFilled(20, 65, 1, 41);
 
   Render.SetDrawColor(1, 0, 0, 1);
-  Render.SPLine(50, 65, 50, 105);
+  Render.FPLine(50, 65, 50, 105);
 
-  // Diagonal: reference and SPLine side by side.
+  // Diagonal: reference and FPLine side by side.
   Render.SetDrawColor(0, 1, 0, 1);
   DrawRefLine(20, 125, 60, 165);
 
   Render.SetDrawColor(1, 0, 0, 1);
-  Render.SPLine(140, 125, 180, 165);
+  Render.FPLine(140, 125, 180, 165);
 end;
 
 procedure cSDL3Eng.Setup;
@@ -133,7 +133,7 @@ begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 1, 1);
   Render.DebugText(4, 4, 'Green: reference');
-  Render.DebugText(4, 14, 'Red: SPLine');
+  Render.DebugText(4, 14, 'Red: FPLine');
   Render.DebugText(4, 24, 'Debug: both match');
   Render.DebugText(4, 34, 'Release: red differs');
   Render.DebugText(4, 54, '[F1] Toggle this text');

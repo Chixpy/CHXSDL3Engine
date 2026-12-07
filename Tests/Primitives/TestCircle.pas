@@ -114,11 +114,11 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.CircleBorder(CenterX, CenterY, Radius);
-      dmSubPixel : Render.SPCircleBorder(CenterX, CenterY, Radius);
+      dmSubPixel : Render.FPCircleBorder(CenterX, CenterY, Radius);
       dmFullPixel : Render.FPCircleBorder(CenterX, CenterY, Radius);
     otherwise
       Render.CircleBorder(CenterX, CenterY, Radius);
-      Render.SPCircleBorder(CenterX, CenterY, Radius);
+      Render.FPCircleBorder(CenterX, CenterY, Radius);
       Render.FPCircleBorder(CenterX, CenterY, Radius);
     end;
   end;
@@ -128,11 +128,11 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.CircleFilled(CenterX, CenterY, Radius);
-      dmSubPixel : Render.SPCircleFilled(CenterX, CenterY, Radius);
+      dmSubPixel : Render.FPCircleFilled(CenterX, CenterY, Radius);
       dmFullPixel : Render.FPCircleFilled(CenterX, CenterY, Radius);
     otherwise
       Render.CircleFilled(CenterX, CenterY, Radius);
-      Render.SPCircleFilled(CenterX, CenterY, Radius);
+      Render.FPCircleFilled(CenterX, CenterY, Radius);
       Render.FPCircleFilled(CenterX, CenterY, Radius);
     end;
   end;
@@ -141,13 +141,13 @@ begin
     case DrawMode of
       dmDefault : Render.Circle(CenterX, CenterY, Radius,
         BorderColor, FillColor);
-      dmSubPixel : Render.SPCircle(CenterX, CenterY, Radius,
+      dmSubPixel : Render.FPCircle(CenterX, CenterY, Radius,
         BorderColor, FillColor);
       dmFullPixel : Render.FPCircle(CenterX, CenterY, Radius,
         BorderColor, FillColor);
     otherwise
       Render.Circle(CenterX, CenterY, Radius, BorderColor, FillColor);
-      Render.SPCircle(CenterX, CenterY, Radius, BorderColor, FillColor);
+      Render.FPCircle(CenterX, CenterY, Radius, BorderColor, FillColor);
       Render.FPCircle(CenterX, CenterY, Radius, BorderColor, FillColor);
     end;
 

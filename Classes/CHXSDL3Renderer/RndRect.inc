@@ -6,46 +6,46 @@
 }
 
 {
-  SPRndRectC[x]
+  FPRndRectC[x]
 }
 
-function cCHXSDL3Renderer.SPRndRectC(const aRect : TSDL_FRect; const R : CFloat;
+function cCHXSDL3Renderer.FPRndRectC(const aRect : TSDL_FRect; const R : CFloat;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
-  Result := SPRndRectC(aRect.X, aRect.Y, aRect.W, aRect.H, R, BorderC, FillC);
+  Result := FPRndRectC(aRect.X, aRect.Y, aRect.W, aRect.H, R, BorderC, FillC);
 end;
 
-function cCHXSDL3Renderer.SPRndRectC(const X, Y, W, H, R : CFloat;
+function cCHXSDL3Renderer.FPRndRectC(const X, Y, W, H, R : CFloat;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
   Result := PushDrawColor(FillC);
 
   if BorderC = FillC then
   begin
-    Result := SPRndRectCFilled(X, Y, W, H, R)
+    Result := FPRndRectCFilled(X, Y, W, H, R)
       and Result;
     Exit(PopDrawColor and Result);
   end;
 
   if FillC.A > 0 then
-    Result := SPRndRectCFillOnly(X, Y, W, H, R)
+    Result := FPRndRectCFillOnly(X, Y, W, H, R)
       and Result;
 
   if BorderC.A > 0 then
     Result := SetDrawColor(BorderC) // Don't Push
-      and SPRndRectCBorder(X, Y, W, H, R)
+      and FPRndRectCBorder(X, Y, W, H, R)
       and Result;
 
   Result := PopDrawColor and Result;
 end;
 
-function cCHXSDL3Renderer.SPRndRectCBorder(const aRect : TSDL_FRect;
+function cCHXSDL3Renderer.FPRndRectCBorder(const aRect : TSDL_FRect;
   const R : CFloat) : Boolean;
 begin
-  Result := SPRndRectCBorder(aRect.X, aRect.Y, aRect.W, aRect.H, R);
+  Result := FPRndRectCBorder(aRect.X, aRect.Y, aRect.W, aRect.H, R);
 end;
 
-function cCHXSDL3Renderer.SPRndRectCBorder(X, Y, W, H, R : CFloat) : Boolean;
+function cCHXSDL3Renderer.FPRndRectCBorder(X, Y, W, H, R : CFloat) : Boolean;
 // Jesko's method for corners + adaptation to Logical Presentation
 var
   t1, t2, CurrX, CurrY : CFloat; // Circle algorithm vars
@@ -62,7 +62,7 @@ begin
 
   // Rectangle size check
   if (W < 2) or (H < 2) then
-    Exit(SPRectFilled(X, Y, W, H));
+    Exit(RectFilled(X, Y, W, H));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + W < MinX) or (X > MaxX)
@@ -71,7 +71,7 @@ begin
 
   // Radius check.
   CurrX := Abs(R);
-  if CurrX < 1 then Exit(SPRectBorder(X, Y, W, H));
+  if CurrX < 1 then Exit(RectBorder(X, Y, W, H));
 
   // Checking if radius is too big and setting integer R.
   if Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5)
@@ -88,10 +88,10 @@ begin
   OffSetX := W2 - CurrX; OffSetY := H2 - CurrX;
 
   // Rect sides
-  Result := SPPointMirrorHFilled(OffSetX, Y, CX)
-    and SPPointMirrorHFilled(OffSetX, Y + H - 1, CX)
-    and SPPointMirrorVFilled(X, OffSetY, CY)
-    and SPPointMirrorVFilled(X + W - 1, OffSetY, CY);
+  Result := PointMirrorHFilled(OffSetX, Y, CX)
+    and PointMirrorHFilled(OffSetX, Y + H - 1, CX)
+    and PointMirrorVFilled(X, OffSetY, CY)
+    and PointMirrorVFilled(X + W - 1, OffSetY, CY);
 
   // Little devil trick for negative radius
   if R < 0 then
@@ -108,8 +108,8 @@ begin
     // This way we don't repeat previous code
     if CurrX <= CurrY then Break;
 
-    Result := SPPointMirrorHV(OffSetX + CurrX, OffSetY + CurrY, CX, CY)
-          and SPPointMirrorHV(OffSetX + CurrY, OffSetY + CurrX, CX, CY)
+    Result := PointMirrorHV(OffSetX + CurrX, OffSetY + CurrY, CX, CY)
+          and PointMirrorHV(OffSetX + CurrY, OffSetY + CurrX, CX, CY)
           and Result;
 
     CurrY += 1; t1 += CurrY; t2 := t1 - CurrX;
@@ -117,17 +117,17 @@ begin
 
   // Drawing 45°, etc. only once
   if SameValue(CurrX, CurrY) then
-    Result := SPPointMirrorHV(OffSetX + CurrX, OffSetY + CurrY, CX, CY)
+    Result := PointMirrorHV(OffSetX + CurrX, OffSetY + CurrY, CX, CY)
       and Result;
 end;
 
-function cCHXSDL3Renderer.SPRndRectCFilled(const aRect : TSDL_FRect;
+function cCHXSDL3Renderer.FPRndRectCFilled(const aRect : TSDL_FRect;
   const R : CFloat) : Boolean;
 begin
-  Result := SPRndRectCFilled(aRect.X, aRect.Y, aRect.W, aRect.H, R);
+  Result := FPRndRectCFilled(aRect.X, aRect.Y, aRect.W, aRect.H, R);
 end;
 
-function cCHXSDL3Renderer.SPRndRectCFilled(X, Y, W, H, R : CFloat) : Boolean;
+function cCHXSDL3Renderer.FPRndRectCFilled(X, Y, W, H, R : CFloat) : Boolean;
 // Jesko's method for corners + adaptation to Logical Presentation
 var
   t1, t2, CurrX, CurrY : CFloat; // Circle algorithm vars
@@ -144,7 +144,7 @@ begin
 
   // Rectangle size check
   if (W < 2) or (H < 2) then
-    Exit(SPRectFilled(X, Y, W, H));
+    Exit(RectFilled(X, Y, W, H));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + W < MinX) or (X > MaxX)
@@ -153,7 +153,7 @@ begin
 
   // Radius check.
   CurrX := Abs(R);
-  if CurrX < 1 then Exit(SPRectFilled(X, Y, W, H));
+  if CurrX < 1 then Exit(RectFilled(X, Y, W, H));
 
   // Checking if radius is too big and setting integer R.
   if Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5)
@@ -172,7 +172,7 @@ begin
   if R > 0 then // Filled Positive Radius
   begin
     // Rect sides
-    Result := SPRectFilled(X, Y + CurrX, W, H - CurrX - CurrX);
+    Result := RectFilled(X, Y + CurrX, W, H - CurrX - CurrX);
 
     OffSetX := W2 - CurrX; OffSetY := H2 - CurrX;
 
@@ -182,7 +182,7 @@ begin
     begin
       if t2 >= 0 then
       begin
-        Result := SPPointMirrorHVFilled(OffSetX + CurrY - 1, OffSetY + CurrX,
+        Result := PointMirrorHVFilled(OffSetX + CurrY - 1, OffSetY + CurrX,
             True, False, CX, CY)
           and Result;
         t1 := t2; CurrX -= 1;
@@ -190,7 +190,7 @@ begin
 
       if CurrX <= CurrY then Break;
 
-      Result := SPPointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
+      Result := PointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
           True, False, CX, CY)
         and Result;
 
@@ -199,14 +199,14 @@ begin
 
     // Drawing 45°, etc. only once
     if SameValue(CurrX, CurrY) then
-      Result := SPPointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
+      Result := PointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
         True, False, CX, CY)
         and Result;
   end
   else // Filled Negative Radius
   begin
     // Rect sides
-    Result := SPRectFilled(X, Y + CurrX - 1, W, H - CurrX - CurrX + 2);
+    Result := RectFilled(X, Y + CurrX - 1, W, H - CurrX - CurrX + 2);
 
     OffSetX := -W2 - 1; OffSetY := -H2 - 1;
 
@@ -217,14 +217,14 @@ begin
       if t2 >= 0 then
       begin
         t1 := t2; CurrX -= 1;
-        Result := SPPointMirrorHVFilled(OffSetX + CurrY, OffSetY + CurrX,
+        Result := PointMirrorHVFilled(OffSetX + CurrY, OffSetY + CurrX,
             True, False, CX, CY)
           and Result;
       end;
 
       if CurrX <= CurrY then Break;
 
-      Result := SPPointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
+      Result := PointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
           True, False, CX, CY)
         and Result;
 
@@ -233,13 +233,13 @@ begin
   end;
 end;
 
-function cCHXSDL3Renderer.SPRndRectCFillOnly(const aRect : TSDL_FRect;
+function cCHXSDL3Renderer.FPRndRectCFillOnly(const aRect : TSDL_FRect;
   const R : CFloat) : Boolean;
 begin
-  Result := SPRndRectCFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, R);
+  Result := FPRndRectCFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, R);
 end;
 
-function cCHXSDL3Renderer.SPRndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean;
+function cCHXSDL3Renderer.FPRndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean;
 // Jesko's method for corners + adaptation to Logical Presentation
 var
   t1, t2, CurrX, CurrY : CFloat; // Circle algorithm vars
@@ -256,7 +256,7 @@ begin
 
   // Rectangle size check
   if (W < 3) or (H < 3) then
-    Exit(SPRectFillOnly(X, Y, W, H));
+    Exit(RectFillOnly(X, Y, W, H));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + W < MinX) or (X > MaxX)
@@ -265,7 +265,7 @@ begin
 
   // Radius check.
   CurrX := Abs(R);
-  if CurrX < 1 then Exit(SPRectFillOnly(X, Y, W, H));
+  if CurrX < 1 then Exit(RectFillOnly(X, Y, W, H));
 
   // Checking if radius is too big and setting integer R.
   if Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5)
@@ -284,7 +284,7 @@ begin
   if R > 0 then // Fill Only Positive Radius
   begin
     // Rect sides
-    Result := SPRectFilled(X + 1, Y + CurrX, W - 2, H - CurrX - CurrX);
+    Result := RectFilled(X + 1, Y + CurrX, W - 2, H - CurrX - CurrX);
 
     OffSetX := W2 - CurrX; OffSetY := H2 - CurrX;
 
@@ -295,14 +295,14 @@ begin
       if t2 >= 0 then
       begin
         t1 := t2; CurrX -= 1;
-        Result := SPPointMirrorHVFilled(OffSetX + CurrY - 1, OffSetY + CurrX,
+        Result := PointMirrorHVFilled(OffSetX + CurrY - 1, OffSetY + CurrX,
             True, False, CX, CY)
           and Result;
       end;
 
       if CurrX <= CurrY then Break;
 
-      Result := SPPointMirrorHVFilled(OffSetX + CurrX - 1, OffSetY + CurrY,
+      Result := PointMirrorHVFilled(OffSetX + CurrX - 1, OffSetY + CurrY,
           True, False, CX, CY)
         and Result;
 
@@ -312,7 +312,7 @@ begin
   else // Fill Only Negative Radius
   begin
     // Rect sides
-    Result := SPRectFilled(X + 1, Y + CurrX, W - 2, H - CurrX - CurrX);
+    Result := RectFilled(X + 1, Y + CurrX, W - 2, H - CurrX - CurrX);
 
     OffSetX := -W2 - 1; OffSetY := -H2 - 1;
 
@@ -328,7 +328,7 @@ begin
     begin
       if t2 >= 0 then
       begin
-        Result := SPPointMirrorHVFilled(OffSetX + CurrY, OffSetY + CurrX,
+        Result := PointMirrorHVFilled(OffSetX + CurrY, OffSetY + CurrX,
             True, False, CX, CY)
           and Result;
         t1 := t2; CurrX -= 1;
@@ -336,7 +336,7 @@ begin
 
       //if CurrX <= CurrY then Break;
 
-      Result := SPPointMirrorHVFilled(OffSetX + CurrX + 1, OffSetY + CurrY,
+      Result := PointMirrorHVFilled(OffSetX + CurrX + 1, OffSetY + CurrY,
           True, False, CX, CY)
         and Result;
 
@@ -345,54 +345,54 @@ begin
 
     // Drawing 45°, etc. only once
     if SameValue(CurrX, CurrY) then
-      Result := SPPointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
+      Result := PointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
           True, False, CX, CY)
         and Result;
   end;
 end;
 
 {
-  SPRndRectE[x]
+  FPRndRectE[x]
 }
 
-function cCHXSDL3Renderer.SPRndRectE(const aRect : TSDL_FRect;
+function cCHXSDL3Renderer.FPRndRectE(const aRect : TSDL_FRect;
   const Rx, RY : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
-  Result := SPRndRectE(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY,
+  Result := FPRndRectE(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY,
     BorderC, FillC);
 end;
 
-function cCHXSDL3Renderer.SPRndRectE(const X, Y, W, H, RX, RY : CFloat;
+function cCHXSDL3Renderer.FPRndRectE(const X, Y, W, H, RX, RY : CFloat;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
   Result := PushDrawColor(FillC);
 
   if BorderC = FillC then
   begin
-    Result := SPRndRectEFilled(X, Y, W, H, RX, RY)
+    Result := FPRndRectEFilled(X, Y, W, H, RX, RY)
       and Result;
     Exit(PopDrawColor and Result);
   end;
 
   if FillC.A > 0 then
-    Result := SPRndRectEFillOnly(X, Y, W, H, RX, RY)
+    Result := FPRndRectEFillOnly(X, Y, W, H, RX, RY)
       and Result;
 
   if BorderC.A > 0 then
     Result := SetDrawColor(BorderC) // Don't Push
-      and SPRndRectEBorder(X, Y, W, H, RX, RY)
+      and FPRndRectEBorder(X, Y, W, H, RX, RY)
       and Result;
 
   Result := PopDrawColor and Result;
 end;
 
-function cCHXSDL3Renderer.SPRndRectEBorder(const aRect : TSDL_FRect;
+function cCHXSDL3Renderer.FPRndRectEBorder(const aRect : TSDL_FRect;
   const RX, RY : CFloat) : Boolean;
 begin
-  Result := SPRndRectEBorder(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+  Result := FPRndRectEBorder(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
 end;
 
-function cCHXSDL3Renderer.SPRndRectEBorder(X, Y, W, H, RX, RY : CFloat)
+function cCHXSDL3Renderer.FPRndRectEBorder(X, Y, W, H, RX, RY : CFloat)
   : Boolean;
 { Modification of my modificaction of my modification of Alois Zingl's
   implementation (https://zingl.github.io) of Bresenham's algorithm:
@@ -413,7 +413,7 @@ begin
 
   // Rectangle size check
   if (W < 2) or (H < 2) then
-    Exit(SPRectFilled(X, Y, W, H));
+    Exit(RectFilled(X, Y, W, H));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + W < MinX) or (X > MaxX)
@@ -423,7 +423,7 @@ begin
   RectX := Abs(RX); RectY := Abs(RY); // Temp usage for absolute radii
   // Not rounded corners
   if (RectX < 1) or (RectY < 1) then
-    Exit(SPRectBorder(X, Y, W, H));
+    Exit(RectBorder(X, Y, W, H));
 
   // Checking maximum posible radii
   RX := Min(RectX, W * 0.5);
@@ -454,10 +454,10 @@ begin
 
     // 1st Iteration: Left and right rectangle borders
     if IsZero(RectY) then
-      Result := SPPointMirrorH(W, CY, CX)
+      Result := PointMirrorH(W, CY, CX)
     else
-      Result := SPRectFilled(CX - W, CY - RectY, 1, 2 * RectY + 1)
-          and SPRectFilled(CX + W, CY - RectY, 1, 2 * RectY + 1);
+      Result := RectFilled(CX - W, CY - RectY, 1, 2 * RectY + 1)
+          and RectFilled(CX + W, CY - RectY, 1, 2 * RectY + 1);
 
     // Main Loop
     while CurrX < 0 do
@@ -474,18 +474,18 @@ begin
 
       if CurrX >= 0 then Break;
 
-      Result := SPPointMirrorHV(CurrX - RectX, CurrY + RectY, CX, CY)
+      Result := PointMirrorHV(CurrX - RectX, CurrY + RectY, CX, CY)
         and Result;
     end;
 
     // Finish vertical ellipse
     if CurrY < (RY - 1) then
-      Result := SPLineMirrorHV(CurrX - RectX, CurrY + RectY,
+      Result := FPLineMirrorHV(CurrX - RectX, CurrY + RectY,
         CurrX - RectX, H - 1, CX, CY) and Result;
 
     // Top and bottom rectangle borders
-    Result := SPRectFilled(CX - RectX, CY - H, 2 * RectX + 1, 1)
-      and SPRectFilled(CX - RectX, CY + H, 2 * RectX + 1, 1)
+    Result := RectFilled(CX - RectX, CY - H, 2 * RectX + 1, 1)
+      and RectFilled(CX - RectX, CY + H, 2 * RectX + 1, 1)
       and Result;
 
   except
@@ -499,13 +499,13 @@ begin
   end;
 end;
 
-function cCHXSDL3Renderer.SPRndRectEFilled(const aRect : TSDL_FRect;
+function cCHXSDL3Renderer.FPRndRectEFilled(const aRect : TSDL_FRect;
   const RX, RY : CFloat) : Boolean;
 begin
-  Result := SPRndRectEFilled(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+  Result := FPRndRectEFilled(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
 end;
 
-function cCHXSDL3Renderer.SPRndRectEFilled(X, Y, W, H, RX, RY : CFloat)
+function cCHXSDL3Renderer.FPRndRectEFilled(X, Y, W, H, RX, RY : CFloat)
   : Boolean;
 { Modification of my modificaction of my modification of Alois Zingl's
   implementation (https://zingl.github.io) of Bresenham's algorithm:
@@ -526,7 +526,7 @@ begin
 
   // Rectangle size check
   if (W < 2) or (H < 2) then
-    Exit(SPRectFilled(X, Y, W, H));
+    Exit(RectFilled(X, Y, W, H));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + W < MinX) or (X > MaxX)
@@ -536,7 +536,7 @@ begin
   // Not rounded corners
   RectX := Abs(RX); RectY := Abs(RY); // Temp usage for absolute radii
   if (RectX < 1) or (RectY < 1) then
-    Exit(SPRectFilled(X, Y, W, H));
+    Exit(RectFilled(X, Y, W, H));
 
   // Checking maximum posible radii
   RX := Min(RectX, W * 0.5);
@@ -567,9 +567,9 @@ begin
 
     // 1st Iteration: Central rectangle
     if IsZero(RectY) then
-      Result := SPPointMirrorHFilled(W, CY, CX)
+      Result := PointMirrorHFilled(W, CY, CX)
     else
-      Result := SPRectFilled(CX - W, CY - RectY, 2 * W + 1, 2 * RectY + 1);
+      Result := RectFilled(CX - W, CY - RectY, 2 * W + 1, 2 * RectY + 1);
 
     // Main Loop
     while CurrX < 0 do
@@ -582,7 +582,7 @@ begin
       if e2 <= dY then
       begin
         CurrY += 1; dY += RX2; err += dY;
-        Result := SPPointMirrorHVFilled(CurrX - RectX, CurrY + RectY,
+        Result := PointMirrorHVFilled(CurrX - RectX, CurrY + RectY,
           True, False, CX, CY)
           and Result;
       end;
@@ -590,9 +590,9 @@ begin
 
     // Top and bottom on very thin
     if CurrY < (RY - 1) then
-      Result := SPRectFilled(CX + CurrX - RectX, CY - H,
+      Result := RectFilled(CX + CurrX - RectX, CY - H,
           (-CurrX + RectX) * 2 + 1, Floor(RY - CurrY))
-        and SPRectFilled(CX + CurrX - RectX, CY + RectY + CurrY + 1,
+        and RectFilled(CX + CurrX - RectX, CY + RectY + CurrY + 1,
           (-CurrX + RectX) * 2 + 1, Floor(RY - CurrY))
         and Result;
 
@@ -607,13 +607,13 @@ begin
   end;
 end;
 
-function cCHXSDL3Renderer.SPRndRectEFillOnly(const aRect : TSDL_FRect;
+function cCHXSDL3Renderer.FPRndRectEFillOnly(const aRect : TSDL_FRect;
   const RX, RY : CFloat) : Boolean;
 begin
-  Result := SPRndRectEFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+  Result := FPRndRectEFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
 end;
 
-function cCHXSDL3Renderer.SPRndRectEFillOnly(X, Y, W, H, RX, RY : CFloat)
+function cCHXSDL3Renderer.FPRndRectEFillOnly(X, Y, W, H, RX, RY : CFloat)
   : Boolean;
 { Modification of my modificaction of my modification of Alois Zingl's
   implementation (https://zingl.github.io) of Bresenham's algorithm:
@@ -634,7 +634,7 @@ begin
 
   // Rectangle size check
   if (W < 2) or (H < 2) then
-    Exit(SPRectFilled(X, Y, W, H));
+    Exit(RectFilled(X, Y, W, H));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + W < MinX) or (X > MaxX)
@@ -644,7 +644,7 @@ begin
   // Not rounded corners
   RectX := Abs(RX); RectY := Abs(RY); // Temp usage for absolute radii
   if (RectX < 1) or (RectY < 1) then
-    Exit(SPRectFilled(X, Y, W, H));
+    Exit(RectFilled(X, Y, W, H));
 
   // Checking maximum posible radii
   RX := Min(RectX, W * 0.5);
@@ -674,7 +674,7 @@ begin
     RX2 := dY * 2; RY2 := RY2 * 2;
 
     // Central rectangle
-    Result := SPRectFilled(CX - W + 1, CY - RectY,
+    Result := RectFilled(CX - W + 1, CY - RectY,
         2 * W - 1, 2 * RectY + 1);
 
     // Skip 1st iteration
@@ -694,7 +694,7 @@ begin
       e2 := err * 2;
       if e2 <= dY then
       begin
-        Result := SPPointMirrorHVFilled(CurrX - RectX + 1, CurrY + RectY,
+        Result := PointMirrorHVFilled(CurrX - RectX + 1, CurrY + RectY,
           True, False, CX, CY)
           and Result;
         CurrY += 1; dY += RX2; err += dY;

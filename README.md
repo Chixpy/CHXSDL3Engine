@@ -294,7 +294,7 @@ SDL3/                SDL3-for-Pascal submodule.
 - **Some renderer variants are unfinished.** The FP family currently covers
   points, point/line mirrors, simple 1px lines, rectangles, frames, circles
   and ellipses; FP for triangles, quads, polygons and rounded rectangles is
-  still pending. SP for regular polygons is still pending. See `RoadMap.md`
+  still pending. Pixel-precise FP for regular polygons is still pending. See `RoadMap.md`
   and `ToDo.md`.
 - **Components are minimal.** `cCHXSDL3Button` has caption/font/glyph code
   commented out and no hover/pressed/disabled states.

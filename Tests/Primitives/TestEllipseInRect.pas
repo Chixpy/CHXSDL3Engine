@@ -121,11 +121,11 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.EllipseInRectBorder(Rect);
-      dmSubPixel : Render.SPEllipseInRectBorder(Rect);
+      dmSubPixel : Render.FPEllipseInRectBorder(Rect);
       dmFullPixel : Render.FPEllipseInRectBorder(Rect);
     otherwise
       Render.EllipseInRectBorder(Rect);
-      Render.SPEllipseInRectBorder(Rect);
+      Render.FPEllipseInRectBorder(Rect);
       Render.FPEllipseInRectBorder(Rect);
     end;
   end;
@@ -135,11 +135,11 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.EllipseInRectFilled(Rect);
-      dmSubPixel : Render.SPEllipseInRectFilled(Rect);
+      dmSubPixel : Render.FPEllipseInRectFilled(Rect);
       dmFullPixel : Render.FPEllipseInRectFilled(Rect);
     otherwise
       Render.EllipseInRectFilled(Rect);
-      Render.SPEllipseInRectFilled(Rect);
+      Render.FPEllipseInRectFilled(Rect);
       Render.FPEllipseInRectFilled(Rect);
     end;
   end;
@@ -147,11 +147,11 @@ begin
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
       dmDefault : Render.EllipseInRect(Rect, BorderColor, FillColor);
-      dmSubPixel : Render.SPEllipseInRect(Rect, BorderColor, FillColor);
+      dmSubPixel : Render.FPEllipseInRect(Rect, BorderColor, FillColor);
       dmFullPixel : Render.FPEllipseInRect(Rect, BorderColor, FillColor);
     otherwise
       Render.EllipseInRect(Rect, BorderColor, FillColor);
-      Render.SPEllipseInRect(Rect, BorderColor, FillColor);
+      Render.FPEllipseInRect(Rect, BorderColor, FillColor);
       Render.FPEllipseInRect(Rect, BorderColor, FillColor);
     end;
 

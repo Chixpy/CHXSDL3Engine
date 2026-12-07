@@ -118,10 +118,10 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.QuadBorder(Points);
-      dmSubPixel : Render.SPQuadBorder(Points);
+      dmSubPixel : Render.FPQuadBorder(Points);
     otherwise
       Render.QuadBorder(Points);
-      Render.SPQuadBorder(Points);
+      Render.FPQuadBorder(Points);
     end;
   end;
 
@@ -130,20 +130,20 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.QuadFilled(Points);
-      dmSubPixel : Render.SPQuadFilled(Points);
+      dmSubPixel : Render.FPQuadFilled(Points);
     otherwise
       Render.QuadFilled(Points);
-      Render.SPQuadFilled(Points);
+      Render.FPQuadFilled(Points);
     end;
   end;
 
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
       dmDefault : Render.Quad(Points, BorderColor, FillColor);
-      dmSubPixel : Render.SPQuad(Points, BorderColor, FillColor);
+      dmSubPixel : Render.FPQuad(Points, BorderColor, FillColor);
     otherwise
       Render.Quad(Points, BorderColor, FillColor);
-      Render.SPQuad(Points, BorderColor, FillColor);
+      Render.FPQuad(Points, BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;

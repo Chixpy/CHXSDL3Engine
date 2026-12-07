@@ -23,10 +23,10 @@ type
   published
     procedure TestRectAndFrame;
     procedure TestFPRectRef;
-    procedure TestSPRectRef;
+    procedure TestRectRef;
     procedure TestFPFrameRef;
     procedure TestFrameWidthsRef;
-    procedure TestSPFrameRef;
+    procedure TestFrameRef;
   end;
 
 implementation
@@ -60,14 +60,14 @@ begin
   MustTrue(Capture(A), Msg + ': capture FPFrameFilled');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(RX, RY, RW - BR, BT),
-    Msg + ': SPRectFilled top band');
-  MustTrue(FRender.SPRectFilled(RX, RY + BT, BL, RH - BT),
-    Msg + ': SPRectFilled left band');
-  MustTrue(FRender.SPRectFilled(RX + RW - BR, RY, BR, RH - BB),
-    Msg + ': SPRectFilled right band');
-  MustTrue(FRender.SPRectFilled(RX + BL, RY + RH - BB,
-    RW - BL, BB), Msg + ': SPRectFilled bottom band');
+  MustTrue(FRender.RectFilled(RX, RY, RW - BR, BT),
+    Msg + ': RectFilled top band');
+  MustTrue(FRender.RectFilled(RX, RY + BT, BL, RH - BT),
+    Msg + ': RectFilled left band');
+  MustTrue(FRender.RectFilled(RX + RW - BR, RY, BR, RH - BB),
+    Msg + ': RectFilled right band');
+  MustTrue(FRender.RectFilled(RX + BL, RY + RH - BB,
+    RW - BL, BB), Msg + ': RectFilled bottom band');
   MustTrue(Capture(B), Msg + ': capture rounded bands');
   CheckFrameEqual(A, B, Msg + ': FPFrameFilled opposite-edge rounding');
 end;
@@ -87,10 +87,10 @@ begin
   MustTrue(FRender.FPRectFilled(X, Y, W, H), Msg + ': FPRectFilled');
   MustTrue(Capture(A), Msg + ': capture FPRectFilled');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(RoundedX, RoundedY,
+  MustTrue(FRender.RectFilled(RoundedX, RoundedY,
     RoundedRight - RoundedX, RoundedBottom - RoundedY),
-    Msg + ': SPRectFilled rounded edges');
-  MustTrue(Capture(B), Msg + ': capture SPRectFilled rounded edges');
+    Msg + ': RectFilled rounded edges');
+  MustTrue(Capture(B), Msg + ': capture RectFilled rounded edges');
   CheckFrameEqual(A, B, Msg + ': FPRectFilled opposite-edge rounding');
 end;
 
@@ -102,7 +102,7 @@ begin
 
   // Filled rect: X + W and Y + H are not included.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(10, 10, 20, 20), 'SPRectFilled');
+  MustTrue(FRender.RectFilled(10, 10, 20, 20), 'RectFilled');
   MustTrue(Capture(F), 'capture filled rect');
   CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'rect top-left');
   CheckPixel(F, 29, 29, kRedR, kRedG, kRedB, kTol, 'rect bottom-right');
@@ -114,7 +114,7 @@ begin
 
   // Rect border (centered stroke: -0.5/+1 => raw 9.5,9.5,21,21).
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectBorder(10, 10, 20, 20), 'SPRectBorder');
+  MustTrue(FRender.RectBorder(10, 10, 20, 20), 'RectBorder');
   MustTrue(Capture(F), 'capture rect border');
   CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, 'border top-left');
   CheckPixel(F, 29, 9, kRedR, kRedG, kRedB, kTol, 'border top-right');
@@ -127,8 +127,8 @@ begin
 
   // Negative W/H filled rect.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(30, 30, -20, -20),
-    'SPRectFilled negative');
+  MustTrue(FRender.RectFilled(30, 30, -20, -20),
+    'RectFilled negative');
   MustTrue(Capture(F), 'capture negative filled rect');
   CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'negative rect top-left');
   CheckPixel(F, 29, 29, kRedR, kRedG, kRedB, kTol,
@@ -138,7 +138,7 @@ begin
 
   // FrameFilled: a 4 px band around a hole.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 4), 'SPFrameFilled');
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 4), 'FrameFilled');
   MustTrue(Capture(F), 'capture frame filled');
   CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame top-left');
   CheckPixel(F, 22, 22, kRedR, kRedG, kRedB, kTol, 'frame top band');
@@ -162,35 +162,35 @@ begin
   MustTrue(FRender.FPRectFilled(10, 10, 20, 20), 'FPRectFilled int');
   MustTrue(Capture(A), 'capture FPRectFilled int');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(10, 10, 20, 20), 'SPRectFilled int');
-  MustTrue(Capture(B), 'capture SPRectFilled int');
-  CheckFrameEqual(A, B, 'FPRectFilled integer == SPRectFilled');
+  MustTrue(FRender.RectFilled(10, 10, 20, 20), 'RectFilled int');
+  MustTrue(Capture(B), 'capture RectFilled int');
+  CheckFrameEqual(A, B, 'FPRectFilled integer == RectFilled');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectBorder(10, 10, 20, 20), 'FPRectBorder int');
   MustTrue(Capture(A), 'capture FPRectBorder int');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectBorder(10, 10, 20, 20), 'SPRectBorder int');
-  MustTrue(Capture(B), 'capture SPRectBorder int');
-  CheckFrameEqual(A, B, 'FPRectBorder integer == SPRectBorder');
+  MustTrue(FRender.RectBorder(10, 10, 20, 20), 'RectBorder int');
+  MustTrue(Capture(B), 'capture RectBorder int');
+  CheckFrameEqual(A, B, 'FPRectBorder integer == RectBorder');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFillOnly(10, 10, 20, 20), 'FPRectFillOnly int');
   MustTrue(Capture(A), 'capture FPRectFillOnly int');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFillOnly(10, 10, 20, 20), 'SPRectFillOnly int');
-  MustTrue(Capture(B), 'capture SPRectFillOnly int');
-  CheckFrameEqual(A, B, 'FPRectFillOnly integer == SPRectFillOnly');
+  MustTrue(FRender.RectFillOnly(10, 10, 20, 20), 'RectFillOnly int');
+  MustTrue(Capture(B), 'capture RectFillOnly int');
+  CheckFrameEqual(A, B, 'FPRectFillOnly integer == RectFillOnly');
 
   ClearBlack;
   MustTrue(FRender.FPRect(10, 10, 20, 20,
     SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'FPRect int');
   MustTrue(Capture(A), 'capture FPRect int');
   ClearBlack;
-  MustTrue(FRender.SPRect(10, 10, 20, 20,
-    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect int');
-  MustTrue(Capture(B), 'capture SPRect int');
-  CheckFrameEqual(A, B, 'FPRect integer == SPRect');
+  MustTrue(FRender.Rect(10, 10, 20, 20,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Rect int');
+  MustTrue(Capture(B), 'capture Rect int');
+  CheckFrameEqual(A, B, 'FPRect integer == Rect');
 
   // Full Pixel rounds X/Y/W/H; W/H use rounded opposite edges, not round(W/H).
   CheckFPRectFilled(10.4, 20.4, 10.4, 10.4, 'fractional');
@@ -224,10 +224,10 @@ begin
     'FPRectBorder frac');
   MustTrue(Capture(A), 'capture FPRectBorder frac');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectBorder(RoundedX, RoundedY,
+  MustTrue(FRender.RectBorder(RoundedX, RoundedY,
     RoundedRight - RoundedX, RoundedBottom - RoundedY),
-    'SPRectBorder rounded');
-  MustTrue(Capture(B), 'capture SPRectBorder rounded');
+    'RectBorder rounded');
+  MustTrue(Capture(B), 'capture RectBorder rounded');
   CheckFrameEqual(A, B, 'FPRectBorder rounded edges');
 
   ClearBlack; SetRed;
@@ -235,10 +235,10 @@ begin
     'FPRectFillOnly frac');
   MustTrue(Capture(A), 'capture FPRectFillOnly frac');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFillOnly(RoundedX, RoundedY,
+  MustTrue(FRender.RectFillOnly(RoundedX, RoundedY,
     RoundedRight - RoundedX, RoundedBottom - RoundedY),
-    'SPRectFillOnly rounded');
-  MustTrue(Capture(B), 'capture SPRectFillOnly rounded');
+    'RectFillOnly rounded');
+  MustTrue(Capture(B), 'capture RectFillOnly rounded');
   CheckFrameEqual(A, B, 'FPRectFillOnly rounded edges');
 
   ClearBlack;
@@ -246,10 +246,10 @@ begin
     SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'FPRect frac');
   MustTrue(Capture(A), 'capture FPRect frac');
   ClearBlack;
-  MustTrue(FRender.SPRect(RoundedX, RoundedY,
+  MustTrue(FRender.Rect(RoundedX, RoundedY,
     RoundedRight - RoundedX, RoundedBottom - RoundedY,
-    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect rounded');
-  MustTrue(Capture(B), 'capture SPRect rounded');
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Rect rounded');
+  MustTrue(Capture(B), 'capture Rect rounded');
   CheckFrameEqual(A, B, 'FPRect rounded edges');
 
   // No corner double-alpha, and no drawing outside render bounds.
@@ -285,14 +285,14 @@ begin
   MustTrue(CountNonBg(A) = 1, 'FPRectFillOnly 2x2 one pixel');
 end;
 
-procedure cPrimPixelRectFrameTests.TestSPRectRef;
+procedure cPrimPixelRectFrameTests.TestRectRef;
 var
   F, G: TFrame;
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectBorder(10, 10, 20, 20), 'SPRectBorder int');
+  MustTrue(FRender.RectBorder(10, 10, 20, 20), 'RectBorder int');
   MustTrue(Capture(F), 'capture rect border int');
   // Centered stroke: raw (9.5,9.5,21,21) -> bbox (9,9)-(29,29)
   CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, 'rb tl');
@@ -301,7 +301,7 @@ begin
   CheckBounds(F, 9, 9, 29, 29, 'rb bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectBorder(10, 10, 1, 20), 'SPRectBorder W<2');
+  MustTrue(FRender.RectBorder(10, 10, 1, 20), 'RectBorder W<2');
   MustTrue(Capture(F), 'capture rb W<2');
   // Centered stroke: raw (9.5,9.5,2,21), guard (W<=2) => filled raw rect.
   CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, 'rb W<2 tl');
@@ -309,95 +309,95 @@ begin
   CheckBounds(F, 9, 9, 10, 29, 'rb W<2 bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(30, 30, -20, -20), 'SPRectFilled neg');
+  MustTrue(FRender.RectFilled(30, 30, -20, -20), 'RectFilled neg');
   MustTrue(Capture(F), 'capture rect neg');
   CheckBounds(F, 10, 10, 29, 29, 'rect neg bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(10.5, 10.5, 10, 10), 'SPRectFilled frac');
+  MustTrue(FRender.RectFilled(10.5, 10.5, 10, 10), 'RectFilled frac');
   MustTrue(Capture(F), 'capture rect frac');
   CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'rect frac tl');
   CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'rect frac inside br');
   CheckBoundsTol(F, 10, 10, 20, 20, 1, 'rect frac bbox');
 
   ClearBlack;
-  MustTrue(FRender.SPRect(50, 50, 20, 20,
-    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect colors');
-  MustTrue(Capture(F), 'capture SPRect colors');
+  MustTrue(FRender.Rect(50, 50, 20, 20,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Rect colors');
+  MustTrue(Capture(F), 'capture Rect colors');
   // Centered stroke: border outer edge at (49,49), inner fill starts at (50.5,50.5).
-  CheckPixel(F, 49, 49, 128, 0, 0, kAlphaTol, 'SPRect corner border');
-  CheckPixel(F, 60, 60, 0, 0, 128, kAlphaTol, 'SPRect fill center');
+  CheckPixel(F, 49, 49, 128, 0, 0, kAlphaTol, 'Rect corner border');
+  CheckPixel(F, 60, 60, 0, 0, 128, kAlphaTol, 'Rect fill center');
 
   // W/H 0,1,2.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(10, 10, 0, 10), 'SPRectFilled W0');
+  MustTrue(FRender.RectFilled(10, 10, 0, 10), 'RectFilled W0');
   MustTrue(Capture(F), 'capture W0');
   MustTrue(CountNonBg(F) = 0, 'W0 empty');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(10, 10, 1, 1), 'SPRectFilled 1x1');
+  MustTrue(FRender.RectFilled(10, 10, 1, 1), 'RectFilled 1x1');
   MustTrue(Capture(F), 'capture 1x1');
   CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, '1x1 pixel');
   MustTrue(CountNonBg(F) = 1, '1x1 count');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectBorder(10, 10, 2, 2), 'SPRectBorder 2x2');
+  MustTrue(FRender.RectBorder(10, 10, 2, 2), 'RectBorder 2x2');
   MustTrue(Capture(F), 'capture 2x2');
   // Centered stroke: raw (9.5,9.5,3,3) -> 3x3 outline.
   CheckPixel(F, 9, 9, kRedR, kRedG, kRedB, kTol, '2x2 tl');
   CheckPixel(F, 11, 11, kRedR, kRedG, kRedB, kTol, '2x2 br');
   MustTrue(CountNonBg(F) = 8, '2x2 count');
 
-  // SPRect* are simple wrappers with exactly the same pixels as Rect*.
+  // Rect* are simple wrappers with exactly the same pixels as Rect*.
   ClearBlack; SetRed;
   MustTrue(FRender.RectBorder(10.4, 10.4, 10.4, 10.4), 'RectBorder ref');
   MustTrue(Capture(F), 'capture RectBorder ref');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectBorder(10.4, 10.4, 10.4, 10.4),
-    'SPRectBorder wrapper');
-  MustTrue(Capture(G), 'capture SPRectBorder wrapper');
-  CheckFrameEqual(F, G, 'SPRectBorder == RectBorder');
+  MustTrue(FRender.RectBorder(10.4, 10.4, 10.4, 10.4),
+    'RectBorder wrapper');
+  MustTrue(Capture(G), 'capture RectBorder wrapper');
+  CheckFrameEqual(F, G, 'RectBorder == RectBorder');
 
   ClearBlack; SetRed;
   MustTrue(FRender.RectFilled(10.4, 10.4, 10.4, 10.4), 'RectFilled ref');
   MustTrue(Capture(F), 'capture RectFilled ref');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(10.4, 10.4, 10.4, 10.4),
-    'SPRectFilled wrapper');
-  MustTrue(Capture(G), 'capture SPRectFilled wrapper');
-  CheckFrameEqual(F, G, 'SPRectFilled == RectFilled');
+  MustTrue(FRender.RectFilled(10.4, 10.4, 10.4, 10.4),
+    'RectFilled wrapper');
+  MustTrue(Capture(G), 'capture RectFilled wrapper');
+  CheckFrameEqual(F, G, 'RectFilled == RectFilled');
 
   ClearBlack; SetRed;
   MustTrue(FRender.RectFillOnly(10.4, 10.4, 10.4, 10.4),
     'RectFillOnly ref');
   MustTrue(Capture(F), 'capture RectFillOnly ref');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFillOnly(10.4, 10.4, 10.4, 10.4),
-    'SPRectFillOnly wrapper');
-  MustTrue(Capture(G), 'capture SPRectFillOnly wrapper');
-  CheckFrameEqual(F, G, 'SPRectFillOnly == RectFillOnly');
+  MustTrue(FRender.RectFillOnly(10.4, 10.4, 10.4, 10.4),
+    'RectFillOnly wrapper');
+  MustTrue(Capture(G), 'capture RectFillOnly wrapper');
+  CheckFrameEqual(F, G, 'RectFillOnly == RectFillOnly');
 
   ClearBlack;
   MustTrue(FRender.Rect(10.4, 10.4, 10.4, 10.4,
     SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Rect ref');
   MustTrue(Capture(F), 'capture Rect ref');
   ClearBlack;
-  MustTrue(FRender.SPRect(10.4, 10.4, 10.4, 10.4,
-    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPRect wrapper');
-  MustTrue(Capture(G), 'capture SPRect wrapper');
-  CheckFrameEqual(F, G, 'SPRect == Rect');
+  MustTrue(FRender.Rect(10.4, 10.4, 10.4, 10.4,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Rect wrapper');
+  MustTrue(Capture(G), 'capture Rect wrapper');
+  CheckFrameEqual(F, G, 'Rect == Rect');
 
-  // No W/H rounding in SPRect*, subpixel positions preserved, negatives match.
+  // No W/H rounding in Rect*, subpixel positions preserved, negatives match.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPRectFilled(10.4, 10.4, 10.4, 10.4),
-    'SPRectFilled no rounding');
-  MustTrue(Capture(F), 'capture SPRectFilled no rounding');
+  MustTrue(FRender.RectFilled(10.4, 10.4, 10.4, 10.4),
+    'RectFilled no rounding');
+  MustTrue(Capture(F), 'capture RectFilled no rounding');
   ClearBlack; SetRed;
   MustTrue(FRender.RectFilled(10.4, 10.4, 10.4, 10.4), 'RectFilled raw');
   MustTrue(Capture(G), 'capture RectFilled raw');
-  CheckFrameEqual(F, G, 'SPRectFilled no rounding == RectFilled');
+  CheckFrameEqual(F, G, 'RectFilled no rounding == RectFilled');
   CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol,
-    'SPRectFilled subpixel raw W/H');
+    'RectFilled subpixel raw W/H');
 end;
 
 procedure cPrimPixelRectFrameTests.TestFPFrameRef;
@@ -411,37 +411,37 @@ begin
   MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 4), 'FPFrameFilled B4');
   MustTrue(Capture(A), 'capture FPFrameFilled B4');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 4), 'SPFrameFilled B4');
-  MustTrue(Capture(B), 'capture SPFrameFilled B4');
-  CheckFrameEqual(A, B, 'FPFrameFilled integer == SPFrameFilled');
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 4), 'FrameFilled B4');
+  MustTrue(Capture(B), 'capture FrameFilled B4');
+  CheckFrameEqual(A, B, 'FPFrameFilled integer == FrameFilled');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameBorder(20, 20, 40, 30, 4), 'FPFrameBorder B4');
   MustTrue(Capture(A), 'capture FPFrameBorder B4');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameBorder(20, 20, 40, 30, 4), 'SPFrameBorder B4');
-  MustTrue(Capture(B), 'capture SPFrameBorder B4');
-  CheckFrameEqual(A, B, 'FPFrameBorder integer == SPFrameBorder');
+  MustTrue(FRender.FrameBorder(20, 20, 40, 30, 4), 'FrameBorder B4');
+  MustTrue(Capture(B), 'capture FrameBorder B4');
+  CheckFrameEqual(A, B, 'FPFrameBorder integer == FrameBorder');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFillOnly(20, 20, 40, 30, 4),
     'FPFrameFillOnly B4');
   MustTrue(Capture(A), 'capture FPFrameFillOnly B4');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFillOnly(20, 20, 40, 30, 4),
-    'SPFrameFillOnly B4');
-  MustTrue(Capture(B), 'capture SPFrameFillOnly B4');
-  CheckFrameEqual(A, B, 'FPFrameFillOnly integer == SPFrameFillOnly');
+  MustTrue(FRender.FrameFillOnly(20, 20, 40, 30, 4),
+    'FrameFillOnly B4');
+  MustTrue(Capture(B), 'capture FrameFillOnly B4');
+  CheckFrameEqual(A, B, 'FPFrameFillOnly integer == FrameFillOnly');
 
   ClearBlack;
   MustTrue(FRender.FPFrame(20, 20, 40, 30, 4,
     SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'FPFrame B4');
   MustTrue(Capture(A), 'capture FPFrame B4');
   ClearBlack;
-  MustTrue(FRender.SPFrame(20, 20, 40, 30, 4,
-    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'SPFrame B4');
-  MustTrue(Capture(B), 'capture SPFrame B4');
-  CheckFrameEqual(A, B, 'FPFrame integer == SPFrame');
+  MustTrue(FRender.Frame(20, 20, 40, 30, 4,
+    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Frame B4');
+  MustTrue(Capture(B), 'capture Frame B4');
+  CheckFrameEqual(A, B, 'FPFrame integer == Frame');
 
   // No corner receives alpha twice; every corner belongs to one band.
   // Centered stroke border shifts top/left edge by -1 (raw -0.5/+1 formula).
@@ -495,29 +495,29 @@ begin
   MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 0), 'FPFrameFilled B0');
   MustTrue(Capture(A), 'capture FPFrameFilled B0');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 0), 'SPFrameFilled B0');
-  MustTrue(Capture(B), 'capture SPFrameFilled B0');
-  CheckFrameEqual(A, B, 'FPFrameFilled B0 == SPFrameFilled B0');
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 0), 'FrameFilled B0');
+  MustTrue(Capture(B), 'capture FrameFilled B0');
+  CheckFrameEqual(A, B, 'FPFrameFilled B0 == FrameFilled B0');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, -2),
     'FPFrameFilled B-2');
   MustTrue(Capture(A), 'capture FPFrameFilled B-2');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, -2),
-    'SPFrameFilled B-2');
-  MustTrue(Capture(B), 'capture SPFrameFilled B-2');
-  CheckFrameEqual(A, B, 'FPFrameFilled B-2 == SPFrameFilled B-2');
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, -2),
+    'FrameFilled B-2');
+  MustTrue(Capture(B), 'capture FrameFilled B-2');
+  CheckFrameEqual(A, B, 'FPFrameFilled B-2 == FrameFilled B-2');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 20),
     'FPFrameFilled large BWidth');
   MustTrue(Capture(A), 'capture FPFrameFilled large BWidth');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 20),
-    'SPFrameFilled large BWidth');
-  MustTrue(Capture(B), 'capture SPFrameFilled large BWidth');
-  CheckFrameEqual(A, B, 'FPFrameFilled large == SPFrameFilled large');
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 20),
+    'FrameFilled large BWidth');
+  MustTrue(Capture(B), 'capture FrameFilled large BWidth');
+  CheckFrameEqual(A, B, 'FPFrameFilled large == FrameFilled large');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFillOnly(20, 20, 40, 30, 2),
@@ -583,10 +583,10 @@ begin
     'FrameFilled WH');
   MustTrue(Capture(A), 'capture FrameFilled WH');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 2, 4),
-    'SPFrameFilled WH');
-  MustTrue(Capture(B), 'capture SPFrameFilled WH');
-  CheckFrameEqual(A, B, 'FrameFilled WH == SPFrameFilled WH');
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 2, 4),
+    'FrameFilled WH');
+  MustTrue(Capture(B), 'capture FrameFilled WH');
+  CheckFrameEqual(A, B, 'FrameFilled WH == FrameFilled WH');
   CheckPixel(A, 20, 20, kRedR, kRedG, kRedB, kTol, 'WH upper-left');
   CheckPixel(A, 58, 20, kRedR, kRedG, kRedB, kTol, 'WH upper-right');
   CheckPixel(A, 58, 49, kRedR, kRedG, kRedB, kTol, 'WH lower-right');
@@ -625,10 +625,10 @@ begin
   CheckPixel(A, 19, 24, kRedR, kRedG, kRedB, kTol, 'LTRB left lower-left');
   CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'LTRB hole');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(SDLFRect(20, 20, 40, 30),
-    2, 3, 4, 5), 'SPFrameFilled LTRB');
-  MustTrue(Capture(B), 'capture SPFrameFilled LTRB');
-  CheckFrameEqual(A, B, 'FrameFilled LTRB == SPFrameFilled LTRB');
+  MustTrue(FRender.FrameFilled(SDLFRect(20, 20, 40, 30),
+    2, 3, 4, 5), 'FrameFilled LTRB');
+  MustTrue(Capture(B), 'capture FrameFilled LTRB');
+  CheckFrameEqual(A, B, 'FrameFilled LTRB == FrameFilled LTRB');
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFilled(20, 20, 40, 30, 2, 3, 4, 5),
     'FPFrameFilled LTRB');
@@ -646,20 +646,20 @@ begin
   CheckPixel(A, 20, 22, kRedR, kRedG, kRedB, kTol, 'WH border inner tl');
   CheckPixel(A, 30, 30, 0, 0, 0, kTol, 'WH border hole');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameBorder(20, 20, 40, 30, 2, 4),
-    'SPFrameBorder WH');
-  MustTrue(Capture(B), 'capture SPFrameBorder WH');
-  CheckFrameEqual(A, B, 'FrameBorder WH == SPFrameBorder WH');
+  MustTrue(FRender.FrameBorder(20, 20, 40, 30, 2, 4),
+    'FrameBorder WH');
+  MustTrue(Capture(B), 'capture FrameBorder WH');
+  CheckFrameEqual(A, B, 'FrameBorder WH == FrameBorder WH');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FrameFillOnly(20, 20, 40, 30, 4, 6),
     'FrameFillOnly WH');
   MustTrue(Capture(A), 'capture FrameFillOnly WH');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFillOnly(20, 20, 40, 30, 4, 6),
-    'SPFrameFillOnly WH');
-  MustTrue(Capture(B), 'capture SPFrameFillOnly WH');
-  CheckFrameEqual(A, B, 'FrameFillOnly WH == SPFrameFillOnly WH');
+  MustTrue(FRender.FrameFillOnly(20, 20, 40, 30, 4, 6),
+    'FrameFillOnly WH');
+  MustTrue(Capture(B), 'capture FrameFillOnly WH');
+  CheckFrameEqual(A, B, 'FrameFillOnly WH == FrameFillOnly WH');
   CheckPixel(A, 19, 19, 0, 0, 0, kTol, 'WH fill-only excludes outer tl');
 
   // Full Frame with different colors/color stack and asymmetric widths.
@@ -669,39 +669,39 @@ begin
     'Frame WH colors');
   MustTrue(Capture(A), 'capture Frame WH colors');
   ClearBlack;
-  MustTrue(FRender.SPFrame(20, 20, 40, 30, 4, 6,
+  MustTrue(FRender.Frame(20, 20, 40, 30, 4, 6,
     SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)),
-    'SPFrame WH colors');
-  MustTrue(Capture(B), 'capture SPFrame WH colors');
-  CheckFrameEqual(A, B, 'Frame WH colors == SPFrame WH colors');
+    'Frame WH colors');
+  MustTrue(Capture(B), 'capture Frame WH colors');
+  CheckFrameEqual(A, B, 'Frame WH colors == Frame WH colors');
 end;
 
-procedure cPrimPixelRectFrameTests.TestSPFrameRef;
+procedure cPrimPixelRectFrameTests.TestFrameRef;
 var
   F, G: TFrame;
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(20, 20, 40, 30, 4), 'SPFrameFilled B4');
+  MustTrue(FRender.FrameFilled(20, 20, 40, 30, 4), 'FrameFilled B4');
   MustTrue(Capture(F), 'capture frame B4');
   CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame tl');
   CheckPixel(F, 40, 40, 0, 0, 0, kTol, 'frame hole');
   CheckBounds(F, 19, 19, 59, 49, 'frame B4 bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 0), 'SPFrameBorder B0');
+  MustTrue(FRender.FrameBorder(20, 20, 20, 20, 0), 'FrameBorder B0');
   MustTrue(Capture(F), 'capture frame border B0');
   MustTrue(CountNonBg(F) = 0, 'frame border B0 empty');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(20, 20, 20, 20, 0), 'SPFrameFilled B0');
+  MustTrue(FRender.FrameFilled(20, 20, 20, 20, 0), 'FrameFilled B0');
   MustTrue(Capture(F), 'capture frame filled B0');
   MustTrue(CountNonBg(F) = 0, 'frame filled B0 empty');
 
   // BWidth=1 draws the 1px bands directly.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 1), 'SPFrameBorder B1');
+  MustTrue(FRender.FrameBorder(20, 20, 20, 20, 1), 'FrameBorder B1');
   MustTrue(Capture(F), 'capture frame border B1');
   CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame B1 tl');
   CheckPixel(F, 39, 39, kRedR, kRedG, kRedB, kTol, 'frame B1 br');
@@ -710,7 +710,7 @@ begin
 
   // BWidth=2 draws the two adjacent 1px rectangle borders.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 2), 'SPFrameBorder B2');
+  MustTrue(FRender.FrameBorder(20, 20, 20, 20, 2), 'FrameBorder B2');
   MustTrue(Capture(F), 'capture frame border B2');
   CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame B2 outer tl');
   CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame B2 inner tl');
@@ -721,7 +721,7 @@ begin
 
   // The inner border is the last pixel of the BWidth-wide band.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameBorder(20, 20, 40, 30, 4), 'SPFrameBorder B4');
+  MustTrue(FRender.FrameBorder(20, 20, 40, 30, 4), 'FrameBorder B4');
   MustTrue(Capture(F), 'capture frame border B4');
   CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame B4 outer tl');
   CheckPixel(F, 22, 22, kRedR, kRedG, kRedB, kTol, 'frame B4 inner tl');
@@ -733,35 +733,35 @@ begin
 
   // Negative border widths are passed through to FrameFilled.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameBorder(40, 40, 20, 20, -2), 'SPFrameBorder B-2');
+  MustTrue(FRender.FrameBorder(40, 40, 20, 20, -2), 'FrameBorder B-2');
   MustTrue(Capture(F), 'capture frame border B-2');
   ClearBlack; SetRed;
   MustTrue(FRender.FrameFilled(40, 40, 20, 20, -2), 'FrameFilled B-2');
   MustTrue(Capture(G), 'capture default frame filled B-2');
-  CheckFrameEqual(F, G, 'SPFrameBorder B-2 == FrameFilled');
+  CheckFrameEqual(F, G, 'FrameBorder B-2 == FrameFilled');
 
   // Negative widths are passed through unchanged; SP just delegates.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFilled(40, 40, 20, 20, -2), 'SPFrameFilled B-2');
+  MustTrue(FRender.FrameFilled(40, 40, 20, 20, -2), 'FrameFilled B-2');
   MustTrue(Capture(F), 'capture frame filled B-2');
   ClearBlack; SetRed;
   MustTrue(FRender.FrameFilled(40, 40, 20, 20, -2), 'FrameFilled B-2');
   MustTrue(Capture(G), 'capture default frame filled B-2');
-  CheckFrameEqual(F, G, 'SPFrameFilled B-2 == FrameFilled');
+  CheckFrameEqual(F, G, 'FrameFilled B-2 == FrameFilled');
 
   // Fill-only widths <= 2 leave no interior to paint.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFillOnly(40, 40, 20, 20, -2), 'SPFrameFillOnly B-2');
+  MustTrue(FRender.FrameFillOnly(40, 40, 20, 20, -2), 'FrameFillOnly B-2');
   MustTrue(Capture(F), 'capture frame fillonly B-2');
   MustTrue(CountNonBg(F) = 0, 'frame fo B-2 empty');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFillOnly(40, 40, 20, 20, -3), 'SPFrameFillOnly B-3');
+  MustTrue(FRender.FrameFillOnly(40, 40, 20, 20, -3), 'FrameFillOnly B-3');
   MustTrue(Capture(F), 'capture frame fillonly B-3');
   MustTrue(CountNonBg(F) = 0, 'frame fo B-3 empty');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameBorder(20, 20, 20, 20, 10), 'SPFrameBorder big');
+  MustTrue(FRender.FrameBorder(20, 20, 20, 20, 10), 'FrameBorder big');
   MustTrue(Capture(F), 'capture frame big');
   CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame big outer tl');
   CheckPixel(F, 39, 39, kRedR, kRedG, kRedB, kTol, 'frame big outer br');
@@ -769,14 +769,14 @@ begin
   CheckBounds(F, 19, 19, 39, 39, 'frame big bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFillOnly(20, 20, 20, 20, 2), 'SPFrameFillOnly B2');
+  MustTrue(FRender.FrameFillOnly(20, 20, 20, 20, 2), 'FrameFillOnly B2');
   MustTrue(Capture(F), 'capture frame fo B2');
   // Centered model: B=2 leaves 1px inner fill band.
   MustTrue(CountNonBg(F) > 0, 'frame fo B2 not empty');
 
   // BWidth=3 leaves a 1px interior between the two borders.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPFrameFillOnly(20, 20, 20, 20, 3), 'SPFrameFillOnly B3');
+  MustTrue(FRender.FrameFillOnly(20, 20, 20, 20, 3), 'FrameFillOnly B3');
   MustTrue(Capture(F), 'capture frame fo B3');
   // Centered model: fill-only inset is +0.5/-1.
   CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'frame fo B3 inner tl');
@@ -786,8 +786,8 @@ begin
 
   // Frame reconstructs the full band from border + fill-only colors.
   ClearBlack;
-  MustTrue(FRender.SPFrame(20, 20, 40, 30, 4,
-    SDLFColor(1, 0, 0, 1), SDLFColor(0, 0, 1, 1)), 'SPFrame B4 colors');
+  MustTrue(FRender.Frame(20, 20, 40, 30, 4,
+    SDLFColor(1, 0, 0, 1), SDLFColor(0, 0, 1, 1)), 'Frame B4 colors');
   MustTrue(Capture(F), 'capture frame B4 colors');
   CheckPixel(F, 19, 19, kRedR, kRedG, kRedB, kTol, 'frame colors outer tl');
   CheckPixel(F, 21, 21, 0, 0, 255, kTol, 'frame colors fill tl');

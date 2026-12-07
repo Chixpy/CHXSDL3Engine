@@ -58,34 +58,34 @@ begin
 end;
 
 {
-  SPPolygon
+  FPPolygon
 }
 
-function cCHXSDL3Renderer.SPPolygonUnsafe(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygonUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt; const BorderC, FillC: TSDL_FColor): Boolean;
 begin
   Result := PushDrawColor(FillC);
 
   if BorderC = FillC then
   begin
-    Result := SPPolygonFilledUnsafe(PArr, idxFirst, Count)
+    Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count)
       and Result;
     Exit(PopDrawColor and Result);
   end;
 
   if FillC.A > 0 then
-    Result := SPPolygonFillOnlyUnsafe(PArr, idxFirst, Count)
+    Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count)
       and Result;
 
   if BorderC.A > 0 then
     Result := SetDrawColor(BorderC) // Don't Push
-      and SPPolygonBorderUnsafe(PArr, idxFirst, Count)
+      and FPPolygonBorderUnsafe(PArr, idxFirst, Count)
       and Result;
 
   Result := PopDrawColor and Result;
 end;
 
-function cCHXSDL3Renderer.SPPolygon(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygon(const PArr: TSDLFPointDynArray;
   const idxFirst : CInt; Count : CInt; const BorderC, FillC: TSDL_FColor)
   : Boolean; overload;
 begin
@@ -93,13 +93,13 @@ begin
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
   if Count <= 0 then Exit;
 
-  Result := SPPolygonUnsafe(PArr, idxFirst, Count, BorderC, FillC);
+  Result := FPPolygonUnsafe(PArr, idxFirst, Count, BorderC, FillC);
 end;
 
-function cCHXSDL3Renderer.SPPolygon(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygon(const PArr: TSDLFPointDynArray;
   const BorderC, FillC: TSDL_FColor): Boolean;
 begin
-  Result := SPPolygon(PArr, 0, 0, BorderC, FillC);
+  Result := FPPolygon(PArr, 0, 0, BorderC, FillC);
 end;
 
 {
@@ -136,17 +136,17 @@ begin
 end;
 
 {
-  SPPolygonBorder
+  FPPolygonBorder
 }
 
-function cCHXSDL3Renderer.SPPolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
-  Result := SPLinesUnsafe(PArr, 0, Length(PArr)) and
-    SPLine(PArr[High(PArr)], PArr[0], True);
+  Result := FPLinesUnsafe(PArr, 0, Length(PArr)) and
+    FPLine(PArr[High(PArr)], PArr[0], True);
 end;
 
-function cCHXSDL3Renderer.SPPolygonBorder(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygonBorder(const PArr: TSDLFPointDynArray;
   const idxFirst : CInt; Count : CInt): Boolean;
 begin
   Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
@@ -155,10 +155,10 @@ begin
 
   case Count of
   // 0: Exit(True); It can't happen here
-  1: Result := SPPoint(PArr[idxFirst]) and Result;
-  2: Result := SPLinesUnsafe(PArr, idxFirst, Count) and Result;
+  1: Result := Point(PArr[idxFirst]) and Result;
+  2: Result := FPLinesUnsafe(PArr, idxFirst, Count) and Result;
   otherwise
-    Result := SPPolygonBorderUnsafe(PArr, idxFirst, Count) and Result;
+    Result := FPPolygonBorderUnsafe(PArr, idxFirst, Count) and Result;
   end;
 end;
 
@@ -170,7 +170,7 @@ function cCHXSDL3Renderer.PolygonFilledUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
   // ToDo: Make a proper PolygonFilledUnsafe
-  Result := SPPolygonFilledUnsafe(PArr, idxFirst, Count);
+  Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count);
 end;
 
 function cCHXSDL3Renderer.PolygonFilled(const PArr: TSDLFPointDynArray;
@@ -198,10 +198,10 @@ begin
 end;
 
 {
-  SPPolygonFilled
+  FPPolygonFilled
 }
 
-function cCHXSDL3Renderer.SPPolygonFilledUnsafe(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygonFilledUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 { Algorithm rationale & theoretical breakdown:
 
@@ -256,8 +256,8 @@ var
   SegList: Array of TCHXSDLFSegment;
   XList: Array of CFloat; // Intersection values
 begin
-  if Count = 1 then Exit(SPPoint(PArr[idxFirst]));
-  if Count = 2 then Exit(SPLinesUnsafe(PArr, idxFirst, 2));
+  if Count = 1 then Exit(Point(PArr[idxFirst]));
+  if Count = 2 then Exit(FPLinesUnsafe(PArr, idxFirst, 2));
 
   Result := True;
   SetLength(SegList, Count);
@@ -385,7 +385,7 @@ begin
   end;
 end;
 
-function cCHXSDL3Renderer.SPPolygonFilled(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygonFilled(const PArr: TSDLFPointDynArray;
   const idxFirst : CInt; Count : CInt): Boolean;
 begin
   Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
@@ -395,18 +395,18 @@ begin
   case Count of
   // 0: Exit(Result); // It can't happen
 
-  1: Result := SPPoint(PArr[idxFirst]) and Result;
+  1: Result := Point(PArr[idxFirst]) and Result;
 
-  2: Result := SPLinesUnsafe(PArr, idxFirst, 2) and Result;
+  2: Result := FPLinesUnsafe(PArr, idxFirst, 2) and Result;
 
-  // ToDo: Use optimized SPTriangleFilledUnsafe when optimized.
-  // 3: Result := SPTriangleFilledUnsafe(PArr, idxFirst);
+  // ToDo: Use optimized FPTriangleFilledUnsafe when optimized.
+  // 3: Result := FPTriangleFilledUnsafe(PArr, idxFirst);
 
   // ToDo: ¿Quads can have an optimized fill too?
-  // 4:  Result := SPQuadFilledUnsafe(PArr, idxFirst);
+  // 4:  Result := FPQuadFilledUnsafe(PArr, idxFirst);
 
   otherwise
-    Result := SPPolygonFilledUnsafe(PArr, idxFirst, Count) and Result;
+    Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count) and Result;
   end;
 end;
 
@@ -418,7 +418,7 @@ function cCHXSDL3Renderer.PolygonFillOnlyUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
   // ToDo: Make a proper Polygon Only Fill
-  Result := SPPolygonFillOnlyUnsafe(PArr, idxFirst, Count);
+  Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count);
 end;
 
 function cCHXSDL3Renderer.PolygonFillOnly(const PArr: TSDLFPointDynArray;
@@ -438,16 +438,16 @@ begin
   // ToDo: ¿Optimized Quads too?
 
   // ToDo: Make a proper Polygon Only Fill
-  Result := SPPolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
+  Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
 end;
 
 {
-  SPPolygonFillOnly
+  FPPolygonFillOnly
 }
 
-function cCHXSDL3Renderer.SPPolygonFillOnlyUnsafe(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygonFillOnlyUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
-{ See `cCHXSDL3Renderer.SPPolygonFilledUnsafe`
+{ See `cCHXSDL3Renderer.FPPolygonFilledUnsafe`
 
   Modified to draw only interior without borders and Floats.
 }
@@ -592,7 +592,7 @@ begin
   end;
 end;
 
-function cCHXSDL3Renderer.SPPolygonFillOnly(const PArr: TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPPolygonFillOnly(const PArr: TSDLFPointDynArray;
   const idxFirst : CInt; Count : CInt): Boolean;
 begin
   Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
@@ -608,7 +608,7 @@ begin
 
   // ToDo: ¿Optimized Quads too?
 
-  Result := SPPolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
+  Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
 end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

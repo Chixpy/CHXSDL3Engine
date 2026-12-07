@@ -167,34 +167,10 @@ begin
 end;
 
 {
-  SPEllipse[X]
+  FPEllipse[X]
 }
 
-function cCHXSDL3Renderer.SPEllipse(const X, Y, RX, RY: CFloat;
-  const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := PushDrawColor(FillC);
-
-  if BorderC = FillC then
-  begin
-    Result := SPEllipseFilled(X, Y, RX, RY)
-      and Result;
-    Exit(PopDrawColor and Result);
-  end;
-
-  if FillC.A > 0 then
-    Result := SPEllipseFillOnly(X, Y, RX, RY)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and SPEllipseBorder(X, Y, RX, RY)
-      and Result;
-
-  Result := PopDrawColor and Result;
-end;
-
-function cCHXSDL3Renderer.SPEllipseBorder(const X, Y: CFloat; RX, RY: CFloat)
+function cCHXSDL3Renderer.FPEllipseBorder(X, Y, RX, RY: CFloat)
   : Boolean;
 { Modification of Alois Zingl's implementation (https://zingl.github.io)
   of Bresenham's algorithm:
@@ -213,6 +189,8 @@ var
   FracRX, FracRY: CFloat;
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  RX := RoundFloat(RX); RY := RoundFloat(RY);
   RX := Abs(RX); RY := Abs(RY);
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -294,7 +272,7 @@ begin
   end;
 end;
 
-function cCHXSDL3Renderer.SPEllipseFilled(const X, Y: CFloat; RX, RY: CFloat)
+function cCHXSDL3Renderer.FPEllipseFilled(X, Y, RX, RY: CFloat)
   : Boolean;
 { Modification of Alois Zingl's implementation (https://zingl.github.io)
   of Bresenham's algorithm:
@@ -316,6 +294,8 @@ var
   FracRX, FracRY: CFloat;
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  RX := RoundFloat(RX); RY := RoundFloat(RY);
   RX := Abs(RX); RY := Abs(RY);
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -395,7 +375,7 @@ begin
   end;
 end;
 
-function cCHXSDL3Renderer.SPEllipseFillOnly(const X, Y: CFloat; RX, RY: CFloat)
+function cCHXSDL3Renderer.FPEllipseFillOnly(X, Y, RX, RY: CFloat)
   : Boolean;
 { Modification of Alois Zingl's implementation (https://zingl.github.io)
   of Bresenham's algorithm:
@@ -405,7 +385,7 @@ function cCHXSDL3Renderer.SPEllipseFillOnly(const X, Y: CFloat; RX, RY: CFloat)
   - Avoid redrawing pixels at cardinal points.
   - Fill the ellipse with horizontal lines without border. The top and bottom
     center columns belong to the border and are intentionally left to
-    `SPEllipseBorder`.
+    `FPEllipseBorder`.
   - Precalculate constant terms.
   - Use Int64 for the Bresenham error terms to avoid overflow with large
     radii (up to `MaxRasterIterations`).
@@ -417,6 +397,8 @@ var
   FracRX, FracRY: CFloat;
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  RX := RoundFloat(RX); RY := RoundFloat(RY);
   RX := Abs(RX); RY := Abs(RY);
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -510,47 +492,22 @@ begin
 
   if BorderC = FillC then
   begin
-    Result := SPEllipseFilled(aX, aY, aRX, aRY)
+    Result := FPEllipseFilled(aX, aY, aRX, aRY)
       and Result;
     Exit(PopDrawColor and Result);
   end;
 
   if FillC.A > 0 then
-    Result := SPEllipseFillOnly(aX, aY, aRX, aRY)
+    Result := FPEllipseFillOnly(aX, aY, aRX, aRY)
       and Result;
 
   if BorderC.A > 0 then
     Result := SetDrawColor(BorderC) // Don't Push
-      and SPEllipseBorder(aX, aY, aRX, aRY)
+      and FPEllipseBorder(aX, aY, aRX, aRY)
       and Result;
 
   Result := PopDrawColor and Result;
 end;
-
-function cCHXSDL3Renderer.FPEllipseBorder(const X, Y, RX, RY: CFloat)
-  : Boolean;
-begin
-  Result := SPEllipseBorder(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(RX), RoundFloat(RY));
-end;
-
-function cCHXSDL3Renderer.FPEllipseFilled(const X, Y, RX, RY: CFloat)
-  : Boolean;
-begin
-  Result := SPEllipseFilled(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(RX), RoundFloat(RY));
-end;
-
-function cCHXSDL3Renderer.FPEllipseFillOnly(const X, Y, RX, RY: CFloat)
-  : Boolean;
-begin
-  Result := SPEllipseFillOnly(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(RX), RoundFloat(RY));
-end;
-
-{
-  EllipseInRect[x]
-}
 
 function cCHXSDL3Renderer.EllipseInRect(const aRect: TSDL_FRect;
   const BorderC, FillC: TSDL_FColor; const QuadPoints : CInt): Boolean;
@@ -653,102 +610,77 @@ begin
 end;
 
 {
-  SPEllipseInRect[x]
+  FPEllipseInRect[x]
 }
 
-function cCHXSDL3Renderer.SPEllipseInRect(const aRect: TSDL_FRect;
-  const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := SPEllipseInRect(aRect.X, aRect.Y, aRect.W, aRect.H, BorderC,
-    FillC);
-end;
-
-function cCHXSDL3Renderer.SPEllipseInRect(const X, Y, W, H: CFloat;
- const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := PushDrawColor(FillC);
-
-  if BorderC = FillC then
-  begin
-    Result := SPEllipseInRectFilled(X, Y, W, H)
-      and Result;
-    Exit(PopDrawColor and Result);
-  end;
-
-  if FillC.A > 0 then
-    Result := SPEllipseInRectFillOnly(X, Y, W, H)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and SPEllipseInRectBorder(X, Y, W, H)
-      and Result;
-
-  Result := PopDrawColor and Result;
-end;
-
-function cCHXSDL3Renderer.SPEllipseInRectBorder(const aRect: TSDL_FRect)
+function cCHXSDL3Renderer.FPEllipseInRectBorder(const aRect: TSDL_FRect)
   : Boolean;
 begin
-  Result := SPEllipseInRectBorder(aRect.X, aRect.Y, aRect.W, aRect.H);
+  Result := FPEllipseInRectBorder(aRect.X, aRect.Y, aRect.W, aRect.H);
 end;
 
-function cCHXSDL3Renderer.SPEllipseInRectBorder(X, Y, W, H: CFloat)
+function cCHXSDL3Renderer.FPEllipseInRectBorder(X, Y, W, H: CFloat)
   : Boolean;
 { With integers there are algorithms to rasterize this ellipses.
 
   With floats... we can call EllipseBorder with tweaked parameters.
 }
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   // Normalizing rectangle coordinates
   if W < 0 then
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
   W := (W - 1) * 0.5; H := (H - 1) * 0.5;
-  Result := SPEllipseBorder(X + W, Y + H, W, H);
+  Result := FPEllipseBorder(X + W, Y + H, W, H);
 end;
 
-function cCHXSDL3Renderer.SPEllipseInRectFilled(const aRect: TSDL_FRect)
+function cCHXSDL3Renderer.FPEllipseInRectFilled(const aRect: TSDL_FRect)
   : Boolean;
 begin
-  Result := SPEllipseInRectFilled(aRect.X, aRect.Y, aRect.W, aRect.H);
+  Result := FPEllipseInRectFilled(aRect.X, aRect.Y, aRect.W, aRect.H);
 end;
 
-function cCHXSDL3Renderer.SPEllipseInRectFilled(X, Y, W, H: CFloat): Boolean;
+function cCHXSDL3Renderer.FPEllipseInRectFilled(X, Y, W, H: CFloat): Boolean;
 { With integers there are algorithms to rasterize this ellipses.
 
   With floats... we can call EllipseFilled with tweaked parameters.
 }
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   // Normalizing rectangle coordinates
   if W < 0 then
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
   W := (W - 1) * 0.5; H := (H - 1) * 0.5;
-  Result := SPEllipseFilled(X + W, Y + H, W, H);
+  Result := FPEllipseFilled(X + W, Y + H, W, H);
 end;
 
-function cCHXSDL3Renderer.SPEllipseInRectFillOnly(const aRect: TSDL_FRect)
+function cCHXSDL3Renderer.FPEllipseInRectFillOnly(const aRect: TSDL_FRect)
  : Boolean;
 begin
-  Result := SPEllipseInRectFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H);
+  Result := FPEllipseInRectFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H);
 end;
 
-function cCHXSDL3Renderer.SPEllipseInRectFillOnly(X, Y, W, H: CFloat): Boolean;
+function cCHXSDL3Renderer.FPEllipseInRectFillOnly(X, Y, W, H: CFloat): Boolean;
 { With integers there are algorithms to rasterize this ellipses.
 
   With floats... we can call EllipseFillOnly with tweaked parameters.
 }
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   // Normalizing rectangle coordinates
   if W < 0 then
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
   W := (W - 1) * 0.5; H := (H - 1) * 0.5;
-  Result := SPEllipseFillOnly(X + W, Y + H, W, H);
+  Result := FPEllipseFillOnly(X + W, Y + H, W, H);
 end;
 
 {
@@ -764,58 +696,23 @@ end;
 function cCHXSDL3Renderer.FPEllipseInRect(const X, Y, W, H: CFloat;
   const BorderC, FillC: TSDL_FColor): Boolean;
 begin
-  Result := SPEllipseInRect(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(W), RoundFloat(H), BorderC, FillC);
+  Result := PushDrawColor(FillC);
+
+  if BorderC = FillC then
+  begin
+    Result := FPEllipseInRectFilled(X, Y, W, H)
+      and Result;
+    Exit(PopDrawColor and Result);
+  end;
+
+  if FillC.A > 0 then
+    Result := FPEllipseInRectFillOnly(X, Y, W, H)
+      and Result;
+
+  if BorderC.A > 0 then
+    Result := SetDrawColor(BorderC) // Don't Push
+      and FPEllipseInRectBorder(X, Y, W, H)
+      and Result;
+
+  Result := PopDrawColor and Result;
 end;
-
-function cCHXSDL3Renderer.FPEllipseInRectBorder(const aRect: TSDL_FRect)
-  : Boolean;
-begin
-  Result := FPEllipseInRectBorder(aRect.x, aRect.y, aRect.w, aRect.h);
-end;
-
-function cCHXSDL3Renderer.FPEllipseInRectBorder(X, Y, W, H: CFloat): Boolean;
-begin
-  Result := SPEllipseInRectBorder(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(W), RoundFloat(H));
-end;
-
-function cCHXSDL3Renderer.FPEllipseInRectFilled(const aRect: TSDL_FRect)
-  : Boolean;
-begin
-  Result := FPEllipseInRectFilled(aRect.x, aRect.y, aRect.w, aRect.h);
-end;
-
-function cCHXSDL3Renderer.FPEllipseInRectFilled(X, Y, W, H: CFloat): Boolean;
-begin
-  Result := SPEllipseInRectFilled(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(W), RoundFloat(H));
-end;
-
-function cCHXSDL3Renderer.FPEllipseInRectFillOnly(const aRect: TSDL_FRect)
-  : Boolean;
-begin
-  Result := FPEllipseInRectFillOnly(aRect.x, aRect.y, aRect.w, aRect.h);
-end;
-
-function cCHXSDL3Renderer.FPEllipseInRectFillOnly(X, Y, W, H: CFloat): Boolean;
-begin
-  Result := SPEllipseInRectFillOnly(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(W), RoundFloat(H));
-end;
-
-{< This source is free software; you can redistribute it and/or modify it under
-  the terms of the GNU General Public License as published by the Free
-  Software Foundation; either version 3 of the License, or (at your option)
-  any later version.
-
-  This code is distributed in the hope that it will be useful, but WITHOUT ANY
-  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
-  FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
-  details.
-
-  A copy of the GNU General Public License is available on the World Wide Web
-  at <http://www.gnu.org/copyleft/gpl.html>. You can also obtain it by writing
-  to the Free Software Foundation, Inc., 59 Temple Place - Suite 330, Boston,
-  MA 02111-1307, USA.
-}

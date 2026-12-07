@@ -118,11 +118,11 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.RectBorder(aRect);
-      dmSubPixel : Render.SPRectBorder(aRect);
+      dmSubPixel : Render.RectBorder(aRect);
       dmFullPixel : Render.FPRectBorder(aRect);
     otherwise
       Render.RectBorder(aRect);
-      Render.SPRectBorder(aRect);
+      Render.RectBorder(aRect);
       Render.FPRectBorder(aRect);
     end;
   end;
@@ -132,11 +132,11 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.RectFilled(aRect);
-      dmSubPixel : Render.SPRectFilled(aRect);
+      dmSubPixel : Render.RectFilled(aRect);
       dmFullPixel : Render.FPRectFilled(aRect);
     otherwise
       Render.RectFilled(aRect);
-      Render.SPRectFilled(aRect);
+      Render.RectFilled(aRect);
       Render.FPRectFilled(aRect);
     end;
   end;
@@ -144,11 +144,11 @@ begin
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
       dmDefault : Render.Rect(aRect, BorderColor, FillColor);
-      dmSubPixel : Render.SPRect(aRect, BorderColor, FillColor);
+      dmSubPixel : Render.Rect(aRect, BorderColor, FillColor);
       dmFullPixel : Render.FPRect(aRect, BorderColor, FillColor);
     otherwise
       Render.Rect(aRect, BorderColor, FillColor);
-      Render.SPRect(aRect, BorderColor, FillColor);
+      Render.Rect(aRect, BorderColor, FillColor);
       Render.FPRect(aRect, BorderColor, FillColor);
     end;
 

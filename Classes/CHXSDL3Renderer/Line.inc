@@ -75,15 +75,19 @@ end;
   TODO: Rework this algorithm (or update FPC). For some unknown reason `X1`
     value is lost and set to 0 when -O2/3 if optimizations are activated.
 }
-function cCHXSDL3Renderer.SPLine(const X1, Y1, X2, Y2 : CFloat;
+function cCHXSDL3Renderer.FPLine(const X1, Y1, X2, Y2 : CFloat;
   const SkipFirst : Boolean) : Boolean;
 var
+  RX1, RY1, RX2, RY2 : CFloat;
   dX, dY, aDX, aDY, MaxD, t : CFloat;
   RenderMinX, RenderMinY, RenderMaxX, RenderMaxY : CFloat;
   N, i, i0 : Integer;
   PX, PY, PrevX, PrevY : CFloat;
 begin
-  dX := X2 - X1; dY := Y2 - Y1;
+  RX1 := RoundFloat(X1); RY1 := RoundFloat(Y1);
+  RX2 := RoundFloat(X2); RY2 := RoundFloat(Y2);
+
+  dX := RX2 - RX1; dY := RY2 - RY1;
   aDX := Abs(dX); aDY := Abs(dY);
   MaxD := Max(aDX, aDY);
 
@@ -98,47 +102,47 @@ begin
   // Reject invisible segments before integer rasterization. The margin
   // accounts for rounding and rasterized pixels touching the boundary.
   if GetRenderBounds(RenderMinX, RenderMinY, RenderMaxX, RenderMaxY)
-    and ((Max(X1, X2) < (RenderMinX - 1))
-      or (Min(X1, X2) > (RenderMaxX + 1))
-      or (Max(Y1, Y2) < (RenderMinY - 1))
-      or (Min(Y1, Y2) > (RenderMaxY + 1))) then
+    and ((Max(RX1, RX2) < (RenderMinX - 1))
+      or (Min(RX1, RX2) > (RenderMaxX + 1))
+      or (Max(RY1, RY2) < (RenderMinY - 1))
+      or (Min(RY1, RY2) > (RenderMaxY + 1))) then
     Exit(True);
 
   if MaxD < 1 then
   begin
     if SkipFirst then Exit(True);
-    Exit(SPPoint(X1, Y1));
+    Exit(Point(RX1, RY1));
   end;
 
   // Axis-aligned lines keep the fast rect path.
-  if SameValue(X1, X2) then
+  if SameValue(RX1, RX2) then
   begin
     if SkipFirst then
     begin
-      if Y2 > Y1 then
-        Exit(SPRectFilled(X2, Y1 + 1, 1, Y2 - Y1))
+      if RY2 > RY1 then
+        Exit(RectFilled(RX2, RY1 + 1, 1, RY2 - RY1))
       else
-        Exit(SPRectFilled(X2, Y2, 1, Y1 - Y2));
+        Exit(RectFilled(RX2, RY2, 1, RY1 - RY2));
     end;
-    if Y1 < Y2 then
-      Exit(SPRectFilled(X1, Y1, 1, Y2 - Y1 + 1))
+    if RY1 < RY2 then
+      Exit(RectFilled(RX1, RY1, 1, RY2 - RY1 + 1))
     else
-      Exit(SPRectFilled(X1, Y1 + 1, 1, Y2 - Y1 - 1));
+      Exit(RectFilled(RX1, RY1 + 1, 1, RY2 - RY1 - 1));
   end;
 
-  if SameValue(Y1, Y2) then
+  if SameValue(RY1, RY2) then
   begin
     if SkipFirst then
     begin
-      if X2 > X1 then
-        Exit(SPRectFilled(X1 + 1, Y2, X2 - X1, 1))
+      if RX2 > RX1 then
+        Exit(RectFilled(RX1 + 1, RY2, RX2 - RX1, 1))
       else
-        Exit(SPRectFilled(X2, Y2, X1 - X2, 1));
+        Exit(RectFilled(RX2, RY2, RX1 - RX2, 1));
     end;
-    if X1 < X2 then
-      Exit(SPRectFilled(X1, Y1, X2 - X1 + 1, 1))
+    if RX1 < RX2 then
+      Exit(RectFilled(RX1, RY1, RX2 - RX1 + 1, 1))
     else
-      Exit(SPRectFilled(X1 + 1, Y1, X2 - X1 - 1, 1));
+      Exit(RectFilled(RX1 + 1, RY1, RX2 - RX1 - 1, 1));
   end;
 
   N := Trunc(MaxD);
@@ -146,8 +150,8 @@ begin
   if SkipFirst then
   begin
     i0 := 1;
-    PrevX := RoundFloat(X1);
-    PrevY := RoundFloat(Y1);
+    PrevX := RoundFloat(RX1);
+    PrevY := RoundFloat(RY1);
   end
   else
   begin
@@ -158,8 +162,8 @@ begin
   for i := i0 to N do
   begin
     t := i / N;
-    PX := RoundFloat(X1 + dX * t);
-    PY := RoundFloat(Y1 + dY * t);
+    PX := RoundFloat(RX1 + dX * t);
+    PY := RoundFloat(RY1 + dY * t);
     if (PX <> PrevX) or (PY <> PrevY) then
     begin
       Result := Point(PX, PY) and Result;
@@ -169,25 +173,6 @@ begin
   end;
 end;
 {$POP}
-
-function cCHXSDL3Renderer.SPLine(const P1, P2 : TSDL_FPoint;
-  const SkipFirst : Boolean) : Boolean;
-begin
-  Result := SPLine(P1.X, P1.Y, P2.X, P2.Y, SkipFirst);
-end;
-
-function cCHXSDL3Renderer.SPLine(const Seg : TCHXSDLFSegment;
-  const SkipFirst : Boolean) : Boolean;
-begin
-  Result := SPLine(Seg.P1.X, Seg.P1.Y, Seg.P2.X, Seg.P2.Y, SkipFirst);
-end;
-
-function cCHXSDL3Renderer.FPLine(const X1, Y1, X2, Y2 : CFloat;
-  const SkipFirst : Boolean) : Boolean;
-begin
-  Result := SPLine(RoundFloat(X1), RoundFloat(Y1), RoundFloat(X2),
-    RoundFloat(Y2), SkipFirst);
-end;
 
 function cCHXSDL3Renderer.FPLine(const P1, P2 : TSDL_FPoint;
   const SkipFirst : Boolean) : Boolean;
@@ -257,7 +242,7 @@ begin
   Result := LinesUnsafe(PArr, idxFirst, Count) and Result;
 end;
 
-function cCHXSDL3Renderer.SPLinesUnsafe(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPLinesUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst, Count : CInt) : Boolean;
 var
   i : Integer;
@@ -265,14 +250,14 @@ begin
   if Count <= 0 then Exit(True);
   if Count = 1 then Exit(Point(PArr[idxFirst]));
 
-  Result := SPLine(PArr[idxFirst].X, PArr[idxFirst].Y,
+  Result := FPLine(PArr[idxFirst].X, PArr[idxFirst].Y,
     PArr[idxFirst + 1].X, PArr[idxFirst + 1].Y, False);
   for i := idxFirst + 1 to idxFirst + Count - 2 do
-    Result := SPLine(PArr[i].X, PArr[i].Y,
+    Result := FPLine(PArr[i].X, PArr[i].Y,
       PArr[i + 1].X, PArr[i + 1].Y, True) and Result;
 end;
 
-function cCHXSDL3Renderer.SPLines(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPLines(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt; Count : CInt) : Boolean;
 begin
   Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
@@ -283,7 +268,7 @@ begin
   if Count = 1 then
     Exit(Point(PArr[idxFirst]) and Result);
 
-  Result := SPLinesUnsafe(PArr, idxFirst, Count) and Result;
+  Result := FPLinesUnsafe(PArr, idxFirst, Count) and Result;
 end;
 
 {
@@ -300,14 +285,14 @@ begin
         and Line(OffsetX + X1, Y1, OffsetX + X2, Y2);
 end;
 
-function cCHXSDL3Renderer.SPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat)
+function cCHXSDL3Renderer.FPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat)
   : Boolean;
 begin
   if SameValue(X1, X2) and SameValue(Y1, Y2) then
-    Exit(SPPointMirrorH(X1, Y2, OffsetX));
+    Exit(PointMirrorH(X1, Y2, OffsetX));
 
-  Result := SPLine(OffsetX - X1, Y1, OffsetX - X2, Y2)
-        and SPLine(OffsetX + X1, Y1, OffsetX + X2, Y2);
+  Result := FPLine(OffsetX - X1, Y1, OffsetX - X2, Y2)
+        and FPLine(OffsetX + X1, Y1, OffsetX + X2, Y2);
 end;
 
 {
@@ -324,14 +309,14 @@ begin
       and Line(X1, OffsetY + Y1, X2, OffsetY + Y2);
 end;
 
-function cCHXSDL3Renderer.SPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat)
+function cCHXSDL3Renderer.FPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat)
   : Boolean;
 begin
   if SameValue(X1, X2) and SameValue(Y1, Y2) then
-    Exit(SPPointMirrorV(X1, Y2, OffsetY));
+    Exit(PointMirrorV(X1, Y2, OffsetY));
 
-  Result := SPLine(X1, OffsetY - Y1, X2, OffsetY - Y2)
-      and SPLine(X1, OffsetY + Y1, X2, OffsetY + Y2);
+  Result := FPLine(X1, OffsetY - Y1, X2, OffsetY - Y2)
+      and FPLine(X1, OffsetY + Y1, X2, OffsetY + Y2);
 end;
 
 {
@@ -355,47 +340,23 @@ begin
         and Line(P1XL, P1YD, P2XL, P2YD) and Line(P1XR, P1YD, P2XR, P2YD);
 end;
 
-function cCHXSDL3Renderer.SPLineMirrorHV(
+function cCHXSDL3Renderer.FPLineMirrorHV(
   const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat): Boolean;
 var
   P1XL, P1XR, P1YU, P1YD, P2XL, P2XR, P2YU, P2YD : CFloat;
 begin
   if SameValue(X1, X2) and SameValue(Y1, Y2) then
-    Exit(SPPointMirrorHV(X1, Y2, OffsetX, OffsetY));
+    Exit(PointMirrorHV(X1, Y2, OffsetX, OffsetY));
 
   P1XL := OffsetX - X1; P1YU := OffsetY - Y1;
   P1XR := OffsetX + X1; P1YD := OffsetY + Y1;
   P2XL := OffsetX - X2; P2YU := OffsetY - Y2;
   P2XR := OffsetX + X2; P2YD := OffsetY + Y2;
 
-  Result := SPLine(P1XL, P1YU, P2XL, P2YU) and SPLine(P1XR, P1YU, P2XR, P2YU)
-        and SPLine(P1XL, P1YD, P2XL, P2YD) and SPLine(P1XR, P1YD, P2XR, P2YD);
+  Result := FPLine(P1XL, P1YU, P2XL, P2YU) and FPLine(P1XR, P1YU, P2XR, P2YU)
+        and FPLine(P1XL, P1YD, P2XL, P2YD) and FPLine(P1XR, P1YD, P2XR, P2YD);
 end;
 
-{
-  FPLineMirror[x]
-}
-
-function cCHXSDL3Renderer.FPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat)
-  : Boolean;
-begin
-  Result := SPLineMirrorH(RoundFloat(X1), RoundFloat(Y1), RoundFloat(X2),
-    RoundFloat(Y2), RoundFloat(OffsetX));
-end;
-
-function cCHXSDL3Renderer.FPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat)
-  : Boolean;
-begin
-  Result := SPLineMirrorV(RoundFloat(X1), RoundFloat(Y1), RoundFloat(X2),
-    RoundFloat(Y2), RoundFloat(OffsetY));
-end;
-
-function cCHXSDL3Renderer.FPLineMirrorHV(
-  const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat) : Boolean;
-begin
-  Result := SPLineMirrorHV(RoundFloat(X1), RoundFloat(Y1), RoundFloat(X2),
-    RoundFloat(Y2), RoundFloat(OffsetX), RoundFloat(OffsetY));
-end;
 
 {
   Segments[X]: For one segment use Line

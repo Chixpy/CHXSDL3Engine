@@ -75,12 +75,12 @@ unit ucCHXSDL3Renderer;
   - Encapsulate `TSDL_Renderer` drawing functions within a dedicated class.
   - Add significant primitive drawing functions.
   - Alternative methods to different kind of drawing:
-    - Default methods: accelerated geometry (triangles, rects and lines),
-      smooth and aware of SDL Logical Presentation.
-    - `SP[x]` methods (_SubPixel_): integer rasterization algorithms adapted
-      to the subpixel offsets introduced by SDL Logical Presentation.
+    - Default methods: centered-stroke/default primitive behavior (SDL geometry
+      or primitive-specific implementation).
+    - `*Raw` variants (where provided): direct SDL/primitive calls without the
+      centered-stroke offset.
     - `FP[x]` methods (_Full Pixel_): integer rasterization algorithms that
-      round all geometry to whole pixels and ignore subpixel offsets.
+      round geometry to whole pixels.
   - Add some Quality of Life features:
     - Overloaded variants of functions for various parameter types:
       - Point: `P: TSDL_FPoint` <=> `X, Y: CFloat`
@@ -110,7 +110,7 @@ unit ucCHXSDL3Renderer;
   - `Ellipse`, `Line`, `Circle`, ...: default, geometry based. SDL draws them
     with triangles, rects or lines, so they are smooth and follow the current
     Logical Presentation. This is the recommended choice for normal use.
-  - `SPEllipse`, `SPLine`, `SPCircle`, ...: _SubPixel_ rasterization. The
+  - (legacy `SP*` subpixel rasterization names being removed by phases).
     classic integer algorithms are adapted to the fractional offset of the
     current Logical Presentation, so each logical pixel keeps its size and the
     shape stays aligned with the scaled output.
@@ -412,17 +412,13 @@ type
     function Point(const X, Y : CFloat) : Boolean; overload; inline;
     function Point(const P : TSDL_FPoint) : Boolean; overload; inline;
 
-    function SPPoint(const X, Y : CFloat) : Boolean; overload; inline;
-    function SPPoint(const P : TSDL_FPoint) : Boolean; overload; inline;
-
     function FPPoint(const X, Y : CFloat) : Boolean; overload; inline;
     function FPPoint(const P : TSDL_FPoint) : Boolean; overload; inline;
     {<< Draw a point with current draw color.
 
       `PointRaw` calls SDL directly. `Point` applies -0.5 offset
       (stroke-centered experiment) and delegates to `PointRaw`.
-      `SPPoint` is the same as `Point`. `FPPoint` keeps old integer-rounded
-      raw behavior for now.
+      `FPPoint` keeps old integer-rounded raw behavior for now.
 
       @note(Renderer If Logical Presentation is used, it will draw it as
         a rect with 1 logical pixel of size.)
@@ -440,11 +436,6 @@ type
     function PointsUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
     function Points(const PArr : TSDLFPointDynArray;
-      const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
-
-    function SPPointsUnsafe(const PArr : TSDLFPointDynArray;
-      const idxFirst, Count : CInt) : Boolean; inline;
-    function SPPoints(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 
     function FPPointsUnsafe(const PArr : TSDLFPointDynArray;
@@ -468,8 +459,6 @@ type
 
     function PointMirrorH(const X, Y : CFloat; const OffsetX : CFloat = 0)
       : Boolean;
-    function SPPointMirrorH(const X, Y : CFloat; const OffsetX : CFloat = 0)
-      : Boolean; inline;
     function FPPointMirrorH(const X, Y : CFloat; const OffsetX : CFloat = 0)
       : Boolean;
     {<< Draw a point and its horizontal reflection relative to `X=0`, and then
@@ -485,8 +474,6 @@ type
     }
 
     function PointMirrorHFilled(const X, Y : CFloat;
-      const OffsetX : CFloat = 0) : Boolean; inline;
-    function SPPointMirrorHFilled(const X, Y : CFloat;
       const OffsetX : CFloat = 0) : Boolean; inline;
     function FPPointMirrorHFilled(const X, Y : CFloat;
       const OffsetX : CFloat = 0) : Boolean;
@@ -504,8 +491,6 @@ type
 
     function PointMirrorV(const X, Y : CFloat; const OffsetY : CFloat = 0)
       : Boolean;
-    function SPPointMirrorV(const X, Y : CFloat; const OffsetY : CFloat = 0)
-      : Boolean; inline;
     function FPPointMirrorV(const X, Y : CFloat; const OffsetY : CFloat = 0)
       : Boolean;
     {<< Draw a point and its vertical reflection relative to `Y=0`, and then
@@ -521,8 +506,6 @@ type
     }
 
     function PointMirrorVFilled(const X, Y : CFloat;
-      const OffsetY : CFloat = 0) : Boolean; inline;
-    function SPPointMirrorVFilled(const X, Y : CFloat;
       const OffsetY : CFloat = 0) : Boolean; inline;
     function FPPointMirrorVFilled(const X, Y : CFloat;
       const OffsetY : CFloat = 0) : Boolean;
@@ -540,8 +523,6 @@ type
 
     function PointMirrorHV(const X, Y : CFloat; const OffsetX : CFloat = 0;
       const OffsetY : CFloat = 0) : Boolean;
-    function SPPointMirrorHV(const X, Y : CFloat; const OffsetX : CFloat = 0;
-      const OffsetY : CFloat = 0) : Boolean; inline;
     function FPPointMirrorHV(const X, Y : CFloat; const OffsetX : CFloat = 0;
       const OffsetY : CFloat = 0) : Boolean;
     {<< Draw a point and its horizontal and vertical reflections relative to
@@ -551,7 +532,6 @@ type
 
       Intended as an internal helper for complex primitive generation.
       `FPPointMirrorHV` rounds its inputs and delegates to
-      `SPPointMirrorHV`.
 
       @param(X Horizontal position of the point.)
       @param(Y Vertical position of the point.)
@@ -562,10 +542,6 @@ type
     function PointMirrorHVFilled(const X, Y : CFloat;
       const FillH : Boolean = True; const FillV : Boolean = True;
       const OffsetX : CFloat = 0; const OffsetY : CFloat = 0) : Boolean;
-    function SPPointMirrorHVFilled(const X, Y : CFloat;
-      const FillH : Boolean = True; const FillV : Boolean = True;
-      const OffsetX : CFloat = 0; const OffsetY : CFloat = 0) : Boolean;
-      inline;
     function FPPointMirrorHVFilled(const X, Y : CFloat;
       const FillH : Boolean = True; const FillV : Boolean = True;
       const OffsetX : CFloat = 0; const OffsetY : CFloat = 0) : Boolean;
@@ -588,7 +564,6 @@ type
       )
 
       `FPPointMirrorHVFilled` rounds its inputs and delegates to
-      `SPPointMirrorHVFilled`.
 
       @param(X Horizontal position of the point.)
       @param(Y Vertical position of the point.)
@@ -613,15 +588,8 @@ type
     function Line(const P1, P2 : TSDL_FPoint) : Boolean; overload; inline;
     function Line(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
 
-    function SPLine(const X1, Y1, X2, Y2 : CFloat;
-      const SkipFirst : Boolean = False) : Boolean; overload;
-    function SPLine(const P1, P2 : TSDL_FPoint;
-      const SkipFirst : Boolean = False) : Boolean; overload; inline;
-    function SPLine(const Seg : TCHXSDLFSegment;
-      const SkipFirst : Boolean = False) : Boolean; overload; inline;
-
     function FPLine(const X1, Y1, X2, Y2 : CFloat;
-      const SkipFirst : Boolean = False) : Boolean; overload; inline;
+      const SkipFirst : Boolean = False) : Boolean; overload;
     function FPLine(const P1, P2 : TSDL_FPoint;
       const SkipFirst : Boolean = False) : Boolean; overload; inline;
     function FPLine(const Seg : TCHXSDLFSegment;
@@ -630,16 +598,16 @@ type
 
       `LineRaw` uses SDL's geometric line directly. `Line` applies a -0.5
       offset (stroke-centered experiment) and delegates to `LineRaw`.
-      `SPLine` rasterizes a 1px pixelated line with subpixel offset (DDA),
-      no antialiasing. `SPLine` draws a point when the length is < 1, rejects
+      `FPLine` rasterizes a 1px pixelated line (DDA),
+      no antialiasing. `FPLine` draws a point when the length is < 1, rejects
       `NaN`/`Inf` and lengths above `MaxRasterIterations`, uses `CHXSDL3Round`,
       returns without drawing for invisible segments checked with
       `GetRenderBounds`, and keeps axis-aligned lines as filled rects.
 
       `FPLine` is Full Pixel: finite coordinates are rounded to whole pixels
-      with `CHXSDL3Round` before delegating to `SPLine`. With integer inputs
-      it produces the same pixels as `SPLine`; invalid values and visibility
-      are handled by `SPLine`.
+      with `CHXSDL3Round` and rounds coordinates at entry. With integer inputs
+      it produces deterministic pixelated output; invalid values and visibility
+      are handled by `FPLine`.
 
       @note(Renderer Logical Presentation draws default `Line` _smooth_, with
         1 logical pixel of width. If Length < 2, 2 logical pixels will overlap
@@ -655,7 +623,7 @@ type
 
       @param(Seg TCHXSDLFSegment to draw.)
 
-      @param(SkipFirst In SP and FP methods, don't draw first point. For
+      @param(SkipFirst In FP methods, don't draw first point. For
         complex primitives.)
     }
 
@@ -668,14 +636,15 @@ type
     function Lines(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 
-    function SPLinesUnsafe(const PArr : TSDLFPointDynArray;
+    function FPLinesUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
-    function SPLines(const PArr : TSDLFPointDynArray;
+    function FPLines(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
     {<< Draw an array of concatenated lines with current draw color.
 
-      `Lines` uses SDL's geometric lines. `SPLines` draws pixelated segments
-      with `SPLine` and does not draw shared polyline vertices twice.
+      `LinesRaw` uses SDL's geometric lines directly. `Lines` applies centered
+      -0.5 offset and delegates to raw. `FPLines` draws pixelated segments
+      with `FPLine` and does not draw shared polyline vertices twice.
 
       @note(Renderer Logical Presentation draws default `Lines` _smooth_, with
         1 logical pixel of width. If Length < 2, 2 logical pixels will overlap
@@ -690,21 +659,17 @@ type
   {
     LineMirror[X]
 
-    `SP*` variants use subpixel lines. `FP*` variants round their inputs with
-    `RoundFloat` and delegate to the corresponding `SP*` method.
+    `FP*` variants round their inputs with `RoundFloat` and rasterize with
+    integer DDA.
   }
 
     function LineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat) : Boolean;
-    function SPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat) : Boolean;
     function FPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat) : Boolean;
 
     function LineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat) : Boolean;
-    function SPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat) : Boolean;
     function FPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat) : Boolean;
 
     function LineMirrorHV(const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat)
-      : Boolean;
-    function SPLineMirrorHV(const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat)
       : Boolean;
     function FPLineMirrorHV(const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat)
       : Boolean;
@@ -754,16 +719,16 @@ type
     function Triangle(const X1, Y1, X2, Y2, X3, Y3 : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
 
-    function SPTriangleUnsafe(const PArr : TSDLFPointDynArray;
+    function FPTriangleUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
-    function SPTriangle(const PArr : TSDLFPointDynArray;
+    function FPTriangle(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
       overload;
-    function SPTriangle(const PArr : TSDLFPointDynArray;
+    function FPTriangle(const PArr : TSDLFPointDynArray;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPTriangle(const P1, P2, P3 : TSDL_FPoint;
+    function FPTriangle(const P1, P2, P3 : TSDL_FPoint;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPTriangle(const X1, Y1, X2, Y2, X3, Y3 : CFloat;
+    function FPTriangle(const X1, Y1, X2, Y2, X3, Y3 : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
     {<< Draw a filled triangle and its border with different colors.
 
@@ -796,13 +761,13 @@ type
     function TriangleBorder(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
       overload; inline;
 
-    function SPTriangleBorderUnsafe(const PArr : TSDLFPointDynArray;
+    function FPTriangleBorderUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean; inline;
-    function SPTriangleBorder(const PArr : TSDLFPointDynArray;
+    function FPTriangleBorder(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0) : Boolean; overload;
-    function SPTriangleBorder(const P1, P2, P3 : TSDL_FPoint) : Boolean;
+    function FPTriangleBorder(const P1, P2, P3 : TSDL_FPoint) : Boolean;
       overload; inline;
-    function SPTriangleBorder(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
+    function FPTriangleBorder(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
       overload; inline;
     {<< Draw a triangle border with current draw color.
 
@@ -840,13 +805,13 @@ type
     function TriangleFilled(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
       overload; inline;
 
-    function SPTriangleFilledUnsafe(const PArr : TSDLFPointDynArray;
+    function FPTriangleFilledUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean;
-    function SPTriangleFilled(const PArr : TSDLFPointDynArray;
+    function FPTriangleFilled(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0) : Boolean; overload;
-    function SPTriangleFilled(const P1, P2, P3 : TSDL_FPoint) : Boolean;
+    function FPTriangleFilled(const P1, P2, P3 : TSDL_FPoint) : Boolean;
       overload; inline;
-    function SPTriangleFilled(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
+    function FPTriangleFilled(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
       overload; inline;
     {<< Draw a filled triangle with current draw color.
 
@@ -876,13 +841,13 @@ type
     function TriangleFillOnly(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
       overload; inline;
 
-    function SPTriangleFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
+    function FPTriangleFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean;
-    function SPTriangleFillOnly(const PArr : TSDLFPointDynArray;
+    function FPTriangleFillOnly(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0) : Boolean; overload;
-    function SPTriangleFillOnly(const P1, P2, P3 : TSDL_FPoint) : Boolean;
+    function FPTriangleFillOnly(const P1, P2, P3 : TSDL_FPoint) : Boolean;
       overload; inline;
-    function SPTriangleFillOnly(const X1, Y1, X2, Y2, X3, Y3 : CFloat)
+    function FPTriangleFillOnly(const X1, Y1, X2, Y2, X3, Y3 : CFloat)
       : Boolean; overload; inline;
     {<< Draw the fill of a triangle with current draw color.
 
@@ -912,10 +877,6 @@ type
     function Rect(const X, Y, W, H : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
 
-    function SPRect(const aRect : TSDL_FRect;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPRect(const X, Y, W, H : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
 
     function FPRect(const aRect : TSDL_FRect;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload;
@@ -924,9 +885,8 @@ type
     {<< Draw a filled Axis Aligned Rectangle and its border with
        different colors.
 
-      `SPRect*` is a simple wrapper with identical behavior to `Rect*`; it
-      does not round W/H, normalize separately, add clipping or validate
-      finiteness.
+      `Rect` applies centered-stroke border/fill composition. `FPRect*`
+      rounds inputs before delegating to `Rect*`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -944,10 +904,6 @@ type
     function RectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
       inline;
 
-    function SPRectBorder(const aRect : TSDL_FRect) : Boolean; overload;
-      inline;
-    function SPRectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
-      inline;
 
     function FPRectBorder(const aRect : TSDL_FRect) : Boolean; overload;
     function FPRectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
@@ -956,7 +912,7 @@ type
 
       `RectBorderRaw` calls SDL directly. `RectBorder` applies centered-stroke
       offset (`X/Y - 0.5`, `W/H + 1`) and delegates to `RectBorderRaw`.
-      `SPRectBorder` delegates to `RectBorder`.
+      `FPRectBorder` rounds inputs before delegating to `RectBorder`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -970,10 +926,6 @@ type
     function RectFilled(const aRect : TSDL_FRect) : Boolean; overload; inline;
     function RectFilled(const X, Y, W, H : CFloat) : Boolean; overload; inline;
 
-    function SPRectFilled(const aRect : TSDL_FRect) : Boolean; overload;
-      inline;
-    function SPRectFilled(const X, Y, W, H : CFloat) : Boolean; overload;
-      inline;
 
     function FPRectFilled(const aRect : TSDL_FRect) : Boolean; overload;
       inline;
@@ -982,7 +934,8 @@ type
     {<< Draw a filled Axis Aligned Rectangle with current color.
 
       `RectFilledRaw` calls SDL directly. `RectFilled` stays as raw fill area
-      (no centered-stroke offset). `SPRectFilled` delegates to `RectFilled`.
+      (no centered-stroke offset). `FPRectFilled` rounds inputs before
+      delegating to `RectFilled`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -995,10 +948,6 @@ type
     function RectFillOnly(const X, Y, W, H : CFloat) : Boolean; overload;
       inline;
 
-    function SPRectFillOnly(const aRect : TSDL_FRect) : Boolean; overload;
-      inline;
-    function SPRectFillOnly(const X, Y, W, H : CFloat) : Boolean; overload;
-      inline;
 
     function FPRectFillOnly(const aRect : TSDL_FRect) : Boolean; overload;
       inline;
@@ -1008,7 +957,7 @@ type
 
       `RectFillOnly` applies centered-stroke inset (`X/Y + 0.5`, `W/H - 1`),
       excludes the 1 px border and returns True when there is no inner area.
-      `SPRectFillOnly` delegates to `RectFillOnly`.
+      `FPRectFillOnly` rounds inputs before delegating to `RectFillOnly`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -1068,20 +1017,6 @@ type
     function Frame(const X, Y, W, H, BorderW : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
 
-    function SPFrame(const aRect : TSDL_FRect;
-      const BorderL, BorderT, BorderR, BorderB : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPFrame(const aRect : TSDL_FRect; const BorderV, BorderH : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPFrame(const aRect : TSDL_FRect; const BorderW : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPFrame(const X, Y, W, H, BorderL, BorderT, BorderR,
-      BorderB : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
-      overload; inline;
-    function SPFrame(const X, Y, W, H, BorderV, BorderH : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPFrame(const X, Y, W, H, BorderW : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
 
     function FPFrame(const aRect : TSDL_FRect;
       BorderL, BorderT, BorderR, BorderB : CFloat;
@@ -1127,18 +1062,6 @@ type
     function FrameBorder(const X, Y, W, H, BorderW : CFloat) : Boolean;
       overload; inline;
 
-    function SPFrameBorder(const aRect : TSDL_FRect; const BorderL, BorderT,
-      BorderR, BorderB : CFloat) : Boolean; overload; inline;
-    function SPFrameBorder(const aRect : TSDL_FRect; const BorderV,
-      BorderH : CFloat) : Boolean; overload; inline;
-    function SPFrameBorder(const aRect : TSDL_FRect; const BorderW : CFloat)
-      : Boolean; overload; inline;
-    function SPFrameBorder(const X, Y, W, H, BorderL, BorderT, BorderR,
-      BorderB : CFloat) : Boolean; overload; inline;
-    function SPFrameBorder(const X, Y, W, H, BorderV, BorderH : CFloat)
-      : Boolean; overload; inline;
-    function SPFrameBorder(const X, Y, W, H, BorderW : CFloat) : Boolean;
-      overload; inline;
 
     function FPFrameBorder(const aRect : TSDL_FRect;
       BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean; overload;
@@ -1180,18 +1103,6 @@ type
     function FrameFilled(const X, Y, W, H, BorderW : CFloat) : Boolean;
       overload; inline;
 
-    function SPFrameFilled(const aRect : TSDL_FRect; const BorderL, BorderT,
-      BorderR, BorderB : CFloat) : Boolean; overload; inline;
-    function SPFrameFilled(const aRect : TSDL_FRect; const BorderV,
-      BorderH : CFloat) : Boolean; overload; inline;
-    function SPFrameFilled(const aRect : TSDL_FRect; const BorderW : CFloat)
-      : Boolean; overload; inline;
-    function SPFrameFilled(const X, Y, W, H, BorderL, BorderT, BorderR,
-      BorderB : CFloat) : Boolean; overload; inline;
-    function SPFrameFilled(const X, Y, W, H, BorderV, BorderH : CFloat)
-      : Boolean; overload; inline;
-    function SPFrameFilled(const X, Y, W, H, BorderW : CFloat) : Boolean;
-      overload; inline;
 
     function FPFrameFilled(const aRect : TSDL_FRect;
       BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean; overload;
@@ -1232,18 +1143,6 @@ type
     function FrameFillOnly(const X, Y, W, H, BorderW : CFloat) : Boolean;
       overload; inline;
 
-    function SPFrameFillOnly(const aRect : TSDL_FRect; const BorderL, BorderT,
-      BorderR, BorderB : CFloat) : Boolean; overload; inline;
-    function SPFrameFillOnly(const aRect : TSDL_FRect; const BorderV,
-      BorderH : CFloat) : Boolean; overload; inline;
-    function SPFrameFillOnly(const aRect : TSDL_FRect; const BorderW : CFloat)
-      : Boolean; overload; inline;
-    function SPFrameFillOnly(const X, Y, W, H, BorderL, BorderT, BorderR,
-      BorderB : CFloat) : Boolean; overload; inline;
-    function SPFrameFillOnly(const X, Y, W, H, BorderV, BorderH : CFloat)
-      : Boolean; overload; inline;
-    function SPFrameFillOnly(const X, Y, W, H, BorderW : CFloat) : Boolean;
-      overload; inline;
 
     function FPFrameFillOnly(const aRect : TSDL_FRect;
       BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean; overload;
@@ -1260,7 +1159,8 @@ type
     {<< Draw the fill of an axis-aligned frame without its two 1px borders.
 
       `BorderW` is the total band width, so the fill uses `BorderW-2`. Sides
-      `<=2` draw nothing. `SPFrameFillOnly` delegates to `FrameFillOnly`.
+      `<=2` draw nothing. `FPFrameFillOnly` rounds inputs before delegating
+      to `FrameFillOnly`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal position of the top left corner.)
@@ -1286,16 +1186,16 @@ type
     function Quad(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload;
 
-    function SPQuadUnsafe(const PArr : TSDLFPointDynArray;
+    function FPQuadUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
-    function SPQuad(const PArr : TSDLFPointDynArray;
+    function FPQuad(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
       overload;
-    function SPQuad(const PArr : TSDLFPointDynArray;
+    function FPQuad(const PArr : TSDLFPointDynArray;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPQuad(const P1, P2, P3, P4 : TSDL_FPoint;
+    function FPQuad(const P1, P2, P3, P4 : TSDL_FPoint;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload;
-    function SPQuad(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat;
+    function FPQuad(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload;
     {<< Draw a filled quadrilateral and its border with different colors.
 
@@ -1334,13 +1234,13 @@ type
     function QuadBorder(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat)
       : Boolean; overload;
 
-    function SPQuadBorderUnsafe(const PArr : TSDLFPointDynArray;
+    function FPQuadBorderUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean; inline;
-    function SPQuadBorder(const PArr : TSDLFPointDynArray;
+    function FPQuadBorder(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0) : Boolean; overload;
-    function SPQuadBorder(const P1, P2, P3, P4 : TSDL_FPoint) : Boolean;
+    function FPQuadBorder(const P1, P2, P3, P4 : TSDL_FPoint) : Boolean;
       overload;
-    function SPQuadBorder(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat)
+    function FPQuadBorder(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat)
       : Boolean; overload;
     {<< Draw a quadrilateral border with current color.
 
@@ -1376,13 +1276,13 @@ type
     function QuadFilled(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat)
       : Boolean; overload;
 
-    function SPQuadFilledUnsafe(const PArr : TSDLFPointDynArray;
+    function FPQuadFilledUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean; inline;
-    function SPQuadFilled(const PArr : TSDLFPointDynArray;
+    function FPQuadFilled(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0) : Boolean; overload;
-    function SPQuadFilled(const P1, P2, P3, P4 : TSDL_FPoint) : Boolean;
+    function FPQuadFilled(const P1, P2, P3, P4 : TSDL_FPoint) : Boolean;
       overload;
-    function SPQuadFilled(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat)
+    function FPQuadFilled(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat)
       : Boolean; overload;
     {<< Draw a filled quadrilateral with current color.
 
@@ -1415,13 +1315,13 @@ type
     function QuadFillOnly(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat):
       Boolean; overload;
 
-    function SPQuadFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
+    function FPQuadFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean; inline;
-    function SPQuadFillOnly(const PArr : TSDLFPointDynArray;
+    function FPQuadFillOnly(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0) : Boolean; overload;
-    function SPQuadFillOnly(const P1, P2, P3, P4 : TSDL_FPoint) : Boolean;
+    function FPQuadFillOnly(const P1, P2, P3, P4 : TSDL_FPoint) : Boolean;
       overload;
-    function SPQuadFillOnly(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat):
+    function FPQuadFillOnly(const X1, Y1, X2, Y2, X3, Y3, X4, Y4 : CFloat):
       Boolean; overload;
     {<< Draw the fill of a quadrilateral with current color.
 
@@ -1457,13 +1357,13 @@ type
     function Polygon(const PArr : TSDLFPointDynArray;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
 
-    function SPPolygonUnsafe(const PArr : TSDLFPointDynArray;
+    function FPPolygonUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt;
       const BorderC, FillC : TSDL_FColor) : Boolean;
-    function SPPolygon(const PArr : TSDLFPointDynArray;
+    function FPPolygon(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt; Count : CInt;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload;
-    function SPPolygon(const PArr : TSDLFPointDynArray;
+    function FPPolygon(const PArr : TSDLFPointDynArray;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
     {<< Draw a filled polygon and its border with different colors.
 
@@ -1486,9 +1386,9 @@ type
     function PolygonBorder(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 
-    function SPPolygonBorderUnsafe(const PArr : TSDLFPointDynArray;
+    function FPPolygonBorderUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
-    function SPPolygonBorder(const PArr : TSDLFPointDynArray;
+    function FPPolygonBorder(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
     {<< Draw a polygon border with current color.
 
@@ -1508,9 +1408,9 @@ type
     function PolygonFilled(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 
-    function SPPolygonFilledUnsafe(const PArr : TSDLFPointDynArray;
+    function FPPolygonFilledUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
-    function SPPolygonFilled(const PArr : TSDLFPointDynArray;
+    function FPPolygonFilled(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
     {<< Draw a filled polygon with current color.
 
@@ -1528,9 +1428,9 @@ type
     function PolygonFillOnly(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 
-    function SPPolygonFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
+    function FPPolygonFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
-    function SPPolygonFillOnly(const PArr : TSDLFPointDynArray;
+    function FPPolygonFillOnly(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
     {<< Draw the fill of a polygon with current color.
 
@@ -1722,14 +1622,12 @@ type
     function Circle(const X, Y, R : CFloat;
       const BorderC, FillC : TSDL_FColor; const OctPoints : CInt = -1)
       : Boolean;
-    function SPCircle(const X, Y, R : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean;
-    function FPCircle(const X, Y, R : CFloat;
+    function FPCircle(X, Y, R : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean;
     {< Draw a circle and a its circunference with different colors.
 
-      `SPCircle` uses subpixel rasterization. `FPCircle` rounds `X`, `Y` and
-      `R` with `RoundFloat`, then delegates to `SPCircle`.
+      `FPCircle` rounds `X`, `Y` and `R` with `RoundFloat` and rasterizes
+      with the integer pixel-circle algorithm.
 
       @param(X Horizontal position of the center of the circunference.)
       @param(Y Vertical position of the center of the circunference.)
@@ -1743,13 +1641,11 @@ type
 
     function CircleBorder(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean;
-    function SPCircleBorder(const X, Y : CFloat; R : CFloat) : Boolean;
-    function FPCircleBorder(const X, Y, R : CFloat) : Boolean;
+    function FPCircleBorder(X, Y, R : CFloat) : Boolean;
     {< Draw a circunference with current color.
 
-      `SPCircleBorder` uses subpixel rasterization. `FPCircleBorder` rounds
-      `X`, `Y` and `R` with `RoundFloat`, then delegates to
-      `SPCircleBorder`.
+      `FPCircleBorder` rounds `X`, `Y` and `R` with `RoundFloat` and
+      rasterizes with the integer pixel-circle algorithm.
 
       @param(X Horizontal position of the center of the circunference.)
       @param(Y Vertical position of the center of the circunference.)
@@ -1760,13 +1656,11 @@ type
       const OctPoints : CInt = -1) : Boolean;
     function CircleFilled(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean; inline;
-    function SPCircleFilled(const X, Y : CFloat; R : CFloat) : Boolean;
-    function FPCircleFilled(const X, Y, R : CFloat) : Boolean;
+    function FPCircleFilled(X, Y, R : CFloat) : Boolean;
     {< Draw a circle with current color.
 
-      `SPCircleFilled` uses subpixel rasterization. `FPCircleFilled` rounds
-      `X`, `Y` and `R` with `RoundFloat`, then delegates to
-      `SPCircleFilled`.
+      `FPCircleFilled` rounds `X`, `Y` and `R` with `RoundFloat` and
+      rasterizes with the integer pixel-circle algorithm.
 
       @note(`Raw` draws filled circle without considering a border of
         1 Logical Pixel).
@@ -1778,13 +1672,11 @@ type
 
     function CircleFillOnly(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean; inline;
-    function SPCircleFillOnly(const X, Y : CFloat; R : CFloat) : Boolean;
-    function FPCircleFillOnly(const X, Y, R : CFloat) : Boolean;
+    function FPCircleFillOnly(X, Y, R : CFloat) : Boolean;
     {< Draw the fill of a circle with current color.
 
-      `SPCircleFillOnly` uses subpixel rasterization. `FPCircleFillOnly`
-      rounds `X`, `Y` and `R` with `RoundFloat`, then delegates to
-      `SPCircleFillOnly`.
+      `FPCircleFillOnly` rounds `X`, `Y` and `R` with `RoundFloat` and
+      rasterizes with the integer pixel-circle algorithm.
 
       @param(X Horizontal position of the center of the circle.)
       @param(Y Vertical position of the center of the circle.)
@@ -1810,8 +1702,6 @@ type
     function Ellipse(const X, Y, RX, RY : CFloat;
       const BorderC, FillC : TSDL_FColor; const QuadPoints : CInt = -1)
       : Boolean;
-    function SPEllipse(const X, Y, RX, RY : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean;
     function FPEllipse(const X, Y, RX, RY : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean;
     {< Draw a filled Axis Aligned Ellipse and its border with different colors
@@ -1827,9 +1717,8 @@ type
 
     function EllipseBorder(const X, Y, RX, RY : CFloat;
       const QuadPoints : CInt = -1) : Boolean; overload;
-    function SPEllipseBorder(const X, Y : CFloat; RX, RY : CFloat) : Boolean;
       overload;
-    function FPEllipseBorder(const X, Y, RX, RY : CFloat) : Boolean;
+    function FPEllipseBorder(X, Y, RX, RY : CFloat) : Boolean;
     {< Draw an Axis Aligned Ellipse border with current draw color
       described by its center and radii.
 
@@ -1841,9 +1730,8 @@ type
 
     function EllipseFilled(const X, Y, RX, RY : CFloat;
       const QuadPoints : CInt = -1) : Boolean; overload;
-    function SPEllipseFilled(const X, Y : CFloat; RX, RY : CFloat) : Boolean;
       overload;
-    function FPEllipseFilled(const X, Y, RX, RY : CFloat) : Boolean;
+    function FPEllipseFilled(X, Y, RX, RY : CFloat) : Boolean;
     {< Draw a filled Axis Aligned Ellipse with current draw color
       described by its center and radii.
 
@@ -1855,8 +1743,7 @@ type
 
     function EllipseFillOnly(const X, Y : CFloat; RX, RY : CFloat;
       const QuadPoints : CInt = -1) : Boolean;
-    function SPEllipseFillOnly(const X, Y : CFloat; RX, RY : CFloat) : Boolean;
-    function FPEllipseFillOnly(const X, Y, RX, RY : CFloat) : Boolean;
+    function FPEllipseFillOnly(X, Y, RX, RY : CFloat) : Boolean;
     {< Draw the fill of an Axis Aligned Ellipse with current draw color
       described by its center and radii.
 
@@ -1872,11 +1759,6 @@ type
     function EllipseInRect(const X, Y, W, H : CFloat;
       const BorderC, FillC : TSDL_FColor; const QuadPoints : CInt = -1)
       : Boolean; overload;
-
-    function SPEllipseInRect(const aRect : TSDL_FRect;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPEllipseInRect(const X, Y, W, H : CFloat;
-      const BorderC, FillC : TSDL_FColor) : Boolean; overload;
 
     function FPEllipseInRect(const aRect : TSDL_FRect;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
@@ -1904,9 +1786,7 @@ type
     function EllipseInRectBorder(X, Y, W, H : CFloat;
       const QuadPoints : CInt = -1) : Boolean; overload;
 
-    function SPEllipseInRectBorder(const aRect : TSDL_FRect) : Boolean;
       overload; inline;
-    function SPEllipseInRectBorder(X, Y, W, H : CFloat) : Boolean; overload;
 
     function FPEllipseInRectBorder(const aRect : TSDL_FRect) : Boolean;
       overload; inline;
@@ -1930,9 +1810,7 @@ type
     function EllipseInRectFilled(X, Y, W, H : CFloat;
       const QuadPoints : CInt = -1) : Boolean; overload;
 
-    function SPEllipseInRectFilled(const aRect : TSDL_FRect) : Boolean;
       overload; inline;
-    function SPEllipseInRectFilled(X, Y, W, H : CFloat) : Boolean; overload;
 
     function FPEllipseInRectFilled(const aRect : TSDL_FRect) : Boolean;
       overload; inline;
@@ -1956,9 +1834,7 @@ type
     function EllipseInRectFillOnly(X, Y, W, H : CFloat;
       const QuadPoints : CInt = -1) : Boolean; overload;
 
-    function SPEllipseInRectFillOnly(const aRect : TSDL_FRect) : Boolean;
       overload; inline;
-    function SPEllipseInRectFillOnly(X, Y, W, H : CFloat) : Boolean; overload;
 
     function FPEllipseInRectFillOnly(const aRect : TSDL_FRect) : Boolean;
       overload; inline;
@@ -1981,9 +1857,9 @@ type
     RndRect[x]: Axis aligned rectangle with rounded corners.
   }
 
-    function SPRndRectC(const aRect : TSDL_FRect; const R : CFloat;
+    function FPRndRectC(const aRect : TSDL_FRect; const R : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPRndRectC(const X, Y, W, H, R : CFloat;
+    function FPRndRectC(const X, Y, W, H, R : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload;
     {<< Draw a filled Axis Aligned Rectangle with rounded corners with a Circle
       and its border with different colors.
@@ -2001,9 +1877,9 @@ type
       @param(FillC Color for fill.)
     }
 
-    function SPRndRectCBorder(const aRect : TSDL_FRect; const R : CFloat)
+    function FPRndRectCBorder(const aRect : TSDL_FRect; const R : CFloat)
       : Boolean; overload; inline;
-    function SPRndRectCBorder(X, Y, W, H, R : CFloat) : Boolean; overload;
+    function FPRndRectCBorder(X, Y, W, H, R : CFloat) : Boolean; overload;
     {<< Draw the border of a Axis Aligned Rectangle with rounded corners
       with a Circle.
 
@@ -2017,9 +1893,9 @@ type
       @param(R Radius of the corners.)
     }
 
-    function SPRndRectCFilled(const aRect : TSDL_FRect; const R : CFloat)
+    function FPRndRectCFilled(const aRect : TSDL_FRect; const R : CFloat)
       : Boolean; overload; inline;
-    function SPRndRectCFilled(X, Y, W, H, R : CFloat) : Boolean; overload;
+    function FPRndRectCFilled(X, Y, W, H, R : CFloat) : Boolean; overload;
     {<< Draw the border of a Axis Aligned Rectangle with rounded corners
       with a Circle.
 
@@ -2033,9 +1909,9 @@ type
       @param(R Radius of the corners.)
     }
 
-    function SPRndRectCFillOnly(const aRect : TSDL_FRect; const R : CFloat)
+    function FPRndRectCFillOnly(const aRect : TSDL_FRect; const R : CFloat)
       : Boolean; overload; inline;
-    function SPRndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean; overload;
+    function FPRndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean; overload;
     {<< Draw the border of a Axis Aligned Rectangle with rounded corners
       with a Circle.
 
@@ -2049,9 +1925,9 @@ type
       @param(R Radius of the corners.)
     }
 
-    function SPRndRectE(const aRect : TSDL_FRect; const RX, RY : CFloat;
+    function FPRndRectE(const aRect : TSDL_FRect; const RX, RY : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
-    function SPRndRectE(const X, Y, W, H, RX, RY : CFloat;
+    function FPRndRectE(const X, Y, W, H, RX, RY : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload;
     {<< Draw a filled Axis Aligned Rectangle with rounded corners with an
       Ellipse and its border with different colors.
@@ -2070,9 +1946,9 @@ type
       @param(FillC Color for fill.)
     }
 
-    function SPRndRectEBorder(const aRect : TSDL_FRect; const RX, RY : CFloat)
+    function FPRndRectEBorder(const aRect : TSDL_FRect; const RX, RY : CFloat)
       : Boolean; overload; inline;
-    function SPRndRectEBorder(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
+    function FPRndRectEBorder(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
     {<< Draw the border of Axis Aligned Rectangle with rounded corners with an
       Ellipse.
 
@@ -2087,9 +1963,9 @@ type
       @param(RY Radius of the corners in the Y axis.)
     }
 
-    function SPRndRectEFilled(const aRect : TSDL_FRect; const RX, RY : CFloat)
+    function FPRndRectEFilled(const aRect : TSDL_FRect; const RX, RY : CFloat)
       : Boolean; overload; inline;
-    function SPRndRectEFilled(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
+    function FPRndRectEFilled(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
     {<< Draw a filled Axis Aligned Rectangle with rounded corners with an
       Ellipse.
 
@@ -2104,9 +1980,9 @@ type
       @param(RY Radius of the corners in the Y axis.)
     }
 
-    function SPRndRectEFillOnly(const aRect : TSDL_FRect; const RX, RY : CFloat)
+    function FPRndRectEFillOnly(const aRect : TSDL_FRect; const RX, RY : CFloat)
       : Boolean; overload; inline;
-    function SPRndRectEFillOnly(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
+    function FPRndRectEFillOnly(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
     {<< Draw the fill of a Axis Aligned Rectangle with rounded corners with an
       Ellipse.
 

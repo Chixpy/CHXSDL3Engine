@@ -30,8 +30,8 @@ begin
 
   // Triangle border.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPTriangleBorder(60, 20, 100, 20, 80, 60),
-    'SPTriangleBorder');
+  MustTrue(FRender.FPTriangleBorder(60, 20, 100, 20, 80, 60),
+    'FPTriangleBorder');
   MustTrue(Capture(F), 'capture triangle border');
   CheckPixel(F, 60, 20, kRedR, kRedG, kRedB, kTol, 'triangle v1');
   CheckPixel(F, 100, 20, kRedR, kRedG, kRedB, kTol, 'triangle v2');
@@ -44,8 +44,8 @@ begin
 
   // Triangle filled.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPTriangleFilled(60, 20, 100, 20, 80, 60),
-    'SPTriangleFilled');
+  MustTrue(FRender.FPTriangleFilled(60, 20, 100, 20, 80, 60),
+    'FPTriangleFilled');
   MustTrue(Capture(F), 'capture triangle filled');
   CheckPixel(F, 80, 33, kRedR, kRedG, kRedB, kTol, 'triangle center');
   CheckPixel(F, 80, 25, kRedR, kRedG, kRedB, kTol, 'triangle inside top');
@@ -57,8 +57,8 @@ begin
 
   // Quad border.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPQuadBorder(60, 60, 100, 60, 100, 100, 60, 100),
-    'SPQuadBorder');
+  MustTrue(FRender.FPQuadBorder(60, 60, 100, 60, 100, 100, 60, 100),
+    'FPQuadBorder');
   MustTrue(Capture(F), 'capture quad border');
   CheckPixel(F, 60, 60, kRedR, kRedG, kRedB, kTol, 'quad corner 1');
   CheckPixel(F, 100, 60, kRedR, kRedG, kRedB, kTol, 'quad corner 2');
@@ -73,8 +73,8 @@ begin
 
   // Quad filled.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPQuadFilled(60, 60, 100, 60, 100, 100, 60, 100),
-    'SPQuadFilled');
+  MustTrue(FRender.FPQuadFilled(60, 60, 100, 60, 100, 100, 60, 100),
+    'FPQuadFilled');
   MustTrue(Capture(F), 'capture quad filled');
   CheckPixel(F, 80, 80, kRedR, kRedG, kRedB, kTol, 'quad center');
   CheckPixel(F, 70, 70, kRedR, kRedG, kRedB, kTol, 'quad inside');
@@ -92,7 +92,7 @@ begin
   PArr[3].Init(10, 50);
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPPolygonBorder(PArr), 'SPPolygonBorder');
+  MustTrue(FRender.FPPolygonBorder(PArr), 'FPPolygonBorder');
   MustTrue(Capture(F), 'capture polygon border');
   CheckPixel(F, 10, 10, kRedR, kRedG, kRedB, kTol, 'polygon corner 1');
   CheckPixel(F, 50, 10, kRedR, kRedG, kRedB, kTol, 'polygon corner 2');
@@ -104,7 +104,7 @@ begin
   CheckBounds(F, 10, 10, 50, 50, 'polygon border bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPPolygonFilled(PArr), 'SPPolygonFilled');
+  MustTrue(FRender.FPPolygonFilled(PArr), 'FPPolygonFilled');
   MustTrue(Capture(F), 'capture polygon filled');
   CheckPixel(F, 30, 30, kRedR, kRedG, kRedB, kTol, 'polygon center');
   CheckPixel(F, 20, 20, kRedR, kRedG, kRedB, kTol, 'polygon inside');
@@ -115,9 +115,9 @@ begin
   CheckBoundsTol(F, 10, 10, 50, 50, 1, 'polygon filled bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPPolygonBorder(PArr), 'polygon fill-only border');
+  MustTrue(FRender.FPPolygonBorder(PArr), 'polygon fill-only border');
   SetBlue;
-  MustTrue(FRender.SPPolygonFillOnly(PArr), 'SPPolygonFillOnly');
+  MustTrue(FRender.FPPolygonFillOnly(PArr), 'FPPolygonFillOnly');
   MustTrue(Capture(F), 'capture polygon fill-only');
   CheckPixel(F, 30, 30, kBlueR, kBlueG, kBlueB, kTol,
     'polygon fill-only center');

@@ -71,49 +71,14 @@ begin
 end;
 
 {
-  SPFrame
+  Frame
 }
 
-function cCHXSDL3Renderer.SPFrame(const aRect : TSDL_FRect;
-  const BorderL, BorderT, BorderR, BorderB : CFloat;
-  const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := Frame(aRect, BorderL, BorderT, BorderR, BorderB, BorderC, FillC);
-end;
 
-function cCHXSDL3Renderer.SPFrame(const aRect : TSDL_FRect;
-  const BorderV, BorderH : CFloat; const BorderC, FillC : TSDL_FColor)
-  : Boolean;
-begin
-  Result := SPFrame(aRect, BorderV, BorderH, BorderV, BorderH, BorderC, FillC);
-end;
 
-function cCHXSDL3Renderer.SPFrame(const aRect : TSDL_FRect;
-  const BorderW : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := SPFrame(aRect, BorderW, BorderW, BorderW, BorderW, BorderC, FillC);
-end;
 
-function cCHXSDL3Renderer.SPFrame(const X, Y, W, H, BorderL, BorderT,
-  BorderR, BorderB : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := SPFrame(SDLFRect(X, Y, W, H), BorderL, BorderT, BorderR, BorderB,
-    BorderC, FillC);
-end;
 
-function cCHXSDL3Renderer.SPFrame(const X, Y, W, H, BorderV, BorderH : CFloat;
-  const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := SPFrame(SDLFRect(X, Y, W, H), BorderV, BorderH, BorderV, BorderH,
-    BorderC, FillC);
-end;
 
-function cCHXSDL3Renderer.SPFrame(const X, Y, W, H, BorderW : CFloat;
-  const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := SPFrame(SDLFRect(X, Y, W, H), BorderW, BorderW, BorderW, BorderW,
-    BorderC, FillC);
-end;
 
 {
   FPFrame
@@ -229,47 +194,14 @@ begin
 end;
 
 {
-  SPFrameBorder
+  FrameBorder
 }
 
-function cCHXSDL3Renderer.SPFrameBorder(const aRect : TSDL_FRect;
-  const BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-begin
-  Result := FrameBorder(aRect, BorderL, BorderT, BorderR, BorderB);
-end;
 
-function cCHXSDL3Renderer.SPFrameBorder(const aRect : TSDL_FRect;
-  const BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := SPFrameBorder(aRect, BorderV, BorderH, BorderV, BorderH);
-end;
 
-function cCHXSDL3Renderer.SPFrameBorder(const aRect : TSDL_FRect;
-  const BorderW : CFloat) : Boolean;
-begin
-  Result := SPFrameBorder(aRect, BorderW, BorderW, BorderW, BorderW);
-end;
 
-function cCHXSDL3Renderer.SPFrameBorder(const X, Y, W, H,
-  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-begin
-  Result := SPFrameBorder(SDLFRect(X, Y, W, H),
-    BorderL, BorderT, BorderR, BorderB);
-end;
 
-function cCHXSDL3Renderer.SPFrameBorder(const X, Y, W, H,
-  BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := SPFrameBorder(SDLFRect(X, Y, W, H),
-    BorderV, BorderH, BorderV, BorderH);
-end;
 
-function cCHXSDL3Renderer.SPFrameBorder(const X, Y, W, H, BorderW : CFloat)
-  : Boolean;
-begin
-  Result := SPFrameBorder(SDLFRect(X, Y, W, H),
-    BorderW, BorderW, BorderW, BorderW);
-end;
 
 {
   FPFrameBorder
@@ -391,47 +323,14 @@ begin
 end;
 
 {
-  SPFrameFilled
+  FrameFilled
 }
 
-function cCHXSDL3Renderer.SPFrameFilled(const aRect : TSDL_FRect;
-  const BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-begin
-  Result := FrameFilled(aRect, BorderL, BorderT, BorderR, BorderB);
-end;
 
-function cCHXSDL3Renderer.SPFrameFilled(const aRect : TSDL_FRect;
-  const BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := SPFrameFilled(aRect, BorderV, BorderH, BorderV, BorderH);
-end;
 
-function cCHXSDL3Renderer.SPFrameFilled(const aRect : TSDL_FRect;
-  const BorderW : CFloat) : Boolean;
-begin
-  Result := SPFrameFilled(aRect, BorderW, BorderW, BorderW, BorderW);
-end;
 
-function cCHXSDL3Renderer.SPFrameFilled(const X, Y, W, H,
-  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-begin
-  Result := SPFrameFilled(SDLFRect(X, Y, W, H),
-    BorderL, BorderT, BorderR, BorderB);
-end;
 
-function cCHXSDL3Renderer.SPFrameFilled(const X, Y, W, H,
-  BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := SPFrameFilled(SDLFRect(X, Y, W, H),
-    BorderV, BorderH, BorderV, BorderH);
-end;
 
-function cCHXSDL3Renderer.SPFrameFilled(const X, Y, W, H, BorderW : CFloat)
-  : Boolean;
-begin
-  Result := SPFrameFilled(SDLFRect(X, Y, W, H),
-    BorderW, BorderW, BorderW, BorderW);
-end;
 
 {
   FPFrameFilled
@@ -559,45 +458,14 @@ begin
 end;
 
 {
-  SPFrameFillOnly
+  FrameFillOnly
 }
 
-function cCHXSDL3Renderer.SPFrameFillOnly(const aRect : TSDL_FRect;
-  const BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-begin
-  Result := FrameFillOnly(aRect, BorderL, BorderT, BorderR, BorderB);
-end;
 
-function cCHXSDL3Renderer.SPFrameFillOnly(const aRect : TSDL_FRect;
-  const BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := SPFrameFillOnly(aRect, BorderV, BorderH, BorderV, BorderH);
-end;
 
-function cCHXSDL3Renderer.SPFrameFillOnly(const aRect : TSDL_FRect;
-  const BorderW : CFloat) : Boolean;
-begin
-  Result := SPFrameFillOnly(aRect, BorderW, BorderW, BorderW, BorderW);
-end;
 
-function cCHXSDL3Renderer.SPFrameFillOnly(const X, Y, W, H,
-  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-begin
-  Result := SPFrameFillOnly(SDLFRect(X, Y, W, H),
-    BorderL, BorderT, BorderR, BorderB);
-end;
 
-function cCHXSDL3Renderer.SPFrameFillOnly(const X, Y, W, H,
-  BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := SPFrameFillOnly(X, Y, W, H, BorderV, BorderH, BorderV, BorderH);
-end;
 
-function cCHXSDL3Renderer.SPFrameFillOnly(const X, Y, W, H, BorderW : CFloat)
-  : Boolean;
-begin
-  Result := SPFrameFillOnly(X, Y, W, H, BorderW, BorderW, BorderW, BorderW);
-end;
 
 {
   FPFrameFillOnly

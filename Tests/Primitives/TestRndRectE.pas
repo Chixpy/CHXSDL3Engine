@@ -138,12 +138,12 @@ begin
 
       dmSubPixel :
       begin
-        Render.SPRndRectEBorder(Rect, RadiusX, RadiusY);
+        Render.FPRndRectEBorder(Rect, RadiusX, RadiusY);
         if ShowGuide then
         begin
           Render.SetDrawColor(1, 0.2);
-          Render.SPRectBorder(Rect);
-          Render.SPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
+          Render.RectBorder(Rect);
+          Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
         end;
       end;
 
@@ -177,12 +177,12 @@ begin
 
       dmSubPixel :
       begin
-        Render.SPRndRectEFilled(Rect, RadiusX, RadiusY);
+        Render.FPRndRectEFilled(Rect, RadiusX, RadiusY);
         if ShowGuide then
         begin
           Render.SetDrawColor(1, 0.2);
-          Render.SPRectFilled(Rect);
-          Render.SPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
+          Render.RectFilled(Rect);
+          Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
         end;
       end;
 
@@ -214,11 +214,11 @@ begin
 
       dmSubPixel :
       begin
-        Render.SPRndRectE(Rect, RadiusX, RadiusY, BorderColor, FillColor);
+        Render.FPRndRectE(Rect, RadiusX, RadiusY, BorderColor, FillColor);
         if ShowGuide then
         begin
-          Render.SPRect(Rect, SDLFColor(1, 0.2), SDLFColor(1, 0.4));
-          Render.SPEllipse(CenterX, CenterY, RadiusX, RadiusY,
+          Render.Rect(Rect, SDLFColor(1, 0.2), SDLFColor(1, 0.4));
+          Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
             SDLFColor(1, 0.2), SDLFColor(1, 0.4));
         end;
       end;

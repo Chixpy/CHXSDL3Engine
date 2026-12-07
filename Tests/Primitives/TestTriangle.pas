@@ -118,10 +118,10 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.TriangleBorder(Points);
-      dmSubPixel : Render.SPTriangleBorder(Points);
+      dmSubPixel : Render.FPTriangleBorder(Points);
     otherwise
       Render.TriangleBorder(Points);
-      Render.SPTriangleBorder(Points);
+      Render.FPTriangleBorder(Points);
     end;
   end;
 
@@ -130,20 +130,20 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.TriangleFilled(Points);
-      dmSubPixel : Render.SPTriangleFilled(Points);
+      dmSubPixel : Render.FPTriangleFilled(Points);
     otherwise
       Render.TriangleFilled(Points);
-      Render.SPTriangleFilled(Points);
+      Render.FPTriangleFilled(Points);
     end;
   end;
 
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
       dmDefault : Render.Triangle(Points, BorderColor, FillColor);
-      dmSubPixel : Render.SPTriangle(Points, BorderColor, FillColor);
+      dmSubPixel : Render.FPTriangle(Points, BorderColor, FillColor);
     otherwise
       Render.Triangle(Points, BorderColor, FillColor);
-      Render.SPTriangle(Points, BorderColor, FillColor);
+      Render.FPTriangle(Points, BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;

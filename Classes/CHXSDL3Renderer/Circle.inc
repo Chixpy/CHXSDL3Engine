@@ -4,7 +4,7 @@
 
   ToDo:
 
-  - We can simplify SP a little, see SPRndRect too (and SPEllipse maybe)
+  - We can simplify a little, see RndRect too (and Ellipse maybe)
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
@@ -169,34 +169,35 @@ begin
 end;
 
 {
-  SPCircle[x]
+  FPCircle[x]
 }
 
-function cCHXSDL3Renderer.SPCircle(const X, Y, R : CFloat;
+function cCHXSDL3Renderer.FPCircle(X, Y, R : CFloat;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
   Result := PushDrawColor(FillC);
 
   if BorderC = FillC then
   begin
-    Result := SPCircleFilled(X, Y, R)
+    Result := FPCircleFilled(X, Y, R)
       and Result;
     Exit(PopDrawColor and Result);
   end;
 
   if FillC.A > 0 then
-    Result := SPCircleFillOnly(X, Y, R)
+    Result := FPCircleFillOnly(X, Y, R)
       and Result;
 
   if BorderC.A > 0 then
     Result := SetDrawColor(BorderC) // Don't Push
-      and SPCircleBorder(X, Y, R)
+      and FPCircleBorder(X, Y, R)
       and Result;
 
   Result := PopDrawColor and Result;
 end;
 
-function cCHXSDL3Renderer.SPCircleBorder(const X, Y : CFloat; R : CFloat)
+function cCHXSDL3Renderer.FPCircleBorder(X, Y, R : CFloat)
   : Boolean;
 { Uses Jesko's method for circle rasterization with some modifications:
   - Avoid redrawing pixels at cardinal/diagonal angles.
@@ -208,6 +209,7 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
   R := Abs(R);
   // ToDo: Draw a rect
   if R < 1 then Exit(Point(X, Y));
@@ -264,7 +266,7 @@ begin
     Result := PointMirrorHV(CurrX + FracR, CurrY + FracR, X, Y) and Result;
 end;
 
-function cCHXSDL3Renderer.SPCircleFilled(const X, Y : CFloat; R : CFloat)
+function cCHXSDL3Renderer.FPCircleFilled(X, Y, R : CFloat)
   : Boolean;
 { Uses Jesko's method for circle rasterization with some modifications:
   - Avoid redrawing lines already drawn.
@@ -338,7 +340,7 @@ begin
       True, False, X, Y) and Result;
 end;
 
-function cCHXSDL3Renderer.SPCircleFillOnly(const X, Y : CFloat; R : CFloat)
+function cCHXSDL3Renderer.FPCircleFillOnly(X, Y, R : CFloat)
   : Boolean;
 { Uses Jesko's method for circle rasterization with some modifications:
   - Avoid redrawing lines already drawn.
@@ -410,44 +412,3 @@ begin
       True, False, X, Y) and Result;
 end;
 
-{
-  FPCircle[x]
-}
-
-function cCHXSDL3Renderer.FPCircle(const X, Y, R : CFloat;
-  const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := SPCircle(RoundFloat(X), RoundFloat(Y), RoundFloat(R),
-    BorderC, FillC);
-end;
-
-function cCHXSDL3Renderer.FPCircleBorder(const X, Y, R : CFloat) : Boolean;
-begin
-  Result := SPCircleBorder(RoundFloat(X), RoundFloat(Y), RoundFloat(R));
-end;
-
-function cCHXSDL3Renderer.FPCircleFilled(const X, Y, R : CFloat) : Boolean;
-begin
-  Result := SPCircleFilled(RoundFloat(X), RoundFloat(Y), RoundFloat(R));
-end;
-
-function cCHXSDL3Renderer.FPCircleFillOnly(const X, Y, R : CFloat) : Boolean;
-begin
-  Result := SPCircleFillOnly(RoundFloat(X), RoundFloat(Y), RoundFloat(R));
-end;
-
-{< This source is free software; you can redistribute it and/or modify it under
-  the terms of the GNU General Public License as published by the Free
-  Software Foundation; either version 3 of the License, or (at your option)
-  any later version.
-
-  This code is distributed in the hope that it will be useful, but WITHOUT ANY
-  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
-  FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
-  details.
-
-  A copy of the GNU General Public License is available on the World Wide Web
-  at <http://www.gnu.org/copyleft/gpl.html>. You can also obtain it by writing
-  to the Free Software Foundation, Inc., 59 Temple Place - Suite 330, Boston,
-  MA 02111-1307, USA.
-}

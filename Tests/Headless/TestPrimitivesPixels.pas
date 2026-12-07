@@ -48,15 +48,15 @@ begin
       LineTests.SetCaseEnabled('TestPointAndLine', False);
       LineTests.SetCaseEnabled('TestFPMirrorRef', False);
       LineTests.SetCaseEnabled('TestFPLineRef', False);
-      LineTests.SetCaseEnabled('TestSPLineRef', True);
-      LineTests.SetCaseEnabled('TestSPLinesRef', True);
+      LineTests.SetCaseEnabled('TestFPLineRef', True);
+      LineTests.SetCaseEnabled('TestFPLinesRef', True);
 
       RectFrameTests.SetCaseEnabled('TestRectAndFrame', False);
       RectFrameTests.SetCaseEnabled('TestFPRectRef', False);
       RectFrameTests.SetCaseEnabled('TestFPFrameRef', False);
       RectFrameTests.SetCaseEnabled('TestFrameWidthsRef', False);
-      RectFrameTests.SetCaseEnabled('TestSPRectRef', True);
-      RectFrameTests.SetCaseEnabled('TestSPFrameRef', True);
+      RectFrameTests.SetCaseEnabled('TestRectRef', True);
+      RectFrameTests.SetCaseEnabled('TestFrameRef', True);
     end
     else
     begin

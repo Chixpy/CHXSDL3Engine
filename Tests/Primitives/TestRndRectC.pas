@@ -137,12 +137,12 @@ begin
 
       dmSubPixel :
       begin
-        Render.SPRndRectCBorder(Rect, Radius);
+        Render.FPRndRectCBorder(Rect, Radius);
         if ShowGuide then
         begin
           Render.SetDrawColor(1, 0.2);
-          Render.SPRectBorder(Rect);
-          Render.SPCircleBorder(CenterX, CenterY, Radius);
+          Render.RectBorder(Rect);
+          Render.FPCircleBorder(CenterX, CenterY, Radius);
         end;
       end;
 
@@ -176,12 +176,12 @@ begin
 
       dmSubPixel :
       begin
-        Render.SPRndRectCFilled(Rect, Radius);
+        Render.FPRndRectCFilled(Rect, Radius);
         if ShowGuide then
         begin
           Render.SetDrawColor(1, 0.2);
-          Render.SPRectFilled(Rect);
-          Render.SPCircleFilled(CenterX, CenterY, Radius);
+          Render.RectFilled(Rect);
+          Render.FPCircleFilled(CenterX, CenterY, Radius);
         end;
       end;
 
@@ -213,11 +213,11 @@ begin
 
       dmSubPixel :
       begin
-        Render.SPRndRectC(Rect, Radius, BorderColor, FillColor);
+        Render.FPRndRectC(Rect, Radius, BorderColor, FillColor);
         if ShowGuide then
         begin
-          Render.SPRect(Rect, SDLFColor(1, 0.2), SDLFColor(1, 0.4));
-          Render.SPCircle(CenterX, CenterY, Radius,
+          Render.Rect(Rect, SDLFColor(1, 0.2), SDLFColor(1, 0.4));
+          Render.FPCircle(CenterX, CenterY, Radius,
             SDLFColor(1, 0.2), SDLFColor(1, 0.4));
         end;
       end;

@@ -1,6 +1,6 @@
 program TestSDLLineRect;
 {<
-  Temporary visual test: compare SDL_RenderLine, SPLine and Rect from (1,1).
+  Temporary visual test: compare SDL_RenderLine, FPLine and Rect from (1,1).
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
@@ -65,9 +65,9 @@ begin
   Render.SetDrawColor(1, 0, 0, 0.7);
   SDL_RenderLine(Render.SDLRenderer, X1, Y1, X2, Y2);
 
-  // SPLine (green).
+  // FPLine (green).
   Render.SetDrawColor(0, 1, 0, 0.7);
-  Render.SPLine(X1, Y1, X2, Y2);
+  Render.FPLine(X1, Y1, X2, Y2);
 
   // Endpoints
   Render.SetDrawColor(1, 1, 1, 1);
@@ -77,7 +77,7 @@ begin
 
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.SetDrawColor(0.7, 0.7, 0.7, 1);
-  Render.DebugText(1, 40, 'R=SDL line G=SPLine B=Rect W=origin Y=dest');
+  Render.DebugText(1, 40, 'R=SDL line G=FPLine B=Rect W=origin Y=dest');
   Render.DebugTextF(1, 50, 'P1(%.2f,%.2f) P2(%.2f,%.2f)', [X1, Y1, X2, Y2]);
   Window.PopRenderSize;
 end;

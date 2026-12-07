@@ -82,9 +82,9 @@ begin
   MustTrue(R.CircleBorder(40, 40, 12), 'CircleBorder');
   MustTrue(R.CircleFilled(40, 40, 12), 'CircleFilled');
   MustTrue(R.CircleFillOnly(40, 40, 12), 'CircleFillOnly');
-  MustTrue(R.SPCircleBorder(80, 40, 12), 'SPCircleBorder');
-  MustTrue(R.SPCircleFilled(80, 40, 12), 'SPCircleFilled');
-  MustTrue(R.SPCircleFillOnly(80, 40, 12), 'SPCircleFillOnly');
+  MustTrue(R.FPCircleBorder(80, 40, 12), 'FPCircleBorder');
+  MustTrue(R.FPCircleFilled(80, 40, 12), 'FPCircleFilled');
+  MustTrue(R.FPCircleFillOnly(80, 40, 12), 'FPCircleFillOnly');
 end;
 
 procedure cCHXSDL3RendererSmokeTests.TestEllipses;
@@ -92,9 +92,9 @@ begin
   MustTrue(R.EllipseBorder(40, 100, 20, 10), 'EllipseBorder');
   MustTrue(R.EllipseFilled(40, 100, 20, 10), 'EllipseFilled');
   MustTrue(R.EllipseFillOnly(40, 100, 20, 10), 'EllipseFillOnly');
-  MustTrue(R.SPEllipseBorder(100, 100, 20, 10), 'SPEllipseBorder');
-  MustTrue(R.SPEllipseFilled(100, 100, 20, 10), 'SPEllipseFilled');
-  MustTrue(R.SPEllipseFillOnly(100, 100, 20, 10), 'SPEllipseFillOnly');
+  MustTrue(R.FPEllipseBorder(100, 100, 20, 10), 'FPEllipseBorder');
+  MustTrue(R.FPEllipseFilled(100, 100, 20, 10), 'FPEllipseFilled');
+  MustTrue(R.FPEllipseFillOnly(100, 100, 20, 10), 'FPEllipseFillOnly');
   MustTrue(R.FPEllipseBorder(100, 100, 20, 10), 'FPEllipseBorder');
   MustTrue(R.FPEllipseFilled(100, 100, 20, 10), 'FPEllipseFilled');
   MustTrue(R.FPEllipseFillOnly(100, 100, 20, 10), 'FPEllipseFillOnly');
@@ -105,41 +105,41 @@ end;
 procedure cCHXSDL3RendererSmokeTests.TestEllipseLimits;
 begin
   // Degenerate ellipses: Floor(RX) < 1 or Floor(RY) < 1.
-  MustTrue(R.SPEllipseBorder(100, 100, 0, 10), 'SPEllipseBorder(RX=0)');
-  MustTrue(R.SPEllipseFilled(100, 100, 0, 10), 'SPEllipseFilled(RX=0)');
-  MustTrue(R.SPEllipseFillOnly(100, 100, 0, 10),
-    'SPEllipseFillOnly(RX=0)');
-  MustTrue(R.SPEllipseBorder(100, 100, 10, 0), 'SPEllipseBorder(RY=0)');
-  MustTrue(R.SPEllipseFilled(100, 100, 10, 0), 'SPEllipseFilled(RY=0)');
-  MustTrue(R.SPEllipseFillOnly(100, 100, 10, 0),
-    'SPEllipseFillOnly(RY=0)');
-  MustTrue(R.SPEllipseBorder(100, 100, 0.5, 10.5),
-    'SPEllipseBorder(subpixel degenerate)');
-  MustTrue(R.SPEllipseFilled(100, 100, 0.5, 10.5),
-    'SPEllipseFilled(subpixel degenerate)');
-  MustTrue(R.SPEllipseFillOnly(100, 100, 0.5, 10.5),
-    'SPEllipseFillOnly(subpixel degenerate)');
+  MustTrue(R.FPEllipseBorder(100, 100, 0, 10), 'FPEllipseBorder(RX=0)');
+  MustTrue(R.FPEllipseFilled(100, 100, 0, 10), 'FPEllipseFilled(RX=0)');
+  MustTrue(R.FPEllipseFillOnly(100, 100, 0, 10),
+    'FPEllipseFillOnly(RX=0)');
+  MustTrue(R.FPEllipseBorder(100, 100, 10, 0), 'FPEllipseBorder(RY=0)');
+  MustTrue(R.FPEllipseFilled(100, 100, 10, 0), 'FPEllipseFilled(RY=0)');
+  MustTrue(R.FPEllipseFillOnly(100, 100, 10, 0),
+    'FPEllipseFillOnly(RY=0)');
+  MustTrue(R.FPEllipseBorder(100, 100, 0.5, 10.5),
+    'FPEllipseBorder(subpixel degenerate)');
+  MustTrue(R.FPEllipseFilled(100, 100, 0.5, 10.5),
+    'FPEllipseFilled(subpixel degenerate)');
+  MustTrue(R.FPEllipseFillOnly(100, 100, 0.5, 10.5),
+    'FPEllipseFillOnly(subpixel degenerate)');
 
   // Negative radii are mirrored to positive ones.
-  MustTrue(R.SPEllipseBorder(100, 100, -20, -10),
-    'SPEllipseBorder(negative radii)');
-  MustTrue(R.SPEllipseFilled(100, 100, -20, -10),
-    'SPEllipseFilled(negative radii)');
-  MustTrue(R.SPEllipseFillOnly(100, 100, -20, -10),
-    'SPEllipseFillOnly(negative radii)');
+  MustTrue(R.FPEllipseBorder(100, 100, -20, -10),
+    'FPEllipseBorder(negative radii)');
+  MustTrue(R.FPEllipseFilled(100, 100, -20, -10),
+    'FPEllipseFilled(negative radii)');
+  MustTrue(R.FPEllipseFillOnly(100, 100, -20, -10),
+    'FPEllipseFillOnly(negative radii)');
 
   // Radius 1 exercises the smallest non-degenerate path.
-  MustTrue(R.SPEllipseBorder(100, 100, 1, 1), 'SPEllipseBorder(R=1)');
-  MustTrue(R.SPEllipseFilled(100, 100, 1, 1), 'SPEllipseFilled(R=1)');
-  MustTrue(R.SPEllipseFillOnly(100, 100, 1, 1), 'SPEllipseFillOnly(R=1)');
+  MustTrue(R.FPEllipseBorder(100, 100, 1, 1), 'FPEllipseBorder(R=1)');
+  MustTrue(R.FPEllipseFilled(100, 100, 1, 1), 'FPEllipseFilled(R=1)');
+  MustTrue(R.FPEllipseFillOnly(100, 100, 1, 1), 'FPEllipseFillOnly(R=1)');
 
   // Large radii used to overflow the 32-bit Bresenham error terms.
-  MustTrue(R.SPEllipseBorder(100, 100, 2000, 2000),
-    'SPEllipseBorder(large radii)');
-  MustTrue(R.SPEllipseFilled(100, 100, 2000, 2000),
-    'SPEllipseFilled(large radii)');
-  MustTrue(R.SPEllipseFillOnly(100, 100, 2000, 2000),
-    'SPEllipseFillOnly(large radii)');
+  MustTrue(R.FPEllipseBorder(100, 100, 2000, 2000),
+    'FPEllipseBorder(large radii)');
+  MustTrue(R.FPEllipseFilled(100, 100, 2000, 2000),
+    'FPEllipseFilled(large radii)');
+  MustTrue(R.FPEllipseFillOnly(100, 100, 2000, 2000),
+    'FPEllipseFillOnly(large radii)');
 
   // FP rounds and delegates to SP.
   MustTrue(R.FPEllipseBorder(100.4, 100.6, 20.4, 10.6),
@@ -164,12 +164,12 @@ begin
     'EllipseInRectFilled');
   MustTrue(R.EllipseInRectFillOnly(150, 20, 40, 20),
     'EllipseInRectFillOnly');
-  MustTrue(R.SPEllipseInRectBorder(150, 20, 40, 20),
-    'SPEllipseInRectBorder');
-  MustTrue(R.SPEllipseInRectFilled(150, 20, 40, 20),
-    'SPEllipseInRectFilled');
-  MustTrue(R.SPEllipseInRectFillOnly(150, 20, 40, 20),
-    'SPEllipseInRectFillOnly');
+  MustTrue(R.FPEllipseInRectBorder(150, 20, 40, 20),
+    'FPEllipseInRectBorder');
+  MustTrue(R.FPEllipseInRectFilled(150, 20, 40, 20),
+    'FPEllipseInRectFilled');
+  MustTrue(R.FPEllipseInRectFillOnly(150, 20, 40, 20),
+    'FPEllipseInRectFillOnly');
   MustTrue(R.FPEllipseInRectBorder(150, 20, 40, 20),
     'FPEllipseInRectBorder');
   MustTrue(R.FPEllipseInRectFilled(150, 20, 40, 20),
@@ -189,15 +189,15 @@ end;
 
 procedure cCHXSDL3RendererSmokeTests.TestRoundedRects;
 begin
-  MustTrue(R.SPRndRectCBorder(20, 160, 40, 30, 8), 'RndRectCBorder');
-  MustTrue(R.SPRndRectCFilled(20, 160, 40, 30, 8), 'RndRectCFilled');
-  MustTrue(R.SPRndRectCFillOnly(20, 160, 40, 30, 8),
+  MustTrue(R.FPRndRectCBorder(20, 160, 40, 30, 8), 'RndRectCBorder');
+  MustTrue(R.FPRndRectCFilled(20, 160, 40, 30, 8), 'RndRectCFilled');
+  MustTrue(R.FPRndRectCFillOnly(20, 160, 40, 30, 8),
     'RndRectCFillOnly');
-  MustTrue(R.SPRndRectEBorder(80, 160, 40, 30, 12, 8),
+  MustTrue(R.FPRndRectEBorder(80, 160, 40, 30, 12, 8),
     'RndRectEBorder');
-  MustTrue(R.SPRndRectEFilled(80, 160, 40, 30, 12, 8),
+  MustTrue(R.FPRndRectEFilled(80, 160, 40, 30, 12, 8),
     'RndRectEFilled');
-  MustTrue(R.SPRndRectEFillOnly(80, 160, 40, 30, 12, 8),
+  MustTrue(R.FPRndRectEFillOnly(80, 160, 40, 30, 12, 8),
     'RndRectEFillOnly');
 end;
 
@@ -219,12 +219,12 @@ begin
     180, 140), 'QuadFilled');
   MustTrue(R.QuadFillOnly(180, 100, 220, 100, 220, 140,
     180, 140), 'QuadFillOnly');
-  MustTrue(R.SPQuadBorder(180, 100, 220, 100, 220, 140,
-    180, 140), 'SPQuadBorder');
-  MustTrue(R.SPQuadFilled(180, 100, 220, 100, 220, 140,
-    180, 140), 'SPQuadFilled');
-  MustTrue(R.SPQuadFillOnly(180, 100, 220, 100, 220, 140,
-    180, 140), 'SPQuadFillOnly');
+  MustTrue(R.FPQuadBorder(180, 100, 220, 100, 220, 140,
+    180, 140), 'FPQuadBorder');
+  MustTrue(R.FPQuadFilled(180, 100, 220, 100, 220, 140,
+    180, 140), 'FPQuadFilled');
+  MustTrue(R.FPQuadFillOnly(180, 100, 220, 100, 220, 140,
+    180, 140), 'FPQuadFillOnly');
 end;
 
 procedure cCHXSDL3RendererSmokeTests.TestTriangle;
@@ -235,12 +235,12 @@ begin
     'TriangleFilled');
   MustTrue(R.TriangleFillOnly(240, 160, 280, 160, 260,
     200), 'TriangleFillOnly');
-  MustTrue(R.SPTriangleBorder(240, 160, 280, 160, 260,
-    200), 'SPTriangleBorder');
-  MustTrue(R.SPTriangleFilled(240, 160, 280, 160, 260,
-    200), 'SPTriangleFilled');
-  MustTrue(R.SPTriangleFillOnly(240, 160, 280, 160, 260,
-    200), 'SPTriangleFillOnly');
+  MustTrue(R.FPTriangleBorder(240, 160, 280, 160, 260,
+    200), 'FPTriangleBorder');
+  MustTrue(R.FPTriangleFilled(240, 160, 280, 160, 260,
+    200), 'FPTriangleFilled');
+  MustTrue(R.FPTriangleFillOnly(240, 160, 280, 160, 260,
+    200), 'FPTriangleFillOnly');
 end;
 
 procedure cCHXSDL3RendererSmokeTests.TestFrame;
@@ -262,24 +262,24 @@ begin
   MustTrue(R.PolygonBorder(PArr), 'PolygonBorder');
   MustTrue(R.PolygonFilled(PArr), 'PolygonFilled');
   MustTrue(R.PolygonFillOnly(PArr), 'PolygonFillOnly');
-  MustTrue(R.SPPolygonBorder(PArr), 'SPPolygonBorder');
-  MustTrue(R.SPPolygonFilled(PArr), 'SPPolygonFilled');
-  MustTrue(R.SPPolygonFillOnly(PArr), 'SPPolygonFillOnly');
+  MustTrue(R.FPPolygonBorder(PArr), 'FPPolygonBorder');
+  MustTrue(R.FPPolygonFilled(PArr), 'FPPolygonFilled');
+  MustTrue(R.FPPolygonFillOnly(PArr), 'FPPolygonFillOnly');
 end;
 
 procedure cCHXSDL3RendererSmokeTests.TestHugeRadii;
 begin
   // Huge radii must be rejected by the rasterization limits.
-  MustFalse(R.SPCircleBorder(10, 10, 1e30), 'SPCircleBorder(1e30)');
-  MustFalse(R.SPCircleFilled(10, 10, 1e30), 'SPCircleFilled(1e30)');
-  MustFalse(R.SPEllipseBorder(10, 10, 1e30, 10),
-    'SPEllipseBorder(1e30)');
-  MustFalse(R.SPEllipseFilled(10, 10, 1e30, 10),
-    'SPEllipseFilled(1e30)');
-  MustFalse(R.SPEllipseFillOnly(10, 10, 1e30, 10),
-    'SPEllipseFillOnly(1e30)');
-  MustFalse(R.SPEllipseBorder(10, 10, MaxRasterIterations + 1, 10),
-    'SPEllipseBorder(MaxRasterIterations + 1)');
+  MustFalse(R.FPCircleBorder(10, 10, 1e30), 'FPCircleBorder(1e30)');
+  MustFalse(R.FPCircleFilled(10, 10, 1e30), 'FPCircleFilled(1e30)');
+  MustFalse(R.FPEllipseBorder(10, 10, 1e30, 10),
+    'FPEllipseBorder(1e30)');
+  MustFalse(R.FPEllipseFilled(10, 10, 1e30, 10),
+    'FPEllipseFilled(1e30)');
+  MustFalse(R.FPEllipseFillOnly(10, 10, 1e30, 10),
+    'FPEllipseFillOnly(1e30)');
+  MustFalse(R.FPEllipseBorder(10, 10, MaxRasterIterations + 1, 10),
+    'FPEllipseBorder(MaxRasterIterations + 1)');
   MustFalse(R.FPEllipseBorder(10, 10, 1e30, 10), 'FPEllipseBorder(1e30)');
   MustFalse(R.FPEllipseFilled(10, 10, 1e30, 10), 'FPEllipseFilled(1e30)');
   MustFalse(R.FPEllipseFillOnly(10, 10, 1e30, 10),
@@ -289,10 +289,10 @@ end;
 procedure cCHXSDL3RendererSmokeTests.TestOffscreen;
 begin
   // Completely off-screen primitives are a successful no-op.
-  MustTrue(R.SPCircleBorder(1e30, 1e30, 1),
-    'SPCircleBorder(off-screen)');
-  MustTrue(R.SPEllipseBorder(1e30, 1e30, 10, 10),
-    'SPEllipseBorder(off-screen)');
+  MustTrue(R.FPCircleBorder(1e30, 1e30, 1),
+    'FPCircleBorder(off-screen)');
+  MustTrue(R.FPEllipseBorder(1e30, 1e30, 10, 10),
+    'FPEllipseBorder(off-screen)');
   MustTrue(R.FPEllipseBorder(1e30, 1e30, 10, 10),
     'FPEllipseBorder(off-screen)');
   MustTrue(R.FPEllipseInRectBorder(1e30, 1e30, 10, 10),
@@ -318,7 +318,7 @@ begin
   PArr[1].Init(1e30, -1e30);
   PArr[2].Init(1e30, 1e30);
   PArr[3].Init(-1e30, 1e30);
-  MustTrue(R.SPPolygonFilled(PArr, 0, 4), 'SPPolygonFilled(huge)');
+  MustTrue(R.FPPolygonFilled(PArr, 0, 4), 'FPPolygonFilled(huge)');
 end;
 
 procedure cCHXSDL3RendererSmokeTests.TestRegularPolygonLimits;

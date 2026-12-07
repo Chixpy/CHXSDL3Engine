@@ -115,11 +115,11 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.EllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
-      dmSubPixel : Render.SPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
+      dmSubPixel : Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
       dmFullPixel : Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
     otherwise
       Render.EllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
-      Render.SPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
+      Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
       Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
     end;
   end;
@@ -129,11 +129,11 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.EllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
-      dmSubPixel : Render.SPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
+      dmSubPixel : Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
       dmFullPixel : Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
     otherwise
       Render.EllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
-      Render.SPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
+      Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
       Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
     end;
   end;
@@ -142,14 +142,14 @@ begin
     case DrawMode of
       dmDefault : Render.Ellipse(CenterX, CenterY, RadiusX, RadiusY,
         BorderColor, FillColor);
-      dmSubPixel : Render.SPEllipse(CenterX, CenterY, RadiusX, RadiusY,
+      dmSubPixel : Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
         BorderColor, FillColor);
       dmFullPixel : Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
         BorderColor, FillColor);
     otherwise
       Render.Ellipse(CenterX, CenterY, RadiusX, RadiusY,
         BorderColor, FillColor);
-      Render.SPEllipse(CenterX, CenterY, RadiusX, RadiusY,
+      Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
         BorderColor, FillColor);
       Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
         BorderColor, FillColor);

@@ -134,10 +134,10 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.PolygonBorder(Points);
-      dmSubPixel : Render.SPPolygonBorder(Points);
+      dmSubPixel : Render.FPPolygonBorder(Points);
     otherwise
       Render.PolygonBorder(Points);
-      Render.SPPolygonBorder(Points);
+      Render.FPPolygonBorder(Points);
     end;
   end;
 
@@ -146,20 +146,20 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.PolygonFilled(Points);
-      dmSubPixel : Render.SPPolygonFilled(Points);
+      dmSubPixel : Render.FPPolygonFilled(Points);
     otherwise
       Render.PolygonFilled(Points);
-      Render.SPPolygonFilled(Points);
+      Render.FPPolygonFilled(Points);
     end;
   end;
 
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
       dmDefault : Render.Polygon(Points, BorderColor, FillColor);
-      dmSubPixel : Render.SPPolygon(Points, BorderColor, FillColor);
+      dmSubPixel : Render.FPPolygon(Points, BorderColor, FillColor);
     otherwise
       Render.Polygon(Points, BorderColor, FillColor);
-      Render.SPPolygon(Points, BorderColor, FillColor);
+      Render.FPPolygon(Points, BorderColor, FillColor);
     end;
 
   if ShowHelp then DrawHelp;

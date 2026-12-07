@@ -89,34 +89,34 @@ begin
 end;
 
 {
-  SPTriangle
+  FPTriangle
 }
 
-function cCHXSDL3Renderer.SPTriangleUnsafe(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPTriangleUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
   Result := PushDrawColor(FillC);
 
   if BorderC = FillC then
   begin
-    Result := SPTriangleFilledUnsafe(PArr, idxFirst)
+    Result := FPTriangleFilledUnsafe(PArr, idxFirst)
       and Result;
     Exit(PopDrawColor and Result);
   end;
 
   if FillC.A > 0 then
-    Result := SPTriangleFillOnlyUnsafe(PArr, idxFirst)
+    Result := FPTriangleFillOnlyUnsafe(PArr, idxFirst)
       and Result;
 
   if BorderC.A > 0 then
     Result := SetDrawColor(BorderC) // Don't Push
-      and SPTriangleBorderUnsafe(PArr, idxFirst)
+      and FPTriangleBorderUnsafe(PArr, idxFirst)
       and Result;
 
   Result := PopDrawColor and Result;
 end;
 
-function cCHXSDL3Renderer.SPTriangle(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPTriangle(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
 var
   Count : CInt;
@@ -127,26 +127,26 @@ begin
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
   if Count < 3 then Exit(False);
 
-  Result := SPTriangleUnsafe(PArr, idxFirst, BorderC, FillC);
+  Result := FPTriangleUnsafe(PArr, idxFirst, BorderC, FillC);
 end;
 
-function cCHXSDL3Renderer.SPTriangle(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPTriangle(const PArr : TSDLFPointDynArray;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
-  Result := SPTriangle(PArr, 0, BorderC, FillC);
+  Result := FPTriangle(PArr, 0, BorderC, FillC);
 end;
 
-function cCHXSDL3Renderer.SPTriangle(const P1, P2, P3 : TSDL_FPoint;
+function cCHXSDL3Renderer.FPTriangle(const P1, P2, P3 : TSDL_FPoint;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 var
   PArr : Array[0..2] of TSDL_FPoint;
 begin
   PArr[0] := P1; PArr[1] := P2; PArr[2] := P3;
 
-  Result := SPTriangleUnsafe(PArr, 0, BorderC, FillC);
+  Result := FPTriangleUnsafe(PArr, 0, BorderC, FillC);
 end;
 
-function cCHXSDL3Renderer.SPTriangle(const X1, Y1, X2, Y2, X3, Y3 : CFloat;
+function cCHXSDL3Renderer.FPTriangle(const X1, Y1, X2, Y2, X3, Y3 : CFloat;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 var
   PArr : Array[0..2] of TSDL_FPoint;
@@ -155,7 +155,7 @@ begin
   PArr[1].X := X2; PArr[1].Y := Y2;
   PArr[2].X := X3; PArr[2].Y := Y3;
 
-  Result := SPTriangleUnsafe(PArr, 0, BorderC, FillC);
+  Result := FPTriangleUnsafe(PArr, 0, BorderC, FillC);
 end;
 
 {
@@ -205,16 +205,16 @@ begin
 end;
 
 {
-  SPTriangleBorder
+  FPTriangleBorder
 }
 
-function cCHXSDL3Renderer.SPTriangleBorderUnsafe(
+function cCHXSDL3Renderer.FPTriangleBorderUnsafe(
   const PArr : TSDLFPointDynArray; const idxFirst : CInt) : Boolean;
 begin
-  Result := SPPolygonBorderUnsafe(PArr, idxFirst, 3);
+  Result := FPPolygonBorderUnsafe(PArr, idxFirst, 3);
 end;
 
-function cCHXSDL3Renderer.SPTriangleBorder(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPTriangleBorder(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
 var
   Count : CInt;
@@ -225,20 +225,20 @@ begin
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
   if Count < 3 then Exit(False);
 
-  Result := SPTriangleBorderUnsafe(PArr, idxFirst);
+  Result := FPTriangleBorderUnsafe(PArr, idxFirst);
 end;
 
-function cCHXSDL3Renderer.SPTriangleBorder(const P1, P2, P3 : TSDL_FPoint)
+function cCHXSDL3Renderer.FPTriangleBorder(const P1, P2, P3 : TSDL_FPoint)
   : Boolean;
 var
   PArr : array[0..2] of TSDL_FPoint;
 begin
   PArr[0] := P1; PArr[1] := P2; PArr[2] := P3;
 
-  Result := SPTriangleBorderUnsafe(PArr, 0);
+  Result := FPTriangleBorderUnsafe(PArr, 0);
 end;
 
-function cCHXSDL3Renderer.SPTriangleBorder(
+function cCHXSDL3Renderer.FPTriangleBorder(
   const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
 var
   PArr : array[0..2] of TSDL_FPoint;
@@ -247,14 +247,14 @@ begin
   PArr[1].X := X2; PArr[1].Y := Y2;
   PArr[2].X := X3; PArr[2].Y := Y3;
 
-  Result := SPTriangleBorderUnsafe(PArr, 0);
+  Result := FPTriangleBorderUnsafe(PArr, 0);
 end;
 
 {
-  SPTriangleBorder
+  FPTriangleBorder
 }
 
-function cCHXSDL3Renderer.SPTriangleFilledUnsafe(
+function cCHXSDL3Renderer.FPTriangleFilledUnsafe(
   const PArr : TSDLFPointDynArray; const idxFirst : CInt) : Boolean;
 begin
   //  ToDo: Create an optimized method for triangles
@@ -264,10 +264,10 @@ begin
     points of two lines instead of three need to be found for each
     scanline.
   }
-  Result := SPPolygonFilled(PArr, idxFirst, 3);
+  Result := FPPolygonFilled(PArr, idxFirst, 3);
 end;
 
-function cCHXSDL3Renderer.SPTriangleFilled(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPTriangleFilled(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
 var
   Count : CInt;
@@ -278,20 +278,20 @@ begin
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
   if Count < 3 then Exit(False);
 
-  Result := SPTriangleFilledUnsafe(PArr, idxFirst);
+  Result := FPTriangleFilledUnsafe(PArr, idxFirst);
 end;
 
-function cCHXSDL3Renderer.SPTriangleFilled(const P1, P2, P3 : TSDL_FPoint)
+function cCHXSDL3Renderer.FPTriangleFilled(const P1, P2, P3 : TSDL_FPoint)
   : Boolean;
 var
   PArr : Array[0..2] of TSDL_FPoint;
 begin
   PArr[0] := P1; PArr[1] := P2; PArr[2] := P3;
 
-  Result := SPTriangleFilledUnsafe(PArr, 0);
+  Result := FPTriangleFilledUnsafe(PArr, 0);
 end;
 
-function cCHXSDL3Renderer.SPTriangleFilled(
+function cCHXSDL3Renderer.FPTriangleFilled(
   const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
 var
   PArr : Array[0..2] of TSDL_FPoint;
@@ -300,7 +300,7 @@ begin
   PArr[1].X := X2; PArr[1].Y := Y2;
   PArr[2].X := X3; PArr[2].Y := Y3;
 
-  Result := SPTriangleFilledUnsafe(PArr, 0);
+  Result := FPTriangleFilledUnsafe(PArr, 0);
 end;
 
 {
@@ -479,10 +479,10 @@ begin
 end;
 
 {
-  SPTriangleFillOnly
+  FPTriangleFillOnly
 }
 
-function cCHXSDL3Renderer.SPTriangleFillOnlyUnsafe(
+function cCHXSDL3Renderer.FPTriangleFillOnlyUnsafe(
   const PArr : TSDLFPointDynArray; const idxFirst : CInt) : Boolean;
 begin
   //  ToDo: Create an optimized method for triangles
@@ -492,10 +492,10 @@ begin
     points of two lines instead of three need to be found for each
     scanline.
   }
-  Result := SPPolygonFillOnlyUnsafe(PArr, idxFirst, 3);
+  Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, 3);
 end;
 
-function cCHXSDL3Renderer.SPTriangleFillOnly(const PArr : TSDLFPointDynArray;
+function cCHXSDL3Renderer.FPTriangleFillOnly(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt): Boolean;
 var
   Count : CInt;
@@ -506,20 +506,20 @@ begin
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
   if Count < 3 then Exit(False);
 
-  Result := SPTriangleFillOnlyUnsafe(PArr, idxFirst);
+  Result := FPTriangleFillOnlyUnsafe(PArr, idxFirst);
 end;
 
-function cCHXSDL3Renderer.SPTriangleFillOnly(const P1, P2, P3: TSDL_FPoint)
+function cCHXSDL3Renderer.FPTriangleFillOnly(const P1, P2, P3: TSDL_FPoint)
   : Boolean;
 var
   PArr: Array[0..2] of TSDL_FPoint;
 begin
   PArr[0] := P1; PArr[1] := P2; PArr[2] := P3;
 
-  Result := SPTriangleFillOnlyUnsafe(PArr, 0);
+  Result := FPTriangleFillOnlyUnsafe(PArr, 0);
 end;
 
-function cCHXSDL3Renderer.SPTriangleFillOnly(
+function cCHXSDL3Renderer.FPTriangleFillOnly(
   const X1, Y1, X2, Y2, X3, Y3: CFloat) : Boolean;
 var
   PArr: Array[0..2] of TSDL_FPoint;
@@ -528,7 +528,7 @@ begin
   PArr[1].X := X2; PArr[1].Y := Y2;
   PArr[2].X := X3; PArr[2].Y := Y3;
 
-  Result := SPTriangleFillOnlyUnsafe(PArr, 0);
+  Result := FPTriangleFillOnlyUnsafe(PArr, 0);
 end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

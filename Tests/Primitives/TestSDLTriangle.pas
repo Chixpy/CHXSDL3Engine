@@ -1,6 +1,6 @@
 program TestSDLTriangle;
 {<
-  Temporary visual test: compare SDL_RenderGeometry, SDL lines and SPLine.
+  Temporary visual test: compare SDL_RenderGeometry, SDL lines and FPLine.
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
@@ -73,11 +73,11 @@ begin
   SDL_RenderLine(Render.SDLRenderer, P2.X, P2.Y, P3.X, P3.Y);
   SDL_RenderLine(Render.SDLRenderer, P3.X, P3.Y, P1.X, P1.Y);
 
-  // SPLine (green).
+  // FPLine (green).
   Render.SetDrawColor(0, 1, 0, 0.3);
-  Render.SPLine(P1, P2);
-  Render.SPLine(P2, P3);
-  Render.SPLine(P3, P1);
+  Render.FPLine(P1, P2);
+  Render.FPLine(P2, P3);
+  Render.FPLine(P3, P1);
 
   // Points.
   Render.SetDrawColor(1, 1, 1, 0.3);
@@ -88,7 +88,7 @@ begin
 
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.SetDrawColor(0.7, 0.7, 0.7, 1);
-  Render.DebugText(1, 1, 'Blue=Geometry Red=SDL lines Green=SPLine');
+  Render.DebugText(1, 1, 'Blue=Geometry Red=SDL lines Green=FPLine');
   Render.DebugTextF(1, 10, 'P3(%.2f,%.2f)', [P3.X, P3.Y]);
   Window.PopRenderSize;
 end;

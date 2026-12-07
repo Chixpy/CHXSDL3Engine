@@ -47,7 +47,7 @@ var
   A, B: TFrame;
 begin
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(X, Y, RX, RY), Msg + ': SP border');
+  MustTrue(FRender.FPEllipseBorder(X, Y, RX, RY), Msg + ': SP border');
   MustTrue(Capture(A), Msg + ': capture SP border');
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseBorder(X, Y, RX, RY), Msg + ': FP border');
@@ -55,7 +55,7 @@ begin
   CheckFrameEqual(A, B, Msg + ': border');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(X, Y, RX, RY), Msg + ': SP filled');
+  MustTrue(FRender.FPEllipseFilled(X, Y, RX, RY), Msg + ': SP filled');
   MustTrue(Capture(A), Msg + ': capture SP filled');
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseFilled(X, Y, RX, RY), Msg + ': FP filled');
@@ -63,7 +63,7 @@ begin
   CheckFrameEqual(A, B, Msg + ': filled');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFillOnly(X, Y, RX, RY),
+  MustTrue(FRender.FPEllipseFillOnly(X, Y, RX, RY),
     Msg + ': SP fill-only');
   MustTrue(Capture(A), Msg + ': capture SP fill-only');
   ClearBlack; SetRed;
@@ -86,7 +86,7 @@ begin
   MustTrue(FRender.FPEllipseBorder(X, Y, RX, RY), Msg + ': FP border');
   MustTrue(Capture(A), Msg + ': capture FP border');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(Xr, Yr, RXr, RYr),
+  MustTrue(FRender.FPEllipseBorder(Xr, Yr, RXr, RYr),
     Msg + ': SP border rounded');
   MustTrue(Capture(B), Msg + ': capture SP border rounded');
   CheckFrameEqual(A, B, Msg + ': border rounding');
@@ -95,7 +95,7 @@ begin
   MustTrue(FRender.FPEllipseFilled(X, Y, RX, RY), Msg + ': FP filled');
   MustTrue(Capture(A), Msg + ': capture FP filled');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(Xr, Yr, RXr, RYr),
+  MustTrue(FRender.FPEllipseFilled(Xr, Yr, RXr, RYr),
     Msg + ': SP filled rounded');
   MustTrue(Capture(B), Msg + ': capture SP filled rounded');
   CheckFrameEqual(A, B, Msg + ': filled rounding');
@@ -105,7 +105,7 @@ begin
     Msg + ': FP fill-only');
   MustTrue(Capture(A), Msg + ': capture FP fill-only');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFillOnly(Xr, Yr, RXr, RYr),
+  MustTrue(FRender.FPEllipseFillOnly(Xr, Yr, RXr, RYr),
     Msg + ': SP fill-only rounded');
   MustTrue(Capture(B), Msg + ': capture SP fill-only rounded');
   CheckFrameEqual(A, B, Msg + ': fill-only rounding');
@@ -117,7 +117,7 @@ var
   A, B: TFrame;
 begin
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectBorder(X, Y, W, H),
+  MustTrue(FRender.FPEllipseInRectBorder(X, Y, W, H),
     Msg + ': SP border');
   MustTrue(Capture(A), Msg + ': capture SP border');
   ClearBlack; SetRed;
@@ -127,7 +127,7 @@ begin
   CheckFrameEqual(A, B, Msg + ': border');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectFilled(X, Y, W, H),
+  MustTrue(FRender.FPEllipseInRectFilled(X, Y, W, H),
     Msg + ': SP filled');
   MustTrue(Capture(A), Msg + ': capture SP filled');
   ClearBlack; SetRed;
@@ -137,7 +137,7 @@ begin
   CheckFrameEqual(A, B, Msg + ': filled');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectFillOnly(X, Y, W, H),
+  MustTrue(FRender.FPEllipseInRectFillOnly(X, Y, W, H),
     Msg + ': SP fill-only');
   MustTrue(Capture(A), Msg + ': capture SP fill-only');
   ClearBlack; SetRed;
@@ -161,7 +161,7 @@ begin
     Msg + ': FP border');
   MustTrue(Capture(A), Msg + ': capture FP border');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectBorder(Xr, Yr, Wr, Hr),
+  MustTrue(FRender.FPEllipseInRectBorder(Xr, Yr, Wr, Hr),
     Msg + ': SP border rounded');
   MustTrue(Capture(B), Msg + ': capture SP border rounded');
   CheckFrameEqual(A, B, Msg + ': border rounding');
@@ -171,7 +171,7 @@ begin
     Msg + ': FP filled');
   MustTrue(Capture(A), Msg + ': capture FP filled');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectFilled(Xr, Yr, Wr, Hr),
+  MustTrue(FRender.FPEllipseInRectFilled(Xr, Yr, Wr, Hr),
     Msg + ': SP filled rounded');
   MustTrue(Capture(B), Msg + ': capture SP filled rounded');
   CheckFrameEqual(A, B, Msg + ': filled rounding');
@@ -181,7 +181,7 @@ begin
     Msg + ': FP fill-only');
   MustTrue(Capture(A), Msg + ': capture FP fill-only');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectFillOnly(Xr, Yr, Wr, Hr),
+  MustTrue(FRender.FPEllipseInRectFillOnly(Xr, Yr, Wr, Hr),
     Msg + ': SP fill-only rounded');
   MustTrue(Capture(B), Msg + ': capture SP fill-only rounded');
   CheckFrameEqual(A, B, Msg + ': fill-only rounding');
@@ -197,8 +197,8 @@ var
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 40, 20),
-    'SPEllipseBorder');
+  MustTrue(FRender.FPEllipseBorder(160, 120, 40, 20),
+    'FPEllipseBorder');
   MustTrue(Capture(F), 'capture border');
 
   CheckPixel(F, 120, 120, kRedR, kRedG, kRedB, kTol, 'left cardinal');
@@ -215,8 +215,8 @@ var
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, 40, 20),
-    'SPEllipseFilled');
+  MustTrue(FRender.FPEllipseFilled(160, 120, 40, 20),
+    'FPEllipseFilled');
   MustTrue(Capture(F), 'capture filled');
 
   CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'center filled');
@@ -238,8 +238,8 @@ begin
 
   // RX = RY: a circular ellipse.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, 30, 30),
-    'SPEllipseFilled RX = RY');
+  MustTrue(FRender.FPEllipseFilled(160, 120, 30, 30),
+    'FPEllipseFilled RX = RY');
   MustTrue(Capture(F), 'capture circular ellipse');
   CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'circular center');
   CheckPixel(F, 130, 120, kRedR, kRedG, kRedB, kTol, 'circular left');
@@ -257,9 +257,9 @@ var
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 40, 20), 'border');
+  MustTrue(FRender.FPEllipseBorder(160, 120, 40, 20), 'border');
   SetBlue;
-  MustTrue(FRender.SPEllipseFillOnly(160, 120, 40, 20), 'fill-only');
+  MustTrue(FRender.FPEllipseFillOnly(160, 120, 40, 20), 'fill-only');
   MustTrue(Capture(F), 'capture fill-only');
 
   CheckPixel(F, 160, 120, kBlueR, kBlueG, kBlueB, kTol, 'center filled');
@@ -284,13 +284,13 @@ begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, 40, 20), 'filled');
+  MustTrue(FRender.FPEllipseFilled(160, 120, 40, 20), 'filled');
   MustTrue(Capture(F), 'capture filled');
   CheckFrameEqual(F, MirrorFrameH(F, 160), 'filled horizontal symmetry');
   CheckFrameEqual(F, MirrorFrameV(F, 120), 'filled vertical symmetry');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 40, 20), 'border');
+  MustTrue(FRender.FPEllipseBorder(160, 120, 40, 20), 'border');
   MustTrue(Capture(F), 'capture border');
   CheckFrameEqual(F, MirrorFrameH(F, 160), 'border horizontal symmetry');
   CheckFrameEqual(F, MirrorFrameV(F, 120), 'border vertical symmetry');
@@ -304,7 +304,7 @@ begin
 
   // Tall ellipse: RY >> RX.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, 5, 80), 'tall filled');
+  MustTrue(FRender.FPEllipseFilled(160, 120, 5, 80), 'tall filled');
   MustTrue(Capture(F), 'capture tall filled');
   CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'tall center');
   CheckPixel(F, 160, 40, kRedR, kRedG, kRedB, kTol, 'tall top');
@@ -315,7 +315,7 @@ begin
   CheckBounds(F, 155, 40, 165, 200, 'tall filled bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 5, 80), 'tall border');
+  MustTrue(FRender.FPEllipseBorder(160, 120, 5, 80), 'tall border');
   MustTrue(Capture(F), 'capture tall border');
   CheckPixel(F, 160, 40, kRedR, kRedG, kRedB, kTol, 'tall border top');
   CheckPixel(F, 160, 200, kRedR, kRedG, kRedB, kTol, 'tall border bottom');
@@ -326,7 +326,7 @@ begin
 
   // Flat ellipse: RX >> RY.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, 80, 5), 'flat filled');
+  MustTrue(FRender.FPEllipseFilled(160, 120, 80, 5), 'flat filled');
   MustTrue(Capture(F), 'capture flat filled');
   CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'flat center');
   CheckPixel(F, 80, 120, kRedR, kRedG, kRedB, kTol, 'flat left');
@@ -337,7 +337,7 @@ begin
   CheckBounds(F, 80, 115, 240, 125, 'flat filled bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 80, 5), 'flat border');
+  MustTrue(FRender.FPEllipseBorder(160, 120, 80, 5), 'flat border');
   MustTrue(Capture(F), 'capture flat border');
   CheckPixel(F, 80, 120, kRedR, kRedG, kRedB, kTol, 'flat border left');
   CheckPixel(F, 240, 120, kRedR, kRedG, kRedB, kTol, 'flat border right');
@@ -355,7 +355,7 @@ begin
 
   // RX = 0: vertical line.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 0, 10), 'vertical border');
+  MustTrue(FRender.FPEllipseBorder(160, 120, 0, 10), 'vertical border');
   MustTrue(Capture(F), 'capture vertical border');
   CheckPixel(F, 160, 110, kRedR, kRedG, kRedB, kTol, 'vertical top');
   CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'vertical center');
@@ -365,21 +365,21 @@ begin
   CheckBounds(F, 160, 110, 160, 130, 'vertical bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, 0, 10), 'vertical filled');
+  MustTrue(FRender.FPEllipseFilled(160, 120, 0, 10), 'vertical filled');
   MustTrue(Capture(F), 'capture vertical filled');
   CheckPixel(F, 160, 110, kRedR, kRedG, kRedB, kTol, 'vertical filled top');
   CheckPixel(F, 160, 130, kRedR, kRedG, kRedB, kTol, 'vertical filled bottom');
   CheckBounds(F, 160, 110, 160, 130, 'vertical filled bbox');
 
   ClearBlack; SetBlue;
-  MustTrue(FRender.SPEllipseFillOnly(160, 120, 0, 10),
+  MustTrue(FRender.FPEllipseFillOnly(160, 120, 0, 10),
     'vertical fill-only');
   MustTrue(Capture(F), 'capture vertical fill-only');
   CheckFrameEmpty(F, 'vertical fill-only');
 
   // RY = 0: horizontal line.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 10, 0), 'horizontal border');
+  MustTrue(FRender.FPEllipseBorder(160, 120, 10, 0), 'horizontal border');
   MustTrue(Capture(F), 'capture horizontal border');
   CheckPixel(F, 150, 120, kRedR, kRedG, kRedB, kTol, 'horizontal left');
   CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'horizontal center');
@@ -390,14 +390,14 @@ begin
 
   // RX = RY = 0: one pixel.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 0, 0), 'point border');
+  MustTrue(FRender.FPEllipseBorder(160, 120, 0, 0), 'point border');
   MustTrue(Capture(F), 'capture point border');
   CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'point');
   CheckBounds(F, 160, 120, 160, 120, 'point bbox');
 
   // Subpixel degenerate: a small rectangle around the center.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 0.5, 10.5),
+  MustTrue(FRender.FPEllipseBorder(160, 120, 0.5, 10.5),
     'subpixel degenerate border');
   MustTrue(Capture(F), 'capture subpixel degenerate border');
   CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol,
@@ -406,7 +406,7 @@ begin
     'subpixel degenerate bbox');
 
   ClearBlack; SetBlue;
-  MustTrue(FRender.SPEllipseFillOnly(160, 120, 0.5, 10.5),
+  MustTrue(FRender.FPEllipseFillOnly(160, 120, 0.5, 10.5),
     'subpixel degenerate fill-only');
   MustTrue(Capture(F), 'capture subpixel degenerate fill-only');
   CheckFrameEmpty(F, 'subpixel degenerate fill-only');
@@ -419,31 +419,31 @@ begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, -40, -20),
+  MustTrue(FRender.FPEllipseBorder(160, 120, -40, -20),
     'negative border');
   MustTrue(Capture(A), 'capture negative border');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseBorder(160, 120, 40, 20),
+  MustTrue(FRender.FPEllipseBorder(160, 120, 40, 20),
     'positive border');
   MustTrue(Capture(B), 'capture positive border');
   CheckFrameEqual(A, B, 'negative border equals positive');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, -40, -20),
+  MustTrue(FRender.FPEllipseFilled(160, 120, -40, -20),
     'negative filled');
   MustTrue(Capture(A), 'capture negative filled');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, 40, 20),
+  MustTrue(FRender.FPEllipseFilled(160, 120, 40, 20),
     'positive filled');
   MustTrue(Capture(B), 'capture positive filled');
   CheckFrameEqual(A, B, 'negative filled equals positive');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFillOnly(160, 120, -40, -20),
+  MustTrue(FRender.FPEllipseFillOnly(160, 120, -40, -20),
     'negative fill-only');
   MustTrue(Capture(A), 'capture negative fill-only');
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFillOnly(160, 120, 40, 20),
+  MustTrue(FRender.FPEllipseFillOnly(160, 120, 40, 20),
     'positive fill-only');
   MustTrue(Capture(B), 'capture positive fill-only');
   CheckFrameEqual(A, B, 'negative fill-only equals positive');
@@ -457,7 +457,7 @@ begin
 
   // Odd diameter: the ellipse touches both rect edges.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectBorder(100, 50, 61, 41),
+  MustTrue(FRender.FPEllipseInRectBorder(100, 50, 61, 41),
     'in-rect border');
   MustTrue(Capture(F), 'capture in-rect border');
   CheckPixel(F, 130, 70, 0, 0, 0, kTol, 'in-rect center empty');
@@ -468,7 +468,7 @@ begin
   CheckBounds(F, 100, 50, 160, 90, 'in-rect border bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectFilled(100, 50, 61, 41),
+  MustTrue(FRender.FPEllipseInRectFilled(100, 50, 61, 41),
     'in-rect filled');
   MustTrue(Capture(F), 'capture in-rect filled');
   CheckPixel(F, 130, 70, kRedR, kRedG, kRedB, kTol, 'in-rect center filled');
@@ -483,10 +483,10 @@ begin
   CheckBounds(F, 100, 50, 160, 90, 'in-rect filled bbox');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectBorder(100, 50, 61, 41),
+  MustTrue(FRender.FPEllipseInRectBorder(100, 50, 61, 41),
     'in-rect fill-only border');
   SetBlue;
-  MustTrue(FRender.SPEllipseInRectFillOnly(100, 50, 61, 41),
+  MustTrue(FRender.FPEllipseInRectFillOnly(100, 50, 61, 41),
     'in-rect fill-only');
   MustTrue(Capture(F), 'capture in-rect fill-only');
   CheckPixel(F, 130, 70, kBlueR, kBlueG, kBlueB, kTol,
@@ -506,7 +506,7 @@ begin
 
   // Even diameter: subpixel center and radii.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseInRectBorder(100, 50, 60, 40),
+  MustTrue(FRender.FPEllipseInRectBorder(100, 50, 60, 40),
     'even in-rect border');
   MustTrue(Capture(F), 'capture even in-rect border');
   CheckPixel(F, 129, 69, 0, 0, 0, kTol, 'even in-rect center empty');
@@ -545,7 +545,7 @@ begin
 
   ClearBlack;
   MustTrue(FRender.SetDrawColor(1, 0, 0, 0.5), 'set alpha red');
-  MustTrue(FRender.SPEllipseFilled(160, 120, 20, 10), 'alpha filled');
+  MustTrue(FRender.FPEllipseFilled(160, 120, 20, 10), 'alpha filled');
   MustTrue(Capture(F), 'capture alpha filled');
   CheckPixel(F, 160, 120, 128, 0, 0, kAlphaTol, 'alpha center');
   CheckPixel(F, 160, 89, 0, 0, 0, kTol, 'alpha outside top');
@@ -565,7 +565,7 @@ begin
 
   // Partially off-screen on the left.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(0, 120, 40, 20),
+  MustTrue(FRender.FPEllipseFilled(0, 120, 40, 20),
     'clipped filled');
   MustTrue(Capture(F), 'capture clipped filled');
   CheckPixel(F, 0, 120, kRedR, kRedG, kRedB, kTol, 'clipped at x=0');
@@ -577,19 +577,19 @@ begin
 
   // Completely off-screen.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(1000, 1000, 10, 10),
+  MustTrue(FRender.FPEllipseFilled(1000, 1000, 10, 10),
     'off-screen bottom-right');
   MustTrue(Capture(F), 'capture off-screen bottom-right');
   CheckFrameEmpty(F, 'off-screen bottom-right');
 
-  MustTrue(FRender.SPEllipseFilled(-1000, 120, 10, 10),
+  MustTrue(FRender.FPEllipseFilled(-1000, 120, 10, 10),
     'off-screen left');
   MustTrue(Capture(F), 'capture off-screen left');
   CheckFrameEmpty(F, 'off-screen left');
 
   // Huge ellipse covering the whole window.
   ClearBlack; SetRed;
-  MustTrue(FRender.SPEllipseFilled(160, 120, 1000, 1000),
+  MustTrue(FRender.FPEllipseFilled(160, 120, 1000, 1000),
     'huge filled');
   MustTrue(Capture(F), 'capture huge filled');
   CheckPixel(F, 0, 0, kRedR, kRedG, kRedB, kTol, 'huge top-left');

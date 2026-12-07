@@ -118,7 +118,7 @@ begin
     case DrawMode of
       dmDefault : Render.RegPolyCCBorder(CenterX, CenterY, Radius,
         NSides, Angle);
-      // dmSubPixel : Render.SPRegPolyCCBorder(CenterX, CenterY, Radius,
+      // dmSubPixel : Render.FPRegPolyCCBorder(CenterX, CenterY, Radius,
       //   NSides, Angle);
       // dmFullPixel : Render.FPRegPolyCCBorder(CenterX, CenterY, Radius,
       //   NSides, Angle);
@@ -133,7 +133,7 @@ begin
     case DrawMode of
       dmDefault : Render.RegPolyCCFilled(CenterX, CenterY, Radius,
         NSides, Angle);
-      // dmSubPixel : Render.SPRegPolyCCFilled(CenterX, CenterY, Radius,
+      // dmSubPixel : Render.FPRegPolyCCFilled(CenterX, CenterY, Radius,
       //   NSides, Angle);
       // dmFullPixel : Render.FPRegPolyCCFilled(CenterX, CenterY, Radius,
       //   NSides, Angle);
@@ -146,7 +146,7 @@ begin
     case DrawMode of
       dmDefault : Render.RegPolyCC(CenterX, CenterY, Radius,
         Nsides, BorderColor, FillColor, Angle);
-      // dmSubPixel : Render.SPRegPolyCC(CenterX, CenterY, Radius,
+      // dmSubPixel : Render.FPRegPolyCC(CenterX, CenterY, Radius,
       //   Nsides, BorderColor, FillColor, Angle);
       // dmFullPixel : Render.FPRegPolyCC(CenterX, CenterY, Radius,
       //   Nsides, BorderColor, FillColor, Angle);

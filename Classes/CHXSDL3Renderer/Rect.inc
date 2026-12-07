@@ -44,22 +44,12 @@ begin
   Result := Rect(SDLFRect(X, Y, W, H), BorderC, FillC);
 end;
 
-function cCHXSDL3Renderer.SPRect(const aRect: TSDL_FRect;
-  const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := Rect(aRect, BorderC, FillC);
-end;
 
-function cCHXSDL3Renderer.SPRect(const X, Y, W, H: CFloat;
-  const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := Rect(X, Y, W, H, BorderC, FillC);
-end;
 
 function cCHXSDL3Renderer.FPRect(const aRect: TSDL_FRect;
   const BorderC, FillC: TSDL_FColor): Boolean;
 begin
-  Result := SPRect(RoundRect(aRect), BorderC, FillC);
+  Result := Rect(RoundRect(aRect), BorderC, FillC);
 end;
 
 function cCHXSDL3Renderer.FPRect(const X, Y, W, H: CFloat;
@@ -101,20 +91,12 @@ begin
   Result := RectBorderRaw(X - 0.5, Y - 0.5, W + 1, H + 1);
 end;
 
-function cCHXSDL3Renderer.SPRectBorder(const aRect: TSDL_FRect): Boolean;
-begin
-  Result := RectBorder(aRect);
-end;
 
-function cCHXSDL3Renderer.SPRectBorder(const X, Y, W, H: CFloat): Boolean;
-begin
-  Result := RectBorder(X, Y, W, H);
-end;
 
 function cCHXSDL3Renderer.FPRectBorder(const aRect: TSDL_FRect): Boolean;
 begin
   // FP semantics pending (traditional integer rasterization).
-  Result := SPRectBorder(RoundRect(aRect));
+  Result := RectBorder(RoundRect(aRect));
 end;
 
 function cCHXSDL3Renderer.FPRectBorder(const X, Y, W, H: CFloat): Boolean;
@@ -150,20 +132,12 @@ begin
   Result := RectFilledRaw(X, Y, W, H);
 end;
 
-function cCHXSDL3Renderer.SPRectFilled(const aRect: TSDL_FRect): Boolean;
-begin
-  Result := RectFilled(aRect);
-end;
 
-function cCHXSDL3Renderer.SPRectFilled(const X, Y, W, H: CFloat): Boolean;
-begin
-  Result := RectFilled(X, Y, W, H);
-end;
 
 function cCHXSDL3Renderer.FPRectFilled(const aRect: TSDL_FRect): Boolean;
 begin
   // FP semantics pending (traditional integer rasterization).
-  Result := SPRectFilled(RoundRect(aRect));
+  Result := RectFilled(RoundRect(aRect));
 end;
 
 function cCHXSDL3Renderer.FPRectFilled(const X, Y, W, H: CFloat): Boolean;
@@ -191,20 +165,12 @@ begin
   Result := RectFillOnly(SDLFRect(X, Y, W, H));
 end;
 
-function cCHXSDL3Renderer.SPRectFillOnly(const aRect: TSDL_FRect): Boolean;
-begin
-  Result := RectFillOnly(aRect);
-end;
 
-function cCHXSDL3Renderer.SPRectFillOnly(const X, Y, W, H: CFloat): Boolean;
-begin
-  Result := RectFillOnly(X, Y, W, H);
-end;
 
 function cCHXSDL3Renderer.FPRectFillOnly(const aRect: TSDL_FRect): Boolean;
 begin
   // FP semantics pending (traditional integer rasterization).
-  Result := SPRectFillOnly(RoundRect(aRect));
+  Result := RectFillOnly(RoundRect(aRect));
 end;
 
 function cCHXSDL3Renderer.FPRectFillOnly(const X, Y, W, H: CFloat): Boolean;
