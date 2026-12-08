@@ -90,8 +90,13 @@ On Termux, [Termux:X11](https://github.com/termux/termux-x11) can be used.
 ## Running headless tests
 
 The non-interactive suites use CHXTests: `TestConfig.pas`,
-`SmokePrimitives.pas`, `TestComponentsSetup.pas`, `TestScreenshot.pas`,
-`TestFontBitmap.pas` and `TestPrimitivesPixels.pas`.
+`TestComponentsSetup.pas`, `TestScreenshot.pas`, `TestFontBitmap.pas` and the
+per-family primitive suites `TestHeadlessLine.pas`, `TestHeadlessRect.pas`,
+`TestHeadlessFrame.pas`, `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`,
+`TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`,
+`TestHeadlessRegPoly.pas`, `TestHeadlessRndRect.pas` and
+`TestHeadlessMisc.pas`. `SmokePrimitives.pas` and
+`TestPrimitivesPixels.pas` remain as manual aggregate programs.
 
 Unix-like:
 
@@ -107,11 +112,11 @@ cd Tests\Headless
 RunTests.bat
 ```
 
-The runners build those programs, then run them with
-`SDL_VIDEODRIVER=dummy` unless the caller defines another driver. Exit
-codes are `0` success, `1` failed assertion, `2` unexpected error and `3`
-skipped or no cases executed. Individual suites can still be built and run
-with `build.sh` or `Build.bat` from `Tests/Headless/`.
+The runners build and run the per-family suites (and the non-primitive
+suites) with `SDL_VIDEODRIVER=dummy` unless the caller defines another driver.
+Exit codes are `0` success, `1` failed assertion, `2` unexpected error and `3`
+skipped or no cases executed. The aggregate primitive programs can still be
+built and run manually with `build.sh` or `Build.bat` from `Tests/Headless/`.
 
 ### Optional JSON reports
 

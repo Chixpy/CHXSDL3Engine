@@ -1,5 +1,36 @@
 # ChangeLog 2026
 
+## 2026-12-08 22:30
+
+Split headless primitive tests into per-family suites
+
+### `Tests/Headless/PrimitiveTests/`
+- Add `uSmokeBase` and split the renderer smoke checks into `uSmokeLine`,
+  `uSmokeRect`, `uSmokeFrame`, `uSmokeCircle`, `uSmokeEllipse`,
+  `uSmokeTriangle`, `uSmokeQuad`, `uSmokePolygon`, `uSmokeRegPoly`,
+  `uSmokeRndRect` and `uSmokeMisc`.
+- Split `uPrimPixelRectFrame` into `uPrimPixelRect` and `uPrimPixelFrame`.
+- Split `uPrimPixelPoly` into `uPrimPixelTriangle`, `uPrimPixelQuad`,
+  `uPrimPixelPolygon` and `uPrimPixelRegPoly`.
+- Keep the existing pixel assertions unchanged and split the combined
+  rect/frame and triangle/quad/polygon cases.
+
+### `Tests/Headless/`
+- Add `uHeadlessSuite` for shared SDL, writer and JSON setup.
+- Add `TestHeadlessLine`, `TestHeadlessRect`, `TestHeadlessFrame`,
+  `TestHeadlessCircle`, `TestHeadlessEllipse`, `TestHeadlessTriangle`,
+  `TestHeadlessQuad`, `TestHeadlessPolygon`, `TestHeadlessRegPoly`,
+  `TestHeadlessRndRect` and `TestHeadlessMisc`.
+- Keep `SmokePrimitives` and `TestPrimitivesPixels` as manual aggregate
+  programs over the new family units.
+- Remove the obsolete `CHX_RUN_SPREF` branch from `TestPrimitivesPixels`.
+
+### `Tests/Headless/run_tests.sh`, `Tests/Headless/RunTests.bat`
+- Build and run the per-family primitive suites instead of the aggregates.
+
+### `README.md`, `Tests/Readme.md`
+- Document the per-family suites and the manual aggregate programs.
+
 ## 2026-12-08 19:03
 
 Frame rework for positive widths and EllipseInRect alignment fix.

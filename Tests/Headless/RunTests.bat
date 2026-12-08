@@ -11,19 +11,35 @@ IF NOT DEFINED SDL_VIDEODRIVER SET "SDL_VIDEODRIVER=dummy"
 
 CALL :RunStep "build TestConfig" CALL build.bat TestConfig.pas
 IF ERRORLEVEL 1 GOTO :Fail
-CALL :RunStep "build SmokePrimitives" CALL build.bat SmokePrimitives.pas
-IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestComponentsSetup" CALL build.bat TestComponentsSetup.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestScreenshot" CALL build.bat TestScreenshot.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestFontBitmap" CALL build.bat TestFontBitmap.pas
 IF ERRORLEVEL 1 GOTO :Fail
-CALL :RunStep "build TestPrimitivesPixels" CALL build.bat TestPrimitivesPixels.pas
+CALL :RunStep "build TestHeadlessLine" CALL build.bat TestHeadlessLine.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessRect" CALL build.bat TestHeadlessRect.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessFrame" CALL build.bat TestHeadlessFrame.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessCircle" CALL build.bat TestHeadlessCircle.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessEllipse" CALL build.bat TestHeadlessEllipse.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessTriangle" CALL build.bat TestHeadlessTriangle.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessQuad" CALL build.bat TestHeadlessQuad.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessPolygon" CALL build.bat TestHeadlessPolygon.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessRegPoly" CALL build.bat TestHeadlessRegPoly.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessRndRect" CALL build.bat TestHeadlessRndRect.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessMisc" CALL build.bat TestHeadlessMisc.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestConfig" ..\bin\TestConfig.exe
-IF ERRORLEVEL 1 GOTO :Fail
-CALL :RunStep "SmokePrimitives" ..\bin\SmokePrimitives.exe
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestComponentsSetup" ..\bin\TestComponentsSetup.exe
 IF ERRORLEVEL 1 GOTO :Fail
@@ -31,7 +47,27 @@ CALL :RunStep "TestScreenshot" ..\bin\TestScreenshot.exe
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestFontBitmap" ..\bin\TestFontBitmap.exe
 IF ERRORLEVEL 1 GOTO :Fail
-CALL :RunStep "TestPrimitivesPixels" ..\bin\TestPrimitivesPixels.exe
+CALL :RunStep "TestHeadlessLine" ..\bin\TestHeadlessLine.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessRect" ..\bin\TestHeadlessRect.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessFrame" ..\bin\TestHeadlessFrame.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessCircle" ..\bin\TestHeadlessCircle.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessEllipse" ..\bin\TestHeadlessEllipse.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessTriangle" ..\bin\TestHeadlessTriangle.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessQuad" ..\bin\TestHeadlessQuad.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessPolygon" ..\bin\TestHeadlessPolygon.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessRegPoly" ..\bin\TestHeadlessRegPoly.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessRndRect" ..\bin\TestHeadlessRndRect.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessMisc" ..\bin\TestHeadlessMisc.exe
 IF ERRORLEVEL 1 GOTO :Fail
 
 ECHO.

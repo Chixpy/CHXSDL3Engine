@@ -9,6 +9,12 @@ cd "$(dirname "$0")" || exit 2
 
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER-dummy}"
 
+# Primitive suites are split by family. The aggregate programs
+# (SmokePrimitives, TestPrimitivesPixels) are for manual full runs only.
+PRIMITIVE_SUITES="TestHeadlessLine TestHeadlessRect TestHeadlessFrame \
+TestHeadlessCircle TestHeadlessEllipse TestHeadlessTriangle TestHeadlessQuad \
+TestHeadlessPolygon TestHeadlessRegPoly TestHeadlessRndRect TestHeadlessMisc"
+
 RunStep()
 {
   Label="$1"
@@ -23,16 +29,21 @@ RunStep()
 }
 
 RunStep 'build TestConfig' ./build.sh TestConfig.pas
-RunStep 'build SmokePrimitives' ./build.sh SmokePrimitives.pas
 RunStep 'build TestComponentsSetup' ./build.sh TestComponentsSetup.pas
 RunStep 'build TestScreenshot' ./build.sh TestScreenshot.pas
 RunStep 'build TestFontBitmap' ./build.sh TestFontBitmap.pas
-RunStep 'build TestPrimitivesPixels' ./build.sh TestPrimitivesPixels.pas
+
+for Suite in $PRIMITIVE_SUITES; do
+  RunStep "build $Suite" ./build.sh "$Suite.pas"
+done
+
 RunStep 'TestConfig' ../bin/TestConfig
-RunStep 'SmokePrimitives' ../bin/SmokePrimitives
 RunStep 'TestComponentsSetup' ../bin/TestComponentsSetup
 RunStep 'TestScreenshot' ../bin/TestScreenshot
 RunStep 'TestFontBitmap' ../bin/TestFontBitmap
-RunStep 'TestPrimitivesPixels' ../bin/TestPrimitivesPixels
+
+for Suite in $PRIMITIVE_SUITES; do
+  RunStep "$Suite" "../bin/$Suite"
+done
 
 printf '\nAll headless suites passed.\n'

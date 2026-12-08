@@ -9,6 +9,7 @@ Programs to test `SDL3`, `cCHXSDL3Engine` and its components.
 - `Components/`: visual/interactive engine component tests.
 - `Primitives/`: visual/interactive renderer primitive tests.
 - `Headless/`: non-interactive CHXTests suites and `uCHXTestJSON.pas`.
+- `Headless/PrimitiveTests/`: shared `uPrimPixel*` and `uSmoke*` family units.
 - `Headless/CHXTests/`: CHXTests submodule.
 
 Each category has `build.sh`, `Build.bat`, `fpcfg.cfg` and
@@ -43,11 +44,18 @@ The SDL3 library must be installed or available to the executable at runtime.
 
 ## Headless suites
 
-`TestConfig.pas`, `SmokePrimitives.pas`, `TestComponentsSetup.pas`,
-`TestScreenshot.pas`, `TestFontBitmap.pas` and `TestPrimitivesPixels.pas`
-are non-interactive CHXTests suites in `Headless/`.
+`TestConfig.pas`, `TestComponentsSetup.pas`, `TestScreenshot.pas`,
+`TestFontBitmap.pas` and the per-family primitive suites
+`TestHeadlessLine.pas`, `TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
+`TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`, `TestHeadlessTriangle.pas`,
+`TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`, `TestHeadlessRegPoly.pas`,
+`TestHeadlessRndRect.pas` and `TestHeadlessMisc.pas` are non-interactive
+CHXTests suites in `Headless/`.
 
-Compile and run all of them with:
+`SmokePrimitives.pas` and `TestPrimitivesPixels.pas` remain as manual
+aggregates of the `uSmoke*` and `uPrimPixel*` family units.
+
+Compile and run the headless suites with:
 
 ```sh
 cd Headless
@@ -85,6 +93,8 @@ arguments take precedence over the variable.
 
 ## Notes
 
+- `TestHeadless*` suites combine the pixel and smoke units of one primitive
+  family; the aggregate programs run every family in a single process.
 - `SmokePrimitives.pas` checks renderer error handling/safety limits.
 - `TestConfig.pas` checks defaults, INI serialization and CLI precedence.
 - `TestComponentsSetup.pas` checks component setup/finish ownership.
