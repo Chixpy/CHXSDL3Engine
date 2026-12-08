@@ -1054,7 +1054,7 @@ type
       @param(FillC Color for fill.)
     }
 
-    function FrameBorder(const aRect : TSDL_FRect; const BorderL, BorderT,
+    function FrameBorder(aRect : TSDL_FRect; BorderL, BorderT,
       BorderR, BorderB : CFloat) : Boolean; overload;
     function FrameBorder(const aRect : TSDL_FRect; const BorderV,
       BorderH : CFloat) : Boolean; overload; inline;

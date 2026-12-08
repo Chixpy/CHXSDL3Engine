@@ -23,12 +23,12 @@ const
   kProgVersion = '1.1';
 
 type
-  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel, dmAll);
+  TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
   TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
 const
   kDrawNames: array[TDrawModeEnum] of String =
-    ('Default', 'SubPixel', 'Full Pixel', 'All');
+    ('Default', 'Full Pixel', 'All');
   kFillNames: array[TFillModeEnum] of String =
     ('Border', 'Filled', 'Border + Only Fill', 'All');
 
@@ -121,11 +121,9 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.EllipseInRectBorder(Rect);
-      dmSubPixel : Render.FPEllipseInRectBorder(Rect);
       dmFullPixel : Render.FPEllipseInRectBorder(Rect);
     otherwise
       Render.EllipseInRectBorder(Rect);
-      Render.FPEllipseInRectBorder(Rect);
       Render.FPEllipseInRectBorder(Rect);
     end;
   end;
@@ -135,11 +133,9 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.EllipseInRectFilled(Rect);
-      dmSubPixel : Render.FPEllipseInRectFilled(Rect);
       dmFullPixel : Render.FPEllipseInRectFilled(Rect);
     otherwise
       Render.EllipseInRectFilled(Rect);
-      Render.FPEllipseInRectFilled(Rect);
       Render.FPEllipseInRectFilled(Rect);
     end;
   end;
@@ -147,11 +143,9 @@ begin
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
       dmDefault : Render.EllipseInRect(Rect, BorderColor, FillColor);
-      dmSubPixel : Render.FPEllipseInRect(Rect, BorderColor, FillColor);
       dmFullPixel : Render.FPEllipseInRect(Rect, BorderColor, FillColor);
     otherwise
       Render.EllipseInRect(Rect, BorderColor, FillColor);
-      Render.FPEllipseInRect(Rect, BorderColor, FillColor);
       Render.FPEllipseInRect(Rect, BorderColor, FillColor);
     end;
 
@@ -199,10 +193,10 @@ begin
 
         SDLK_F : ChangeFillMode;
 
-        SDLK_UP : Rect.Y += kDiamStep;
-        SDLK_DOWN : Rect.Y -= kDiamStep;
-        SDLK_LEFT : Rect.X -= kDiamStep;
-        SDLK_RIGHT : Rect.X += kDiamStep;
+        SDLK_UP : Rect.H += kDiamStep;
+        SDLK_DOWN : Rect.H -= kDiamStep;
+        SDLK_LEFT : Rect.W -= kDiamStep;
+        SDLK_RIGHT : Rect.W += kDiamStep;
 
         SDLK_Q: ExitProg := True;
 

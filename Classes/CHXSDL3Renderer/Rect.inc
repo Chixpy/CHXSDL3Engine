@@ -64,9 +64,9 @@ end;
 
 function cCHXSDL3Renderer.RectBorderRaw(const aRect: TSDL_FRect): Boolean;
 begin
-  // SDL_RenderRect overdraws if W or H less than 2.
+  // SDL_RenderRect overdraws if W or H are less than 2.
   // Drawing it as a filled rect with its actual size.
-  if InRange(aRect.W, 0, 2) or InRange(aRect.H, 0, 2) then
+  if InRange(aRect.W, -2, 2) or InRange(aRect.H, -2, 2) then
     Exit(RectFilledRaw(aRect));
 
   Result := SDL_RenderRect(SDLRenderer, @aRect);

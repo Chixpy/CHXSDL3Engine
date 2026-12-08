@@ -564,7 +564,7 @@ begin
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
-  W := (W - 1) * 0.5; H := (H - 1) * 0.5;
+  W := W * 0.5; H := H * 0.5;
   Result := EllipseBorder(X + W, Y + H, W, H, QuadPoints);
 end;
 
@@ -587,7 +587,7 @@ begin
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
-  W := (W - 1) * 0.5; H := (H - 1) * 0.5;
+  W := W * 0.5; H := H * 0.5;
   Result := EllipseFilled(X + W, Y + H, W, H, QuadPoints);
 end;
 
@@ -610,7 +610,7 @@ begin
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
-  W := (W - 1) * 0.5; H := (H - 1) * 0.5;
+  W := W * 0.5; H := H * 0.5;
   Result := EllipseFillOnly(X + W, Y + H, W, H, QuadPoints);
 end;
 
@@ -638,7 +638,7 @@ begin
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
-  W := (W - 1) * 0.5; H := (H - 1) * 0.5;
+  W := W * 0.5; H := H * 0.5;
   Result := FPEllipseBorder(X + W, Y + H, W, H);
 end;
 
@@ -661,7 +661,7 @@ begin
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
-  W := (W - 1) * 0.5; H := (H - 1) * 0.5;
+  W := W * 0.5; H := H * 0.5;
   Result := FPEllipseFilled(X + W, Y + H, W, H);
 end;
 
@@ -684,7 +684,7 @@ begin
     begin W := -W + 2; X -= W - 1; end;
   if H < 0 then
     begin H := -H + 2; Y -= H - 1; end;
-  W := (W - 1) * 0.5; H := (H - 1) * 0.5;
+  W := W * 0.5; H := H * 0.5;
   Result := FPEllipseFillOnly(X + W, Y + H, W, H);
 end;
 

@@ -1,5 +1,36 @@
 # ChangeLog 2026
 
+## 2026-12-08 19:03
+
+Frame rework for positive widths and EllipseInRect alignment fix.
+
+### `Classes/CHXSDL3Renderer/Frame.inc`
+- Reworked `FrameBorder`/`FrameFilled`/`FrameFillOnly` geometry for the intended positive-width behavior.
+- `FrameFilled` draws raw frame bands (no centered outer expansion).
+- `FrameFillOnly` insets by 0.5 px and delegates to `FrameFilled` with borders reduced by 1.
+- `FrameBorder` draws the outer centered border and the inner border/band with the new band logic.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Updated `FrameBorder` signature to match the implementation.
+
+### `Classes/CHXSDL3Renderer/Rect.inc`
+- `RectBorderRaw`: treat small negative W/H as the filled-rect fallback too (range `-2..2`) and clarify the comment.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelRectFrame.pas`
+- Updated frame pixel expectations to the new `FrameFilled` raw-band / `FrameBorder` outer+inner geometry.
+- Updated `CheckFPFrameFilledSides` reference to the raw-band model.
+- Relaxed brittle inner-border point checks to small-area checks where float border placement is renderer-dependent.
+
+### `Tests/Primitives/TestFrame.pas`
+- Removed obsolete `SP` draw mode/duplicate drawing.
+- `All` fill mode now draws `Filled + FillOnly + Border` (keeps border mode selection).
+
+### `Classes/CHXSDL3Renderer/Ellipse.inc`
+- `EllipseInRect*` (default and FP, border/filled/fill-only): use full rect half-size (`W*0.5`, `H*0.5`) so the ellipse aligns with the wrapping rect (top/left unchanged, width/height +1).
+
+### `Tests/Primitives/TestEllipseInRect.pas`
+- Removed obsolete `SubPixel` draw mode and duplicate FP drawing in `All` mode.
+
 ## 2026-12-07 22:17
 
 Convert default Ellipse/EllipseInRect to centered 1 px stroke model
