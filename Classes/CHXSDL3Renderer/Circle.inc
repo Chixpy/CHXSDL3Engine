@@ -211,7 +211,7 @@ begin
   X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
   R := Abs(R);
   // ToDo: Draw a rect
-  if R < 1 then Exit(Point(X, Y));
+  if R < 1 then Exit(FPPoint(X, Y));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + R < MinX) or (X - R > MaxX)
@@ -233,7 +233,7 @@ begin
   //   - Draw cardinal angles (0°, 90°, 180°, and 270°) only once.
   //   - Subpixel offset.
   if IsZero(FracR) then
-    Result := PointMirrorV(X, R, Y) and PointMirrorH(R, Y, X)
+    Result := FPPointMirrorV(X, R, Y) and FPPointMirrorH(R, Y, X)
   else
     Result := RectFilled(X - FracR, Y - R, FracR * 2 + 1, 1)
      and RectFilled(X - FracR, Y + R, FracR * 2 + 1, 1)
@@ -249,8 +249,8 @@ begin
   // Main Loop
   while CurrX > CurrY do
   begin
-    Result := PointMirrorHV(CurrX + FracR, CurrY + FracR, X, Y)
-      and PointMirrorHV(CurrY + FracR, CurrX + FracR, X, Y)
+    Result := FPPointMirrorHV(CurrX + FracR, CurrY + FracR, X, Y)
+      and FPPointMirrorHV(CurrY + FracR, CurrX + FracR, X, Y)
       and Result;
 
     Inc(CurrY); Inc(t1, CurrY); t2 := t1 - CurrX;
@@ -262,7 +262,8 @@ begin
 
   // Drawing diagonal angles (45°, 135°, 225°, 315°) only once
   if CurrX = CurrY then
-    Result := PointMirrorHV(CurrX + FracR, CurrY + FracR, X, Y) and Result;
+    Result := FPPointMirrorHV(CurrX + FracR, CurrY + FracR, X, Y)
+      and Result;
 end;
 
 function cCHXSDL3Renderer.FPCircleFilled(X, Y, R : CFloat)
@@ -278,8 +279,9 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
   R := Abs(R);
-  if R < 1 then Exit(Point(X, Y));
+  if R < 1 then Exit(FPPoint(X, Y));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + R < MinX) or (X - R > MaxX)
@@ -301,7 +303,7 @@ begin
   //   - Draw cardinal angles (0°, 90°, 180°, and 270°) only once.
   //   - Subpixel offset.
   if IsZero(FracR) then
-    Result := PointMirrorHFilled(R, Y, X)
+    Result := FPPointMirrorHFilled(R, Y, X)
   else
     Result := RectFilled(
       SDLFRect(X - R, Y - FracR, (2 * R) + 1, (2 * FracR) + 1));
@@ -312,30 +314,30 @@ begin
   begin
     t1 := t2; Dec(CurrX);
     if IsZero(FracR) then
-      Result := PointMirrorV(X, R, Y) and Result
+      Result := FPPointMirrorV(X, R, Y) and Result
     else
-      Result := PointMirrorHVFilled(FracR, R, True, False, X, Y)
+      Result := FPPointMirrorHVFilled(FracR, R, True, False, X, Y)
         and Result;
   end;
 
   // Main Loop
   while CurrX > CurrY do
   begin
-    Result := PointMirrorHVFilled(CurrX + FracR, CurrY + FracR,
+    Result := FPPointMirrorHVFilled(CurrX + FracR, CurrY + FracR,
         True, False, X, Y) and Result;
 
     Inc(CurrY); Inc(t1, CurrY); t2 := t1 - CurrX;
     if t2 >= 0 then
     begin
       t1 := t2; Dec(CurrX);
-      Result := PointMirrorHVFilled(CurrY + FracR - 1, CurrX + FracR + 1,
+      Result := FPPointMirrorHVFilled(CurrY + FracR - 1, CurrX + FracR + 1,
         True, False, X, Y) and Result;
     end;
   end;
 
   // Drawing diagonal angles (45°, 135°, 225°, 315°) only once
   if (t2 >= 0) and (CurrY = CurrX) then
-    Result := PointMirrorHVFilled(CurrX + FracR, CurrY + FracR,
+    Result := FPPointMirrorHVFilled(CurrX + FracR, CurrY + FracR,
       True, False, X, Y) and Result;
 end;
 
@@ -353,6 +355,7 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
+  X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
   R := Abs(R);
   if R < 1 then Exit(True); // Nothing to fill
 
@@ -376,7 +379,7 @@ begin
   //   - Draw cardinal angles (0°, 90°, 180°, and 270°) only once.
   //   - Subpixel adjust.
   if IsZero(FracR) then
-    Result := PointMirrorHFilled(R - 1, Y, X)
+    Result := FPPointMirrorHFilled(R - 1, Y, X)
   else
     Result := RectFilled(
       SDLFRect(X - R + 1, Y - FracR, 2 * R - 1, 2 * FracR + 1));
@@ -391,10 +394,10 @@ begin
   // Main Loop
   while CurrX > CurrY do
   begin
-    Result := PointMirrorHVFilled(CurrX + FracR - 1, CurrY + FracR,
+    Result := FPPointMirrorHVFilled(CurrX + FracR - 1, CurrY + FracR,
         True, False, X, Y) and Result;
     if DrawLine then
-      Result := PointMirrorHVFilled(CurrY + FracR - 1, CurrX + FracR,
+      Result := FPPointMirrorHVFilled(CurrY + FracR - 1, CurrX + FracR,
         True, False, X, Y) and Result;
 
     Inc(CurrY); Inc(t1, CurrY); t2 := t1 - CurrX;
@@ -407,7 +410,7 @@ begin
 
   // Drawing diagonal angles (45°, 135°, 225°, 315°) only once
   if DrawLine and (CurrY = CurrX) then
-    Result := PointMirrorHVFilled(CurrX + FracR - 1, CurrY + FracR,
+    Result := FPPointMirrorHVFilled(CurrX + FracR - 1, CurrY + FracR,
       True, False, X, Y) and Result;
 end;
 

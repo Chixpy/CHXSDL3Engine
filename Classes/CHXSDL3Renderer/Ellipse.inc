@@ -232,7 +232,7 @@ begin
 
     // 1st Iteration: Draw first points only once
     if IsZero(FracRY) then
-      Result := PointMirrorH(RX, Y, X)
+      Result := FPPointMirrorH(RX, Y, X)
     else
       Result := RectFilled(X - RX, Y - FracRY, 1, 2 * FracRY + 1)
           and RectFilled(X + RX, Y - FracRY, 1, 2 * FracRY + 1);
@@ -252,7 +252,8 @@ begin
 
       if CurrX >= 0 then Break;
 
-      Result := PointMirrorHV(CurrX - FracRX, CurrY + FracRY, X, Y) and Result;
+      Result := FPPointMirrorHV(CurrX - FracRX, CurrY + FracRY, X, Y)
+        and Result;
     end;
 
     // Finish the vertical center segment. The loop only draws the sides, so
@@ -353,7 +354,7 @@ begin
       if e2 <= dY then
       begin
         Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
-        Result := PointMirrorHVFilled(CurrX - FracRX, CurrY + FracRY, True,
+        Result := FPPointMirrorHVFilled(CurrX - FracRX, CurrY + FracRY, True,
             False, X, Y)
           and Result;
         DrawnY := CurrY;
@@ -460,7 +461,7 @@ begin
       e2 := err * 2;
       if e2 <= dY then
       begin
-        Result := PointMirrorHVFilled(CurrX - FracRX + 1, CurrY + FracRY,
+        Result := FPPointMirrorHVFilled(CurrX - FracRX + 1, CurrY + FracRY,
             True, False, X, Y)
           and Result;
         Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
@@ -635,9 +636,9 @@ begin
   W := RoundFloat(W); H := RoundFloat(H);
   // Normalizing rectangle coordinates
   if W < 0 then
-    begin W := -W + 2; X -= W - 1; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin H := -H + 2; Y -= H - 1; end;
+    begin Y += H; H := -H + 1; end;
   W := W * 0.5; H := H * 0.5;
   Result := FPEllipseBorder(X + W, Y + H, W, H);
 end;
@@ -658,9 +659,9 @@ begin
   W := RoundFloat(W); H := RoundFloat(H);
   // Normalizing rectangle coordinates
   if W < 0 then
-    begin W := -W + 2; X -= W - 1; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin H := -H + 2; Y -= H - 1; end;
+    begin Y += H; H := -H + 1; end;
   W := W * 0.5; H := H * 0.5;
   Result := FPEllipseFilled(X + W, Y + H, W, H);
 end;
@@ -681,9 +682,9 @@ begin
   W := RoundFloat(W); H := RoundFloat(H);
   // Normalizing rectangle coordinates
   if W < 0 then
-    begin W := -W + 2; X -= W - 1; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin H := -H + 2; Y -= H - 1; end;
+    begin Y += H; H := -H + 1; end;
   W := W * 0.5; H := H * 0.5;
   Result := FPEllipseFillOnly(X + W, Y + H, W, H);
 end;

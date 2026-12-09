@@ -39,7 +39,8 @@ begin
   CheckPixel(F, 70, 40, kRedR, kRedG, kRedB, kTol, 'triangle left middle');
   CheckPixel(F, 90, 40, kRedR, kRedG, kRedB, kTol, 'triangle right middle');
   CheckPixel(F, 80, 33, 0, 0, 0, kTol, 'triangle center empty');
-  CheckBounds(F, 59, 19, 100, 59, 'triangle border bbox');
+  // FP border is drawn inside, on the pixel grid.
+  CheckBounds(F, 60, 20, 100, 60, 'triangle border bbox');
 
   // Triangle filled.
   ClearBlack; SetRed;

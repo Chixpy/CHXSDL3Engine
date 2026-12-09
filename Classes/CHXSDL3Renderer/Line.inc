@@ -111,7 +111,7 @@ begin
   if MaxD < 1 then
   begin
     if SkipFirst then Exit(True);
-    Exit(Point(RX1, RY1));
+    Exit(FPPoint(RX1, RY1));
   end;
 
   // Axis-aligned lines keep the fast rect path.
@@ -166,7 +166,7 @@ begin
     PY := RoundFloat(RY1 + dY * t);
     if (PX <> PrevX) or (PY <> PrevY) then
     begin
-      Result := Point(PX, PY) and Result;
+      Result := FPPoint(PX, PY) and Result;
       PrevX := PX;
       PrevY := PY;
     end;
@@ -248,7 +248,7 @@ var
   i : Integer;
 begin
   if Count <= 0 then Exit(True);
-  if Count = 1 then Exit(Point(PArr[idxFirst]));
+  if Count = 1 then Exit(FPPoint(PArr[idxFirst]));
 
   Result := FPLine(PArr[idxFirst].X, PArr[idxFirst].Y,
     PArr[idxFirst + 1].X, PArr[idxFirst + 1].Y, False);
@@ -266,7 +266,7 @@ begin
   if Count <= 0 then Exit;
 
   if Count = 1 then
-    Exit(Point(PArr[idxFirst]) and Result);
+    Exit(FPPoint(PArr[idxFirst]) and Result);
 
   Result := FPLinesUnsafe(PArr, idxFirst, Count) and Result;
 end;
@@ -287,12 +287,18 @@ end;
 
 function cCHXSDL3Renderer.FPLineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat)
   : Boolean;
+var
+  RX1, RY1, RX2, RY2, ROff : CFloat;
 begin
-  if SameValue(X1, X2) and SameValue(Y1, Y2) then
-    Exit(PointMirrorH(X1, Y2, OffsetX));
+  RX1 := RoundFloat(X1); RY1 := RoundFloat(Y1);
+  RX2 := RoundFloat(X2); RY2 := RoundFloat(Y2);
+  ROff := RoundFloat(OffsetX);
 
-  Result := FPLine(OffsetX - X1, Y1, OffsetX - X2, Y2)
-        and FPLine(OffsetX + X1, Y1, OffsetX + X2, Y2);
+  if (RX1 = RX2) and (RY1 = RY2) then
+    Exit(FPPointMirrorH(RX1, RY2, ROff));
+
+  Result := FPLine(ROff - RX1, RY1, ROff - RX2, RY2)
+        and FPLine(ROff + RX1, RY1, ROff + RX2, RY2);
 end;
 
 {
@@ -311,12 +317,18 @@ end;
 
 function cCHXSDL3Renderer.FPLineMirrorV(const X1, Y1, X2, Y2, OffsetY : CFloat)
   : Boolean;
+var
+  RX1, RY1, RX2, RY2, ROff : CFloat;
 begin
-  if SameValue(X1, X2) and SameValue(Y1, Y2) then
-    Exit(PointMirrorV(X1, Y2, OffsetY));
+  RX1 := RoundFloat(X1); RY1 := RoundFloat(Y1);
+  RX2 := RoundFloat(X2); RY2 := RoundFloat(Y2);
+  ROff := RoundFloat(OffsetY);
 
-  Result := FPLine(X1, OffsetY - Y1, X2, OffsetY - Y2)
-      and FPLine(X1, OffsetY + Y1, X2, OffsetY + Y2);
+  if (RX1 = RX2) and (RY1 = RY2) then
+    Exit(FPPointMirrorV(RX1, RY2, ROff));
+
+  Result := FPLine(RX1, ROff - RY1, RX2, ROff - RY2)
+      and FPLine(RX1, ROff + RY1, RX2, ROff + RY2);
 end;
 
 {
@@ -344,14 +356,19 @@ function cCHXSDL3Renderer.FPLineMirrorHV(
   const X1, Y1, X2, Y2, OffsetX, OffsetY : CFloat): Boolean;
 var
   P1XL, P1XR, P1YU, P1YD, P2XL, P2XR, P2YU, P2YD : CFloat;
+  RX1, RY1, RX2, RY2, ROffX, ROffY : CFloat;
 begin
-  if SameValue(X1, X2) and SameValue(Y1, Y2) then
-    Exit(PointMirrorHV(X1, Y2, OffsetX, OffsetY));
+  RX1 := RoundFloat(X1); RY1 := RoundFloat(Y1);
+  RX2 := RoundFloat(X2); RY2 := RoundFloat(Y2);
+  ROffX := RoundFloat(OffsetX); ROffY := RoundFloat(OffsetY);
 
-  P1XL := OffsetX - X1; P1YU := OffsetY - Y1;
-  P1XR := OffsetX + X1; P1YD := OffsetY + Y1;
-  P2XL := OffsetX - X2; P2YU := OffsetY - Y2;
-  P2XR := OffsetX + X2; P2YD := OffsetY + Y2;
+  if (RX1 = RX2) and (RY1 = RY2) then
+    Exit(FPPointMirrorHV(RX1, RY2, ROffX, ROffY));
+
+  P1XL := ROffX - RX1; P1YU := ROffY - RY1;
+  P1XR := ROffX + RX1; P1YD := ROffY + RY1;
+  P2XL := ROffX - RX2; P2YU := ROffY - RY2;
+  P2XR := ROffX + RX2; P2YD := ROffY + RY2;
 
   Result := FPLine(P1XL, P1YU, P2XL, P2YU) and FPLine(P1XR, P1YU, P2XR, P2YU)
         and FPLine(P1XL, P1YD, P2XL, P2YD) and FPLine(P1XR, P1YD, P2XR, P2YD);

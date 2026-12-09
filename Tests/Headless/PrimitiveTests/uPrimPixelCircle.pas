@@ -124,31 +124,6 @@ var
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
-  // Integer inputs: FP circle methods match their SP counterparts.
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPCircleBorder(160, 120, 30), 'FPCircleBorder int');
-  MustTrue(Capture(A), 'capture FPCircleBorder int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPCircleBorder(160, 120, 30), 'FPCircleBorder int');
-  MustTrue(Capture(B), 'capture FPCircleBorder int');
-  CheckFrameEqual(A, B, 'FPCircleBorder int == SP');
-
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPCircleFilled(160, 120, 30), 'FPCircleFilled int');
-  MustTrue(Capture(A), 'capture FPCircleFilled int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPCircleFilled(160, 120, 30), 'FPCircleFilled int');
-  MustTrue(Capture(B), 'capture FPCircleFilled int');
-  CheckFrameEqual(A, B, 'FPCircleFilled int == SP');
-
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPCircleFillOnly(160, 120, 30), 'FPCircleFillOnly int');
-  MustTrue(Capture(A), 'capture FPCircleFillOnly int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPCircleFillOnly(160, 120, 30), 'FPCircleFillOnly int');
-  MustTrue(Capture(B), 'capture FPCircleFillOnly int');
-  CheckFrameEqual(A, B, 'FPCircleFillOnly int == SP');
-
   // Color dispatch.
   ClearBlack;
   MustTrue(FRender.FPCircle(160, 120, 30,
@@ -186,7 +161,7 @@ begin
     'FPCircle no border center');
   CheckPixel(A, 130, 120, 0, 0, 0, kTol, 'FPCircle no border left');
 
-  // Fractional inputs are rounded before delegating to SP.
+  // Fractional inputs are rounded before drawing.
   Xr := RoundFloat(160.4); Yr := RoundFloat(120.6);
   Rr := RoundFloat(30.6);
 

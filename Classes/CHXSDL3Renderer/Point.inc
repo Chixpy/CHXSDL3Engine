@@ -146,9 +146,18 @@ end;
 
 function cCHXSDL3Renderer.FPPointMirrorH(const X, Y, OffsetX : CFloat)
   : Boolean;
+var
+  PArr : array[0..1] of TSDL_FPoint;
+  RX, RY, ROff : CFloat;
 begin
-  Result := PointMirrorH(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(OffsetX));
+  RX := RoundFloat(X); RY := RoundFloat(Y); ROff := RoundFloat(OffsetX);
+
+  if Abs(RX) <= 0.5 then
+    Exit(RectFilled(ROff, RY, 1, 1));
+
+  PArr[0].X := ROff - RX; PArr[0].Y := RY;
+  PArr[1].X := ROff + RX; PArr[1].Y := RY;
+  Result := PointsRawUnsafe(PArr, 0, 2);
 end;
 
 {
@@ -164,9 +173,12 @@ end;
 
 function cCHXSDL3Renderer.FPPointMirrorHFilled(const X, Y, OffsetX : CFloat)
   : Boolean;
+var
+  RX, RY, ROff : CFloat;
 begin
-  Result := PointMirrorHFilled(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(OffsetX));
+  RX := RoundFloat(X); RY := RoundFloat(Y); ROff := RoundFloat(OffsetX);
+
+  Result := FPLine(ROff - RX, RY, ROff + RX, RY);
 end;
 
 {
@@ -187,9 +199,18 @@ end;
 
 
 function cCHXSDL3Renderer.FPPointMirrorV(const X, Y, OffsetY : CFloat) : Boolean;
+var
+  PArr : array[0..1] of TSDL_FPoint;
+  RX, RY, ROff : CFloat;
 begin
-  Result := PointMirrorV(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(OffsetY));
+  RX := RoundFloat(X); RY := RoundFloat(Y); ROff := RoundFloat(OffsetY);
+
+  if Abs(RY) <= 0.5 then
+    Exit(RectFilled(RX, ROff, 1, 1));
+
+  PArr[0].X := RX; PArr[0].Y := ROff - RY;
+  PArr[1].X := RX; PArr[1].Y := ROff + RY;
+  Result := PointsRawUnsafe(PArr, 0, 2);
 end;
 
 {
@@ -205,9 +226,12 @@ end;
 
 function cCHXSDL3Renderer.FPPointMirrorVFilled(const X, Y, OffsetY : CFloat)
   : Boolean;
+var
+  RX, RY, ROff : CFloat;
 begin
-  Result := PointMirrorVFilled(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(OffsetY));
+  RX := RoundFloat(X); RY := RoundFloat(Y); ROff := RoundFloat(OffsetY);
+
+  Result := FPLine(RX, ROff - RY, RX, ROff + RY);
 end;
 
 {
@@ -239,9 +263,28 @@ end;
 
 function cCHXSDL3Renderer.FPPointMirrorHV(const X, Y, OffsetX, OffsetY : CFloat)
   : Boolean;
+var
+  PArr : array[0..3] of TSDL_FPoint;
+  RX, RY, ROffX, ROffY : CFloat;
 begin
-  Result := PointMirrorHV(RoundFloat(X), RoundFloat(Y),
-    RoundFloat(OffsetX), RoundFloat(OffsetY));
+  RX := RoundFloat(X); RY := RoundFloat(Y);
+  ROffX := RoundFloat(OffsetX); ROffY := RoundFloat(OffsetY);
+
+  if Abs(RX) <= 0.5 then
+  begin
+    if Abs(RY) <= 0.5 then
+      Exit(RectFilled(ROffX, ROffY, 1, 1));
+    Exit(FPPointMirrorV(ROffX, RY, ROffY));
+  end;
+
+  if Abs(RY) <= 0.5 then
+    Exit(FPPointMirrorH(RX, ROffY, ROffX));
+
+  PArr[0].X := ROffX - RX; PArr[0].Y := ROffY - RY;
+  PArr[1].X := ROffX + RX; PArr[1].Y := ROffY - RY;
+  PArr[2].X := ROffX - RX; PArr[2].Y := ROffY + RY;
+  PArr[3].X := ROffX + RX; PArr[3].Y := ROffY + RY;
+  Result := PointsRawUnsafe(PArr, 0, 4);
 end;
 
 {
@@ -296,9 +339,50 @@ end;
 
 function cCHXSDL3Renderer.FPPointMirrorHVFilled(const X, Y : CFloat;
   const FillH, FillV : Boolean; const OffsetX, OffsetY : CFloat) : Boolean;
+var
+  XL, XR, YT, YB : CFloat;
+  RX, RY, ROffX, ROffY : CFloat;
+  PArr : array[0..3] of TSDL_FPoint;
 begin
-  Result := PointMirrorHVFilled(RoundFloat(X), RoundFloat(Y),
-    FillH, FillV, RoundFloat(OffsetX), RoundFloat(OffsetY));
+  RX := RoundFloat(X); RY := RoundFloat(Y);
+  ROffX := RoundFloat(OffsetX); ROffY := RoundFloat(OffsetY);
+
+  XL := ROffX - RX; XR := ROffX + RX;
+  YT := ROffY - RY; YB := ROffY + RY;
+
+  if Abs(RX) <= 0.5 then
+  begin
+    if Abs(RY) <= 0.5 then
+      Exit(RectFilled(ROffX, ROffY, 1, 1));
+    if FillV then
+      Exit(RectFilled(ROffX, YT, 1, YB - YT + 1));
+    Exit(FPPointMirrorV(ROffX, RY, ROffY));
+  end;
+
+  if Abs(RY) <= 0.5 then
+  begin
+    if FillH then
+      Exit(RectFilled(XL, ROffY, XR - XL + 1, 1));
+    Exit(FPPointMirrorH(RX, ROffY, ROffX));
+  end;
+
+  if FillV then
+  begin
+    Result := FPLine(XL, YT, XL, YB) and FPLine(XR, YT, XR, YB);
+    if FillH then
+      Result := FPLine(XL, YT, XR, YT, True)
+        and FPLine(XL, YB, XR, YB, True) and Result;
+    Exit;
+  end;
+
+  if FillH then
+    Exit(FPLine(XL, YT, XR, YT) and FPLine(XL, YB, XR, YB));
+
+  PArr[0].X := XL; PArr[0].Y := YT;
+  PArr[1].X := XR; PArr[1].Y := YT;
+  PArr[2].X := XL; PArr[2].Y := YB;
+  PArr[3].X := XR; PArr[3].Y := YB;
+  Result := PointsRawUnsafe(PArr, 0, 4);
 end;
 
 {< This source is free software; you can redistribute it and/or modify it under

@@ -577,7 +577,7 @@ begin
       end;
 
       if X1 <= X2 then
-        Result := Self.Line(X1, CurrY, X2, CurrY) and Result;
+        Result := Self.LineRaw(X1, CurrY, X2, CurrY) and Result;
 
       Inc(aIndex, 2);
     end;

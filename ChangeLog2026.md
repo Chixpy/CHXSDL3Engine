@@ -1,5 +1,35 @@
 # ChangeLog 2026
 
+## 2026-12-09 17:34
+
+Fix FP primitives to draw on the pixel grid.
+
+### `Classes/CHXSDL3Renderer/Line.inc`
+- `FPLine` and `FPLines` draw with `FPPoint` instead of the centered `Point`.
+- `FPLineMirror*` round their parameters on entry and use `FPPointMirror*`
+  for single points.
+
+### `Classes/CHXSDL3Renderer/Point.inc`
+- Reimplement `FPPointMirror*` and their `Filled` variants on the pixel grid:
+  round parameters on entry, draw raw points and use `FPLine` for spans.
+
+### `Classes/CHXSDL3Renderer/Circle.inc`
+- FP circle methods use `FPPointMirror*` and round `X`, `Y` and `R` on entry;
+  `R < 1` draws with `FPPoint`.
+
+### `Classes/CHXSDL3Renderer/Ellipse.inc`
+- FP ellipse methods use `FPPointMirror*`.
+- Fix negative `W`/`H` normalization in `FPEllipseInRect*`.
+
+### `Classes/CHXSDL3Renderer/Polygon.inc`
+- `FPPolygonFillOnly` draws spans with `LineRaw`, so they no longer overlap
+  the border.
+
+### `Tests/Headless/PrimitiveTests/*`
+- Replace obsolete SP comparisons with grid-based expectations, exact pixels
+  and `FPLine` references; adapt even-diameter ellipse expectations to FP
+  rounding and remove tautological SP helpers.
+
 ## 2026-12-09 01:59
 
 Quad fill uses its own triangulation and SDL geometry.

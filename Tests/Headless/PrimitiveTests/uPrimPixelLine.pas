@@ -15,9 +15,6 @@ type
   { cPrimPixelLineTests }
 
   cPrimPixelLineTests = class(cPrimPixelTestBase)
-  private
-    procedure CheckFPLineSP(const X1, Y1, X2, Y2: CFloat;
-      const Msg: String);
   published
     procedure TestPointAndLine;
     procedure TestFPMirrorRef;
@@ -27,20 +24,6 @@ type
   end;
 
 implementation
-
-procedure cPrimPixelLineTests.CheckFPLineSP(const X1, Y1, X2, Y2: CFloat;
-  const Msg: String);
-var
-  A, B: TFrame;
-begin
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPLine(X1, Y1, X2, Y2), Msg + ': FPLine');
-  MustTrue(Capture(A), Msg + ': capture FPLine');
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPLine(X1, Y1, X2, Y2), Msg + ': FPLine');
-  MustTrue(Capture(B), Msg + ': capture FPLine');
-  CheckFrameEqual(A, B, Msg + ': FPLine vs FPLine');
-end;
 
 procedure cPrimPixelLineTests.TestPointAndLine;
 var
@@ -98,62 +81,45 @@ var
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
-  // Integer inputs: FP mirrors match their SP counterparts.
+  // Integer inputs: exact pixel-grid positions.
   ClearBlack; SetRed;
   MustTrue(FRender.FPPointMirrorH(10, 20, 100), 'FPPointMirrorH int');
   MustTrue(Capture(A), 'capture FPPointMirrorH int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorH(10, 20, 100), 'PointMirrorH int');
-  MustTrue(Capture(B), 'capture PointMirrorH int');
-  CheckFrameEqual(A, B, 'FPPointMirrorH int == SP');
-
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPPointMirrorV(10, 20, 100), 'FPPointMirrorV int');
-  MustTrue(Capture(A), 'capture FPPointMirrorV int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorV(10, 20, 100), 'PointMirrorV int');
-  MustTrue(Capture(B), 'capture PointMirrorV int');
-  CheckFrameEqual(A, B, 'FPPointMirrorV int == SP');
+  CheckPixel(A, 90, 20, kRedR, kRedG, kRedB, kTol, 'FPPointMirrorH left');
+  CheckPixel(A, 110, 20, kRedR, kRedG, kRedB, kTol, 'FPPointMirrorH right');
+  CheckPixel(A, 90, 21, 0, 0, 0, kTol, 'FPPointMirrorH below empty');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPPointMirrorHFilled(10, 20, 100),
     'FPPointMirrorHFilled int');
   MustTrue(Capture(A), 'capture FPPointMirrorHFilled int');
   ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorHFilled(10, 20, 100),
-    'PointMirrorHFilled int');
-  MustTrue(Capture(B), 'capture PointMirrorHFilled int');
-  CheckFrameEqual(A, B, 'FPPointMirrorHFilled int == SP');
+  MustTrue(FRender.FPLine(90, 20, 110, 20), 'FPLine H filled reference');
+  MustTrue(Capture(B), 'capture H filled reference');
+  CheckFrameEqual(A, B, 'FPPointMirrorHFilled == FPLine');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPPointMirrorVFilled(10, 20, 100),
     'FPPointMirrorVFilled int');
   MustTrue(Capture(A), 'capture FPPointMirrorVFilled int');
   ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorVFilled(10, 20, 100),
-    'PointMirrorVFilled int');
-  MustTrue(Capture(B), 'capture PointMirrorVFilled int');
-  CheckFrameEqual(A, B, 'FPPointMirrorVFilled int == SP');
-
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPPointMirrorHV(10, 20, 100, 80), 'FPPointMirrorHV int');
-  MustTrue(Capture(A), 'capture FPPointMirrorHV int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorHV(10, 20, 100, 80), 'PointMirrorHV int');
-  MustTrue(Capture(B), 'capture PointMirrorHV int');
-  CheckFrameEqual(A, B, 'FPPointMirrorHV int == SP');
+  MustTrue(FRender.FPLine(10, 80, 10, 120), 'FPLine V filled reference');
+  MustTrue(Capture(B), 'capture V filled reference');
+  CheckFrameEqual(A, B, 'FPPointMirrorVFilled == FPLine');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPPointMirrorHVFilled(10, 20, True, True, 100, 80),
     'FPPointMirrorHVFilled int');
   MustTrue(Capture(A), 'capture FPPointMirrorHVFilled int');
   ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorHVFilled(10, 20, True, True, 100, 80),
-    'PointMirrorHVFilled int');
-  MustTrue(Capture(B), 'capture PointMirrorHVFilled int');
-  CheckFrameEqual(A, B, 'FPPointMirrorHVFilled int == SP');
+  MustTrue(FRender.FPLine(90, 60, 110, 60), 'HV filled top edge');
+  MustTrue(FRender.FPLine(90, 100, 110, 100), 'HV filled bottom edge');
+  MustTrue(FRender.FPLine(90, 60, 90, 100), 'HV filled left edge');
+  MustTrue(FRender.FPLine(110, 60, 110, 100), 'HV filled right edge');
+  MustTrue(Capture(B), 'capture HV filled reference');
+  CheckFrameEqual(A, B, 'FPPointMirrorHVFilled == FPLine rect');
 
-  // Fractional inputs are rounded before delegating to SP.
+  // Fractional inputs are rounded before drawing.
   Xr := RoundFloat(10.4); Yr := RoundFloat(20.6);
   OXr := RoundFloat(100.4); OYr := RoundFloat(80.6);
 
@@ -162,9 +128,9 @@ begin
     'FPPointMirrorH fractional');
   MustTrue(Capture(A), 'capture FPPointMirrorH fractional');
   ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorH(Xr, Yr, OXr),
-    'PointMirrorH rounded');
-  MustTrue(Capture(B), 'capture PointMirrorH rounded');
+  MustTrue(FRender.FPPointMirrorH(Xr, Yr, OXr),
+    'FPPointMirrorH rounded');
+  MustTrue(Capture(B), 'capture FPPointMirrorH rounded');
   CheckFrameEqual(A, B, 'FPPointMirrorH fractional rounding');
 
   ClearBlack; SetRed;
@@ -172,9 +138,9 @@ begin
     'FPPointMirrorV fractional');
   MustTrue(Capture(A), 'capture FPPointMirrorV fractional');
   ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorV(Xr, Yr, OXr),
-    'PointMirrorV rounded');
-  MustTrue(Capture(B), 'capture PointMirrorV rounded');
+  MustTrue(FRender.FPPointMirrorV(Xr, Yr, OXr),
+    'FPPointMirrorV rounded');
+  MustTrue(Capture(B), 'capture FPPointMirrorV rounded');
   CheckFrameEqual(A, B, 'FPPointMirrorV fractional rounding');
 
   ClearBlack; SetRed;
@@ -182,9 +148,9 @@ begin
     'FPPointMirrorHV fractional');
   MustTrue(Capture(A), 'capture FPPointMirrorHV fractional');
   ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorHV(Xr, Yr, OXr, OYr),
-    'PointMirrorHV rounded');
-  MustTrue(Capture(B), 'capture PointMirrorHV rounded');
+  MustTrue(FRender.FPPointMirrorHV(Xr, Yr, OXr, OYr),
+    'FPPointMirrorHV rounded');
+  MustTrue(Capture(B), 'capture FPPointMirrorHV rounded');
   CheckFrameEqual(A, B, 'FPPointMirrorHV fractional rounding');
 
   ClearBlack; SetRed;
@@ -192,38 +158,12 @@ begin
     'FPPointMirrorHVFilled fractional');
   MustTrue(Capture(A), 'capture FPPointMirrorHVFilled fractional');
   ClearBlack; SetRed;
-  MustTrue(FRender.PointMirrorHVFilled(Xr, Yr, True, True, OXr, OYr),
-    'PointMirrorHVFilled rounded');
-  MustTrue(Capture(B), 'capture PointMirrorHVFilled rounded');
+  MustTrue(FRender.FPPointMirrorHVFilled(Xr, Yr, True, True, OXr, OYr),
+    'FPPointMirrorHVFilled rounded');
+  MustTrue(Capture(B), 'capture FPPointMirrorHVFilled rounded');
   CheckFrameEqual(A, B, 'FPPointMirrorHVFilled fractional rounding');
 
-  // Line mirrors: integer and fractional FP/SP equivalence.
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPLineMirrorH(5, 5, 10, 10, 100), 'FPLineMirrorH int');
-  MustTrue(Capture(A), 'capture FPLineMirrorH int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPLineMirrorH(5, 5, 10, 10, 100), 'FPLineMirrorH int');
-  MustTrue(Capture(B), 'capture FPLineMirrorH int');
-  CheckFrameEqual(A, B, 'FPLineMirrorH int == SP');
-
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPLineMirrorV(5, 5, 10, 10, 100), 'FPLineMirrorV int');
-  MustTrue(Capture(A), 'capture FPLineMirrorV int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPLineMirrorV(5, 5, 10, 10, 100), 'FPLineMirrorV int');
-  MustTrue(Capture(B), 'capture FPLineMirrorV int');
-  CheckFrameEqual(A, B, 'FPLineMirrorV int == SP');
-
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPLineMirrorHV(5, 5, 10, 10, 100, 100),
-    'FPLineMirrorHV int');
-  MustTrue(Capture(A), 'capture FPLineMirrorHV int');
-  ClearBlack; SetRed;
-  MustTrue(FRender.FPLineMirrorHV(5, 5, 10, 10, 100, 100),
-    'FPLineMirrorHV int');
-  MustTrue(Capture(B), 'capture FPLineMirrorHV int');
-  CheckFrameEqual(A, B, 'FPLineMirrorHV int == SP');
-
+  // Line mirrors: fractional inputs are rounded before drawing.
   X1r := RoundFloat(5.4); Y1r := RoundFloat(5.6);
   X2r := RoundFloat(10.4); Y2r := RoundFloat(10.6);
   OYr := RoundFloat(100.6);
@@ -292,17 +232,6 @@ var
   Seg: TCHXSDLFSegment;
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
-
-  // FPLine with integer coordinates matches FPLine pixel for pixel.
-  CheckFPLineSP(20, 40, 60, 40, 'horizontal');
-  CheckFPLineSP(80, 20, 80, 60, 'vertical');
-  CheckFPLineSP(10, 10, 20, 20, 'diag45');
-  CheckFPLineSP(10, 30, 30, 35, 'shallow');
-  CheckFPLineSP(40, 10, 45, 30, 'steep');
-  CheckFPLineSP(20, 20, 10, 10, 'reverse');
-  CheckFPLineSP(50, 50, 50, 50, 'point');
-  CheckFPLineSP(-10, -10, 10, 10, 'negative coords');
-  CheckFPLineSP(-5, 50, 5, 50, 'clipping');
 
   // Full Pixel means finite coordinates are rounded before FPLine.
   ClearBlack; SetRed;
