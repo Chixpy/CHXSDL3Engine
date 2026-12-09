@@ -286,6 +286,54 @@ type
       @returns(Number of triangles: `0` for degenerate quads, `2` otherwise.)
     }
 
+  {
+    RndRect auxiliar methods
+  }
+
+    function RndRectOutline(out PArr : TSDLFPointDynArray;
+      const X, Y, W, H, RX, RY : CFloat) : Boolean;
+    {< Build the ordered outline of a rounded rectangle.
+
+      `W` and `H` must be already normalized and positive. Radii are clamped
+      to half of the rectangle size.
+
+      @param(PArr Outline points, ordered around the shape.)
+      @param(X Horizontal position of the top left corner.)
+      @param(Y Vertical position of the top left corner.)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(RX Horizontal radius of the corners.)
+      @param(RY Vertical radius of the corners.)
+      @returns(@False if the outline can't be generated.)
+    }
+
+    function RndRectFilledGeometry(
+      const X, Y, W, H, RX, RY : CFloat) : Boolean;
+    {< Fill a rounded rectangle with a triangle fan.
+
+      `W` and `H` must be already normalized and positive.
+
+      @param(X Horizontal position of the top left corner.)
+      @param(Y Vertical position of the top left corner.)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(RX Horizontal radius of the corners.)
+      @param(RY Vertical radius of the corners.)
+      @returns(@False on renderer error.)
+    }
+
+    function RndRectFanFilled(const PArr : TSDLFPointDynArray;
+      const CX, CY : CFloat) : Boolean;
+    {< Fill a closed polygon with a triangle fan from `(CX, CY)`.
+
+      The polygon must be convex and `(CX, CY)` inside it.
+
+      @param(PArr Ordered outline points, without repeating the first one.)
+      @param(CX Horizontal position of the fan center.)
+      @param(CY Vertical position of the fan center.)
+      @returns(@False on renderer error or with less than 3 points.)
+    }
+
   public
     SDLRenderer : PSDL_Renderer;
     //< Actual SDL_Renderer pointer.
@@ -1899,6 +1947,128 @@ type
   {
     RndRect[x]: Axis aligned rectangle with rounded corners.
   }
+
+    function RndRectCFilled(const aRect : TSDL_FRect; const R : CFloat)
+      : Boolean; overload; inline;
+    function RndRectCFilled(X, Y, W, H, R : CFloat) : Boolean; overload;
+    {<< Draw a filled Axis Aligned Rectangle with rounded corners with a
+      Circle.
+
+      @param(aRect Rectangle to Draw.)
+      @param(X Horizontal position of the top left "corner".)
+      @param(Y Vertical position of the top left "corner".)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(R Radius of the corners.)
+    }
+
+    function RndRectEFilled(const aRect : TSDL_FRect; const RX, RY : CFloat)
+      : Boolean; overload; inline;
+    function RndRectEFilled(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
+    {<< Draw a filled Axis Aligned Rectangle with rounded corners with an
+      Ellipse.
+
+      @param(aRect Rectangle to Draw.)
+      @param(X Horizontal position of the top left "corner".)
+      @param(Y Vertical position of the top left "corner".)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(RX Radius of the corners in the X axis.)
+      @param(RY Radius of the corners in the Y axis.)
+    }
+
+    function RndRectCBorder(const aRect : TSDL_FRect; const R : CFloat)
+      : Boolean; overload; inline;
+    function RndRectCBorder(X, Y, W, H, R : CFloat) : Boolean; overload;
+    {<< Draw the border of an Axis Aligned Rectangle with rounded corners
+      with a Circle.
+
+      @param(aRect Rectangle to Draw.)
+      @param(X Horizontal position of the top left "corner".)
+      @param(Y Vertical position of the top left "corner".)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(R Radius of the corners.)
+    }
+
+    function RndRectCFillOnly(const aRect : TSDL_FRect; const R : CFloat)
+      : Boolean; overload; inline;
+    function RndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean; overload;
+    {<< Draw the fill of an Axis Aligned Rectangle with rounded corners with
+      a Circle, without its border.
+
+      @param(aRect Rectangle to Draw.)
+      @param(X Horizontal position of the top left "corner".)
+      @param(Y Vertical position of the top left "corner".)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(R Radius of the corners.)
+    }
+
+    function RndRectC(const aRect : TSDL_FRect; const R : CFloat;
+      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
+    function RndRectC(X, Y, W, H, R : CFloat;
+      const BorderC, FillC : TSDL_FColor) : Boolean; overload;
+    {<< Draw a filled Axis Aligned Rectangle with rounded corners with a
+      Circle and its border with different colors.
+
+      @param(aRect Rectangle to Draw.)
+      @param(X Horizontal position of the top left "corner".)
+      @param(Y Vertical position of the top left "corner".)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(R Radius of the corners.)
+      @param(BorderC Color of the border.)
+      @param(FillC Color for fill.)
+    }
+
+    function RndRectEBorder(const aRect : TSDL_FRect; const RX, RY : CFloat)
+      : Boolean; overload; inline;
+    function RndRectEBorder(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
+    {<< Draw the border of an Axis Aligned Rectangle with rounded corners
+      with an Ellipse.
+
+      @param(aRect Rectangle to Draw.)
+      @param(X Horizontal position of the top left "corner".)
+      @param(Y Vertical position of the top left "corner".)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(RX Radius of the corners in the X axis.)
+      @param(RY Radius of the corners in the Y axis.)
+    }
+
+    function RndRectEFillOnly(const aRect : TSDL_FRect; const RX, RY : CFloat)
+      : Boolean; overload; inline;
+    function RndRectEFillOnly(X, Y, W, H, RX, RY : CFloat) : Boolean; overload;
+    {<< Draw the fill of an Axis Aligned Rectangle with rounded corners with
+      an Ellipse, without its border.
+
+      @param(aRect Rectangle to Draw.)
+      @param(X Horizontal position of the top left "corner".)
+      @param(Y Vertical position of the top left "corner".)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(RX Radius of the corners in the X axis.)
+      @param(RY Radius of the corners in the Y axis.)
+    }
+
+    function RndRectE(const aRect : TSDL_FRect; const RX, RY : CFloat;
+      const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;
+    function RndRectE(X, Y, W, H, RX, RY : CFloat;
+      const BorderC, FillC : TSDL_FColor) : Boolean; overload;
+    {<< Draw a filled Axis Aligned Rectangle with rounded corners with an
+      Ellipse and its border with different colors.
+
+      @param(aRect Rectangle to Draw.)
+      @param(X Horizontal position of the top left "corner".)
+      @param(Y Vertical position of the top left "corner".)
+      @param(W Width of the rectangle.)
+      @param(H Height of the rectangle.)
+      @param(RX Radius of the corners in the X axis.)
+      @param(RY Radius of the corners in the Y axis.)
+      @param(BorderC Color of the border.)
+      @param(FillC Color for fill.)
+    }
 
     function FPRndRectC(const aRect : TSDL_FRect; const R : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean; overload; inline;

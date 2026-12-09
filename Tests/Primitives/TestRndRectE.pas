@@ -24,12 +24,12 @@ const
   kProgVersion = '1.1';
 
 type
-  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel);
+  TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
   TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
 const
   kDrawNames: array[TDrawModeEnum] of String =
-    ('Default', 'SubPixel', 'Full Pixel');
+    ('Default', 'Full Pixel', 'All');
   kFillNames: array[TFillModeEnum] of String =
     ('Border', 'Filled', 'Border + Only Fill', 'All');
 
@@ -125,38 +125,33 @@ begin
   begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
-      // dmDefault :
-      // begin
-      //   Render.RndRectEBorder(Rect, RadiusX, RadiusY);
-      //   if ShowGuide then
-      //   begin
-      //     Render.SetDrawColor(1, 0.2);
-      //     Render.RectBorder(Rect);
-      //     Render.EllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
-      //   end;
-      // end;
+      dmDefault :
+      begin
+        Render.RndRectEBorder(Rect, RadiusX, RadiusY);
+        if ShowGuide then
+        begin
+          Render.SetDrawColor(1, 0.2);
+          Render.RectBorder(Rect);
+          Render.EllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
+        end;
+      end;
 
-      dmSubPixel :
+      dmFullPixel :
       begin
         Render.FPRndRectEBorder(Rect, RadiusX, RadiusY);
         if ShowGuide then
         begin
           Render.SetDrawColor(1, 0.2);
-          Render.RectBorder(Rect);
+          Render.FPRectBorder(Rect);
           Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
         end;
       end;
 
-      // dmFullPixel :
-      // begin
-      //   Render.FPRndRectEBorder(Rect, RadiusX, RadiusY);
-      //   if ShowGuide then
-      //   begin
-      //     Render.SetDrawColor(1, 0.2);
-      //     Render.FPRectBorder(Rect);
-      //     Render.FPEllipseBorder(CenterX, CenterY, RadiusX, RadiusY);
-      //   end;
-      // end;
+      dmAll :
+      begin
+        Render.RndRectEBorder(Rect, RadiusX, RadiusY);
+        Render.FPRndRectEBorder(Rect, RadiusX, RadiusY);
+      end;
     end;
   end;
 
@@ -164,55 +159,50 @@ begin
   begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
-      // dmDefault :
-      // begin
-      //   Render.RndRectEFilled(Rect, RadiusX, RadiusY);
-      //   if ShowGuide then
-      //   begin
-      //     Render.SetDrawColor(1, 0.2);
-      //     Render.RectFilled(Rect);
-      //     Render.EllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
-      //   end;
-      // end;
+      dmDefault :
+      begin
+        Render.RndRectEFilled(Rect, RadiusX, RadiusY);
+        if ShowGuide then
+        begin
+          Render.SetDrawColor(1, 0.2);
+          Render.RectFilled(Rect);
+          Render.EllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
+        end;
+      end;
 
-      dmSubPixel :
+      dmFullPixel :
       begin
         Render.FPRndRectEFilled(Rect, RadiusX, RadiusY);
         if ShowGuide then
         begin
           Render.SetDrawColor(1, 0.2);
-          Render.RectFilled(Rect);
+          Render.FPRectFilled(Rect);
           Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
         end;
       end;
 
-      // dmFullPixel :
-      // begin
-      //   Render.FPRndRectEFilled(Rect, RadiusX, RadiusY);
-      //   if ShowGuide then
-      //   begin
-      //     Render.SetDrawColor(1, 0.2);
-      //     Render.FPRectFilled(Rect);
-      //     Render.FPEllipseFilled(CenterX, CenterY, RadiusX, RadiusY);
-      //   end;
-      // end;
+      dmAll :
+      begin
+        Render.RndRectEFilled(Rect, RadiusX, RadiusY);
+        Render.FPRndRectEFilled(Rect, RadiusX, RadiusY);
+      end;
     end;
   end;
 
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
-      // dmDefault :
-      // begin
-      //   Render.RndRectE(Rect, RadiusX, RadiusY, BorderColor, FillColor);
-      //   if ShowGuide then
-      //   begin
-      //     Render.Rect(Rect, SDLFColor(1, 0.2), SDLFColor(1, 0.4));
-      //     Render.Ellipse(CenterX, CenterY, RadiusX, RadiusY,
-      //       SDLFColor(1, 0.2), SDLFColor(1, 0.4));
-      //   end;
-      // end;
+      dmDefault :
+      begin
+        Render.RndRectE(Rect, RadiusX, RadiusY, BorderColor, FillColor);
+        if ShowGuide then
+        begin
+          Render.Rect(Rect, SDLFColor(1, 0.2), SDLFColor(1, 0.4));
+          Render.Ellipse(CenterX, CenterY, RadiusX, RadiusY,
+            SDLFColor(1, 0.2), SDLFColor(1, 0.4));
+        end;
+      end;
 
-      dmSubPixel :
+      dmFullPixel :
       begin
         Render.FPRndRectE(Rect, RadiusX, RadiusY, BorderColor, FillColor);
         if ShowGuide then
@@ -223,17 +213,11 @@ begin
         end;
       end;
 
-      // dmFullPixel :
-      // begin
-      //   Render.FPRndRectE(RectInt, RadiusX, RadiusY, BorderColor, FillColor);
-      //   if ShowGuide then
-      //   begin
-      //     Render.SetDrawColor(1, 0.2);
-      //     Render.FPRect(RectInt, SDLFColor(1, 0.2), SDLFColor(1, 0.4));
-      //     Render.FPEllipse(CenterX, CenterY, RadiusX, RadiusY,
-      //       SDLFColor(1, 0.2), SDLFColor(1, 0.4));
-      //   end;
-      // end;
+      dmAll :
+      begin
+        Render.RndRectE(Rect, RadiusX, RadiusY, BorderColor, FillColor);
+        Render.FPRndRectE(Rect, RadiusX, RadiusY, BorderColor, FillColor);
+      end;
     end;
 
   if ShowHelp then DrawHelp;

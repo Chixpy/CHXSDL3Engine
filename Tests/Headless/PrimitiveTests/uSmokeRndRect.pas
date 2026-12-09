@@ -27,6 +27,8 @@ begin
   MustTrue(R.FPRndRectCFilled(20, 160, 40, 30, 8), 'RndRectCFilled');
   MustTrue(R.FPRndRectCFillOnly(20, 160, 40, 30, 8),
     'RndRectCFillOnly');
+  MustTrue(R.RndRectCFilled(20, 160, 40, 30, 8), 'RndRectCFilled');
+  MustTrue(R.RndRectEFilled(80, 160, 40, 30, 12, 8), 'RndRectEFilled');
   MustTrue(R.FPRndRectEBorder(80, 160, 40, 30, 12, 8),
     'RndRectEBorder');
   MustTrue(R.FPRndRectEFilled(80, 160, 40, 30, 12, 8),

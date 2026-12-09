@@ -1,5 +1,29 @@
 # ChangeLog 2026
 
+## 2026-12-09 20:58
+
+Add default RndRect family and fix FP RndRect drawing.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Add `RndRectC`/`RndRectE` with `Border`, `Filled`, `FillOnly` and combined
+  color overloads.
+- Add `RndRectOutline`, `RndRectFilledGeometry` and `RndRectFanFilled` helpers.
+
+### `Classes/CHXSDL3Renderer/RndRect.inc`
+- Implement the default rounded rectangle family with SDL geometry.
+- Rework `FPRndRectC*`/`FPRndRectE*` to use the integer outline and FP
+  primitives, fixing the +0.5 offset and the even-diameter arc gaps.
+- Normalize negative sizes and radii consistently.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelRndRect.pas`
+- New pixel tests for the default and FP rounded rectangles.
+
+### `Tests/Primitives/TestRndRectC.pas`, `Tests/Primitives/TestRndRectE.pas`
+- Replace the SP mode with default and full-pixel modes, and add an all mode.
+
+### `Tests/Headless/TestHeadlessRndRect.pas`, `Tests/Headless/PrimitiveTests/uSmokeRndRect.pas`
+- Wire the pixel tests and cover the default methods.
+
 ## 2026-12-09 17:34
 
 Fix FP primitives to draw on the pixel grid.

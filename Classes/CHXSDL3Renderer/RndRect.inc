@@ -6,6 +6,319 @@
 }
 
 {
+  RndRect auxiliar methods
+}
+
+function cCHXSDL3Renderer.RndRectOutline(out PArr : TSDLFPointDynArray;
+  const X, Y, W, H, RX, RY : CFloat) : Boolean;
+var
+  Right, Bottom, CRX, CRY : CFloat;
+  Steps : CInt;
+  dAngle, Angle, aSin, aCos : CFloat;
+
+  function ArcSteps(const ARX, ARY : CFloat) : CInt;
+  begin
+    if (Abs(ARX) < 0.5) and (Abs(ARY) < 0.5) then
+      Exit(0);
+
+    Result := Round((Pi * 0.5) * Sqrt(Max(Abs(ARX), Abs(ARY))));
+    if Result < 1 then Result := 1
+    else if Result > 16 then Result := 16;
+  end;
+
+  procedure AddPoint(const PX, PY : CFloat);
+  begin
+    SetLength(PArr, Length(PArr) + 1);
+    PArr[High(PArr)].X := PX;
+    PArr[High(PArr)].Y := PY;
+  end;
+
+  procedure AddArc(const Cx, Cy, ARX, ARY, AStart, AEnd : CFloat);
+  var
+    k : CInt;
+  begin
+    Steps := ArcSteps(ARX, ARY);
+    if Steps = 0 then
+    begin
+      AddPoint(Cx, Cy);
+      Exit;
+    end;
+
+    dAngle := (AEnd - AStart) / Steps;
+    Angle := AStart;
+    for k := 0 to Steps do
+    begin
+      SinCos(Angle, aSin, aCos);
+      AddPoint(Cx + ARX * aCos, Cy + ARY * aSin);
+      Angle += dAngle;
+    end;
+  end;
+
+begin
+  Result := False;
+
+  if (W < 1) or (H < 1) then Exit;
+
+  Right := X + W;
+  Bottom := Y + H;
+  CRX := Min(Abs(RX), W * 0.5);
+  CRY := Min(Abs(RY), H * 0.5);
+
+  // Clockwise in screen coordinates. Straight edges are implicit between
+  // consecutive arc endpoints.
+  AddArc(Right - CRX, Y + CRY, CRX, CRY, -Pi * 0.5, 0); // Top right
+  AddArc(Right - CRX, Bottom - CRY, CRX, CRY, 0, Pi * 0.5); // Bottom right
+  AddArc(X + CRX, Bottom - CRY, CRX, CRY, Pi * 0.5, Pi); // Bottom left
+  AddArc(X + CRX, Y + CRY, CRX, CRY, Pi, Pi * 1.5); // Top left
+
+  Result := Length(PArr) >= 4;
+end;
+
+function cCHXSDL3Renderer.RndRectFilledGeometry(
+  const X, Y, W, H, RX, RY : CFloat) : Boolean;
+var
+  PArr : TSDLFPointDynArray;
+begin
+  if not RndRectOutline(PArr, X, Y, W, H, RX, RY) then Exit(False);
+
+  Result := RndRectFanFilled(PArr, X + W * 0.5, Y + H * 0.5);
+end;
+
+function cCHXSDL3Renderer.RndRectFanFilled(const PArr : TSDLFPointDynArray;
+  const CX, CY : CFloat) : Boolean;
+var
+  Tmp : TSDLFPointDynArray;
+  Indices : array of Cardinal;
+  FColor : TSDL_FColor;
+  i, j : CInt;
+begin
+  if Length(PArr) < 3 then Exit(False);
+
+  Tmp := Copy(PArr, 0, Length(PArr));
+  SetLength(Indices, Length(Tmp) * 3);
+
+  // Adding the center for the triangle fan.
+  SetLength(Tmp, Length(Tmp) + 1);
+  Tmp[High(Tmp)] := SDLFPoint(CX, CY);
+
+  for i := 0 to (High(Tmp) - 2) do
+  begin
+    j := i * 3;
+    Indices[j] := Cardinal(High(Tmp));
+    Indices[j + 1] := Cardinal(i);
+    Indices[j + 2] := Cardinal(i + 1);
+  end;
+  j := (High(Tmp) - 1) * 3;
+  Indices[j] := Cardinal(High(Tmp));
+  Indices[j + 1] := Cardinal(High(Tmp) - 1);
+  Indices[j + 2] := Cardinal(Low(Tmp));
+
+  Result := GetDrawColor(FColor)
+    and SDL_RenderGeometryRaw(SDLRenderer, nil,
+      @Tmp[0], SizeOf(TSDL_FPoint), // Points
+      @FColor, 0, // Colors
+      nil, 0, // UV
+      CInt(Length(Tmp)), @Indices[0], CInt(Length(Indices)),
+      SizeOf(Cardinal)); // Indices
+end;
+
+{
+  RndRectC[x]
+}
+
+function cCHXSDL3Renderer.RndRectCFilled(const aRect : TSDL_FRect;
+  const R : CFloat) : Boolean;
+begin
+  Result := RndRectCFilled(aRect.X, aRect.Y, aRect.W, aRect.H, R);
+end;
+
+function cCHXSDL3Renderer.RndRectCFilled(X, Y, W, H, R : CFloat) : Boolean;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectFilled(X, Y, W, H));
+
+  Result := RndRectFilledGeometry(X, Y, W, H, Abs(R), Abs(R));
+end;
+
+{
+  RndRectE[x]
+}
+
+function cCHXSDL3Renderer.RndRectEFilled(const aRect : TSDL_FRect;
+  const RX, RY : CFloat) : Boolean;
+begin
+  Result := RndRectEFilled(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+end;
+
+function cCHXSDL3Renderer.RndRectEFilled(X, Y, W, H, RX, RY : CFloat)
+  : Boolean;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectFilled(X, Y, W, H));
+
+  Result := RndRectFilledGeometry(X, Y, W, H, Abs(RX), Abs(RY));
+end;
+
+{
+  RndRectC[x] Border and FillOnly
+}
+
+function cCHXSDL3Renderer.RndRectCBorder(const aRect : TSDL_FRect;
+  const R : CFloat) : Boolean;
+begin
+  Result := RndRectCBorder(aRect.X, aRect.Y, aRect.W, aRect.H, R);
+end;
+
+function cCHXSDL3Renderer.RndRectCBorder(X, Y, W, H, R : CFloat) : Boolean;
+var
+  PArr : TSDLFPointDynArray;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectBorder(X, Y, W, H));
+
+  Result := RndRectOutline(PArr, X, Y, W, H, Abs(R), Abs(R))
+    and PolygonBorder(PArr);
+end;
+
+function cCHXSDL3Renderer.RndRectCFillOnly(const aRect : TSDL_FRect;
+  const R : CFloat) : Boolean;
+begin
+  Result := RndRectCFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, R);
+end;
+
+function cCHXSDL3Renderer.RndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectFillOnly(X, Y, W, H));
+
+  Result := RndRectFilledGeometry(X + 0.5, Y + 0.5, W - 1, H - 1,
+    Max(Abs(R) - 0.5, 0), Max(Abs(R) - 0.5, 0));
+end;
+
+function cCHXSDL3Renderer.RndRectC(const aRect : TSDL_FRect; const R : CFloat;
+  const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := RndRectC(aRect.X, aRect.Y, aRect.W, aRect.H, R, BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.RndRectC(X, Y, W, H, R : CFloat;
+  const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := PushDrawColor(FillC);
+
+  if BorderC = FillC then
+  begin
+    Result := RndRectCFilled(X, Y, W, H, R) and Result;
+    Exit(PopDrawColor and Result);
+  end;
+
+  if FillC.A > 0 then
+    Result := RndRectCFillOnly(X, Y, W, H, R) and Result;
+
+  if BorderC.A > 0 then
+    Result := SetDrawColor(BorderC) // Don't Push
+      and RndRectCBorder(X, Y, W, H, R) and Result;
+
+  Result := PopDrawColor and Result;
+end;
+
+{
+  RndRectE[x] Border and FillOnly
+}
+
+function cCHXSDL3Renderer.RndRectEBorder(const aRect : TSDL_FRect;
+  const RX, RY : CFloat) : Boolean;
+begin
+  Result := RndRectEBorder(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+end;
+
+function cCHXSDL3Renderer.RndRectEBorder(X, Y, W, H, RX, RY : CFloat)
+  : Boolean;
+var
+  PArr : TSDLFPointDynArray;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectBorder(X, Y, W, H));
+
+  Result := RndRectOutline(PArr, X, Y, W, H, Abs(RX), Abs(RY))
+    and PolygonBorder(PArr);
+end;
+
+function cCHXSDL3Renderer.RndRectEFillOnly(const aRect : TSDL_FRect;
+  const RX, RY : CFloat) : Boolean;
+begin
+  Result := RndRectEFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+end;
+
+function cCHXSDL3Renderer.RndRectEFillOnly(X, Y, W, H, RX, RY : CFloat)
+  : Boolean;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectFillOnly(X, Y, W, H));
+
+  Result := RndRectFilledGeometry(X + 0.5, Y + 0.5, W - 1, H - 1,
+    Max(Abs(RX) - 0.5, 0), Max(Abs(RY) - 0.5, 0));
+end;
+
+function cCHXSDL3Renderer.RndRectE(const aRect : TSDL_FRect;
+  const RX, RY : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := RndRectE(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY,
+    BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.RndRectE(X, Y, W, H, RX, RY : CFloat;
+  const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := PushDrawColor(FillC);
+
+  if BorderC = FillC then
+  begin
+    Result := RndRectEFilled(X, Y, W, H, RX, RY) and Result;
+    Exit(PopDrawColor and Result);
+  end;
+
+  if FillC.A > 0 then
+    Result := RndRectEFillOnly(X, Y, W, H, RX, RY) and Result;
+
+  if BorderC.A > 0 then
+    Result := SetDrawColor(BorderC) // Don't Push
+      and RndRectEBorder(X, Y, W, H, RX, RY) and Result;
+
+  Result := PopDrawColor and Result;
+end;
+
+{
   FPRndRectC[x]
 }
 
@@ -46,79 +359,26 @@ begin
 end;
 
 function cCHXSDL3Renderer.FPRndRectCBorder(X, Y, W, H, R : CFloat) : Boolean;
-// Jesko's method for corners + adaptation to Logical Presentation
 var
-  t1, t2, CurrX, CurrY : CFloat; // Circle algorithm vars
-  CX, CY : CFloat; // Center of the rectangle
-  W2, H2 : CFloat; // Half sides
-  OffSetX, OffSetY : CFloat; // Offset of the center of the arcs
-  MinX, MinY, MaxX, MaxY : CFloat;
+  PArr : TSDLFPointDynArray;
+  i : CInt;
 begin
-  // Normalizing rectangle coordinates
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
-    begin X += W - 1; W := -W + 2; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin Y += H - 1; H := -H + 2; end;
+    begin Y += H; H := -H + 1; end;
 
-  // Rectangle size check
-  if (W < 2) or (H < 2) then
-    Exit(RectFilled(X, Y, W, H));
+  if (W < 2) or (H < 2) then Exit(FPRectBorder(X, Y, W, H));
 
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + W < MinX) or (X > MaxX)
-      or (Y + H < MinY) or (Y > MaxY)) then
-    Exit(True); // Completely outside the visible area.
+  if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
+    Abs(RoundFloat(R)), Abs(RoundFloat(R))) then Exit(False);
 
-  // Radius check.
-  CurrX := Abs(R);
-  if CurrX < 1 then Exit(RectBorder(X, Y, W, H));
+  for i := 0 to High(PArr) do
+    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
 
-  // Checking if radius is too big and setting integer R.
-  if Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5)
-    > MaxRasterIterations then
-  begin
-    SDL_SetError('%s(%s) %s: Radius is too big for rasterization',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-  CurrX := Floor(Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5));
-
-  W2 := (W - 1) * 0.5; H2 := (H - 1) * 0.5;
-  CX := X + W2; CY := Y + H2;
-  OffSetX := W2 - CurrX; OffSetY := H2 - CurrX;
-
-  // Rect sides
-  Result := PointMirrorHFilled(OffSetX, Y, CX)
-    and PointMirrorHFilled(OffSetX, Y + H - 1, CX)
-    and PointMirrorVFilled(X, OffSetY, CY)
-    and PointMirrorVFilled(X + W - 1, OffSetY, CY);
-
-  // Little devil trick for negative radius
-  if R < 0 then
-    begin OffSetX := -W2 - 1; OffSetY := -H2 - 1; end;
-
-  // Initial Jesko setup.
-  CurrY := 1; t1 := 1 + (CurrX / 16); t2 := t1 - CurrX;
-
-  while True do // CurrX > CurrY do
-  begin
-    if t2 >= 0 then
-      begin t1 := t2; CurrX -= 1; end;
-
-    // This way we don't repeat previous code
-    if CurrX <= CurrY then Break;
-
-    Result := PointMirrorHV(OffSetX + CurrX, OffSetY + CurrY, CX, CY)
-          and PointMirrorHV(OffSetX + CurrY, OffSetY + CurrX, CX, CY)
-          and Result;
-
-    CurrY += 1; t1 += CurrY; t2 := t1 - CurrX;
-  end;
-
-  // Drawing 45°, etc. only once
-  if SameValue(CurrX, CurrY) then
-    Result := PointMirrorHV(OffSetX + CurrX, OffSetY + CurrY, CX, CY)
-      and Result;
+  Result := FPPolygonBorder(PArr);
 end;
 
 function cCHXSDL3Renderer.FPRndRectCFilled(const aRect : TSDL_FRect;
@@ -128,109 +388,26 @@ begin
 end;
 
 function cCHXSDL3Renderer.FPRndRectCFilled(X, Y, W, H, R : CFloat) : Boolean;
-// Jesko's method for corners + adaptation to Logical Presentation
 var
-  t1, t2, CurrX, CurrY : CFloat; // Circle algorithm vars
-  CX, CY : CFloat; // Center of the rectangle
-  W2, H2 : CFloat; // Half sides
-  OffSetX, OffSetY : CFloat; // Offset of the center of the arcs
-  MinX, MinY, MaxX, MaxY : CFloat;
+  PArr : TSDLFPointDynArray;
+  i : CInt;
 begin
-  // Normalizing rectangle coordinates
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
-    begin X += W - 1; W := -W + 2; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin Y += H - 1; H := -H + 2; end;
+    begin Y += H; H := -H + 1; end;
 
-  // Rectangle size check
-  if (W < 2) or (H < 2) then
-    Exit(RectFilled(X, Y, W, H));
+  if (W < 2) or (H < 2) then Exit(FPRectFilled(X, Y, W, H));
 
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + W < MinX) or (X > MaxX)
-      or (Y + H < MinY) or (Y > MaxY)) then
-    Exit(True); // Completely outside the visible area.
+  if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
+    Abs(RoundFloat(R)), Abs(RoundFloat(R))) then Exit(False);
 
-  // Radius check.
-  CurrX := Abs(R);
-  if CurrX < 1 then Exit(RectFilled(X, Y, W, H));
+  for i := 0 to High(PArr) do
+    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
 
-  // Checking if radius is too big and setting integer R.
-  if Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5)
-    > MaxRasterIterations then
-  begin
-    SDL_SetError('%s(%s) %s: Radius is too big for rasterization',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-  CurrX := Floor(Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5));
-
-  W2 := (W - 1) * 0.5; H2 := (H - 1) * 0.5;
-  CX := X + W2; CY := Y + H2;
-
-  // I tried to combine them, but implies drawing at different moment.
-  if R > 0 then // Filled Positive Radius
-  begin
-    // Rect sides
-    Result := RectFilled(X, Y + CurrX, W, H - CurrX - CurrX);
-
-    OffSetX := W2 - CurrX; OffSetY := H2 - CurrX;
-
-    // Initial Jesko setup.
-    CurrY := 1; t1 := 1 + (CurrX / 16); t2 := t1 - CurrX;
-    while True do
-    begin
-      if t2 >= 0 then
-      begin
-        Result := PointMirrorHVFilled(OffSetX + CurrY - 1, OffSetY + CurrX,
-            True, False, CX, CY)
-          and Result;
-        t1 := t2; CurrX -= 1;
-      end;
-
-      if CurrX <= CurrY then Break;
-
-      Result := PointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
-          True, False, CX, CY)
-        and Result;
-
-      CurrY += 1; t1 += CurrY; t2 := t1 - CurrX;
-    end;
-
-    // Drawing 45°, etc. only once
-    if SameValue(CurrX, CurrY) then
-      Result := PointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
-        True, False, CX, CY)
-        and Result;
-  end
-  else // Filled Negative Radius
-  begin
-    // Rect sides
-    Result := RectFilled(X, Y + CurrX - 1, W, H - CurrX - CurrX + 2);
-
-    OffSetX := -W2 - 1; OffSetY := -H2 - 1;
-
-    // Initial Jesko setup.
-    CurrY := 1; t1 := 1 + (CurrX / 16); t2 := t1 - CurrX;
-    while CurrX > CurrY do
-    begin
-      if t2 >= 0 then
-      begin
-        t1 := t2; CurrX -= 1;
-        Result := PointMirrorHVFilled(OffSetX + CurrY, OffSetY + CurrX,
-            True, False, CX, CY)
-          and Result;
-      end;
-
-      if CurrX <= CurrY then Break;
-
-      Result := PointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
-          True, False, CX, CY)
-        and Result;
-
-      CurrY += 1; t1 += CurrY; t2 := t1 - CurrX;
-    end;
-  end;
+  Result := RndRectFanFilled(PArr, X + (W - 1) * 0.5, Y + (H - 1) * 0.5);
 end;
 
 function cCHXSDL3Renderer.FPRndRectCFillOnly(const aRect : TSDL_FRect;
@@ -240,115 +417,26 @@ begin
 end;
 
 function cCHXSDL3Renderer.FPRndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean;
-// Jesko's method for corners + adaptation to Logical Presentation
 var
-  t1, t2, CurrX, CurrY : CFloat; // Circle algorithm vars
-  CX, CY : CFloat; // Center of the rectangle
-  W2, H2 : CFloat; // Half sides
-  OffSetX, OffSetY : CFloat; // Offset of the center of the arcs
-  MinX, MinY, MaxX, MaxY : CFloat;
+  PArr : TSDLFPointDynArray;
+  i : CInt;
 begin
-  // Normalizing rectangle coordinates
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
-    begin X += W - 1; W := -W + 2; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin Y += H - 1; H := -H + 2; end;
+    begin Y += H; H := -H + 1; end;
 
-  // Rectangle size check
-  if (W < 3) or (H < 3) then
-    Exit(RectFillOnly(X, Y, W, H));
+  if (W < 2) or (H < 2) then Exit(FPRectFillOnly(X, Y, W, H));
 
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + W < MinX) or (X > MaxX)
-      or (Y + H < MinY) or (Y > MaxY)) then
-    Exit(True); // Completely outside the visible area.
+  if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
+    Abs(RoundFloat(R)), Abs(RoundFloat(R))) then Exit(False);
 
-  // Radius check.
-  CurrX := Abs(R);
-  if CurrX < 1 then Exit(RectFillOnly(X, Y, W, H));
+  for i := 0 to High(PArr) do
+    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
 
-  // Checking if radius is too big and setting integer R.
-  if Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5)
-    > MaxRasterIterations then
-  begin
-    SDL_SetError('%s(%s) %s: Radius is too big for rasterization',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-  CurrX := Floor(Min(Min(CurrX, (H - 1) * 0.5), (W - 1) * 0.5));
-
-  W2 := (W - 1) * 0.5; H2 := (H - 1) * 0.5;
-  CX := X + W2; CY := Y + H2;
-
-  // I tried to combine them, but implies drawing at different moment.
-  if R > 0 then // Fill Only Positive Radius
-  begin
-    // Rect sides
-    Result := RectFilled(X + 1, Y + CurrX, W - 2, H - CurrX - CurrX);
-
-    OffSetX := W2 - CurrX; OffSetY := H2 - CurrX;
-
-    // Initial Jesko setup.
-    CurrY := 1; t1 := 1 + (CurrX / 16); t2 := t1 - CurrX;
-    while CurrX > CurrY do
-    begin
-      if t2 >= 0 then
-      begin
-        t1 := t2; CurrX -= 1;
-        Result := PointMirrorHVFilled(OffSetX + CurrY - 1, OffSetY + CurrX,
-            True, False, CX, CY)
-          and Result;
-      end;
-
-      if CurrX <= CurrY then Break;
-
-      Result := PointMirrorHVFilled(OffSetX + CurrX - 1, OffSetY + CurrY,
-          True, False, CX, CY)
-        and Result;
-
-      CurrY += 1; t1 += CurrY; t2 := t1 - CurrX;
-    end;
-  end
-  else // Fill Only Negative Radius
-  begin
-    // Rect sides
-    Result := RectFilled(X + 1, Y + CurrX, W - 2, H - CurrX - CurrX);
-
-    OffSetX := -W2 - 1; OffSetY := -H2 - 1;
-
-    // Initial Jesko setup.
-    CurrY := 1; t1 := 1 + (CurrX / 16); t2 := t1 - CurrX;
-
-    // Skip 1st step, its border
-    if t2 >= 0 then
-      begin t1 := t2; CurrX -= 1; end;
-    CurrY += 1; t1 += CurrY; t2 := t1 - CurrX;
-
-    while CurrX > CurrY do
-    begin
-      if t2 >= 0 then
-      begin
-        Result := PointMirrorHVFilled(OffSetX + CurrY, OffSetY + CurrX,
-            True, False, CX, CY)
-          and Result;
-        t1 := t2; CurrX -= 1;
-      end;
-
-      //if CurrX <= CurrY then Break;
-
-      Result := PointMirrorHVFilled(OffSetX + CurrX + 1, OffSetY + CurrY,
-          True, False, CX, CY)
-        and Result;
-
-      CurrY += 1; t1 += CurrY; t2 := t1 - CurrX;
-    end;
-
-    // Drawing 45°, etc. only once
-    if SameValue(CurrX, CurrY) then
-      Result := PointMirrorHVFilled(OffSetX + CurrX, OffSetY + CurrY,
-          True, False, CX, CY)
-        and Result;
-  end;
+  Result := FPPolygonFillOnly(PArr);
 end;
 
 {
@@ -394,109 +482,26 @@ end;
 
 function cCHXSDL3Renderer.FPRndRectEBorder(X, Y, W, H, RX, RY : CFloat)
   : Boolean;
-{ Modification of my modificaction of my modification of Alois Zingl's
-  implementation (https://zingl.github.io) of Bresenham's algorithm:
-}
 var
-  // Keep as Integer because Cfloat range with unit precision is 24bits
-  //   instead 31bits of (Long) Integer.
-  CurrX, CurrY, dX, dY, err, e2, RX2, RY2: Integer; // Algorithm variables
-  CY, CX: CFloat; // Center of the Rect
-  RectX, RectY: CFloat; // Half of Rects borders
-  MinX, MinY, MaxX, MaxY: CFloat;
+  PArr : TSDLFPointDynArray;
+  i : CInt;
 begin
-  // Normalizing rectangle coordinates
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
-    begin X += W - 1; W := -W + 2; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin Y += H - 1; H := -H + 2; end;
+    begin Y += H; H := -H + 1; end;
 
-  // Rectangle size check
-  if (W < 2) or (H < 2) then
-    Exit(RectFilled(X, Y, W, H));
+  if (W < 2) or (H < 2) then Exit(FPRectBorder(X, Y, W, H));
 
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + W < MinX) or (X > MaxX)
-      or (Y + H < MinY) or (Y > MaxY)) then
-    Exit(True); // Completely outside the visible area.
+  if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
+    Abs(RoundFloat(RX)), Abs(RoundFloat(RY))) then Exit(False);
 
-  RectX := Abs(RX); RectY := Abs(RY); // Temp usage for absolute radii
-  // Not rounded corners
-  if (RectX < 1) or (RectY < 1) then
-    Exit(RectBorder(X, Y, W, H));
+  for i := 0 to High(PArr) do
+    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
 
-  // Checking maximum posible radii
-  RX := Min(RectX, W * 0.5);
-  RY := Min(RectY, H * 0.5);
-
-  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
-  begin
-    SDL_SetError('%s(%s) %s: Radius is too big for rasterization',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  // Integer radii for Logical Presentation
-  RX2 := Floor(RX); RY2 := Floor(RY);
-
-  // Precalculating coordinates
-  W := 0.5 * (W - 1); H := 0.5 * (H - 1); // Half rect lenghts
-  CX := X + W; CY := Y + H; // Center of the rect
-  RectX := W - RX2; RectY := H - RY2; // Center ellipse offset
-
-  try // Catch overflow exceptions
-    RY2 := RY2 * RY2;
-
-    // Initialization
-    CurrX := -RX2; CurrY := 0;
-    dX := (1 + CurrX * 2) * RY2; dY := RX2 * RX2; err := dX + dY;
-    RX2 := dY * 2; RY2 := RY2 * 2;
-
-    // 1st Iteration: Left and right rectangle borders
-    if IsZero(RectY) then
-      Result := PointMirrorH(W, CY, CX)
-    else
-      Result := RectFilled(CX - W, CY - RectY, 1, 2 * RectY + 1)
-          and RectFilled(CX + W, CY - RectY, 1, 2 * RectY + 1);
-
-    // Main Loop
-    while CurrX < 0 do
-    begin
-      e2 := err * 2;
-      if e2 >= dX then
-      begin
-        CurrX += 1; dX += RY2; err += dX;
-      end;
-      if e2 <= dY then
-      begin
-        CurrY += 1; dY += RX2; err += dY;
-      end;
-
-      if CurrX >= 0 then Break;
-
-      Result := PointMirrorHV(CurrX - RectX, CurrY + RectY, CX, CY)
-        and Result;
-    end;
-
-    // Finish vertical ellipse
-    if CurrY < (RY - 1) then
-      Result := FPLineMirrorHV(CurrX - RectX, CurrY + RectY,
-        CurrX - RectX, H - 1, CX, CY) and Result;
-
-    // Top and bottom rectangle borders
-    Result := RectFilled(CX - RectX, CY - H, 2 * RectX + 1, 1)
-      and RectFilled(CX - RectX, CY + H, 2 * RectX + 1, 1)
-      and Result;
-
-  except
-    on e: Exception do
-    begin
-      SDL_SetError('%s(%s) %s: %s',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-        PAnsiChar(e.ToString)]);
-      Exit(False);
-    end;
-  end;
+  Result := FPPolygonBorder(PArr);
 end;
 
 function cCHXSDL3Renderer.FPRndRectEFilled(const aRect : TSDL_FRect;
@@ -507,104 +512,26 @@ end;
 
 function cCHXSDL3Renderer.FPRndRectEFilled(X, Y, W, H, RX, RY : CFloat)
   : Boolean;
-{ Modification of my modificaction of my modification of Alois Zingl's
-  implementation (https://zingl.github.io) of Bresenham's algorithm:
-}
 var
-  // Keep as Integer because Cfloat range with unit precision is 24bits
-  //   instead 31bits of (Long) Integer.
-  CurrX, CurrY, dX, dY, err, e2, RX2, RY2: Integer; // Algorithm variables
-  CY, CX: CFloat; // Center of the Rect
-  RectX, RectY: CFloat; // Half of Rects borders
-  MinX, MinY, MaxX, MaxY: CFloat;
+  PArr : TSDLFPointDynArray;
+  i : CInt;
 begin
-  // Normalizing rectangle coordinates
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
-    begin X += W - 1; W := -W + 2; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin Y += H - 1; H := -H + 2; end;
+    begin Y += H; H := -H + 1; end;
 
-  // Rectangle size check
-  if (W < 2) or (H < 2) then
-    Exit(RectFilled(X, Y, W, H));
+  if (W < 2) or (H < 2) then Exit(FPRectFilled(X, Y, W, H));
 
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + W < MinX) or (X > MaxX)
-      or (Y + H < MinY) or (Y > MaxY)) then
-    Exit(True); // Completely outside the visible area.
+  if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
+    Abs(RoundFloat(RX)), Abs(RoundFloat(RY))) then Exit(False);
 
-  // Not rounded corners
-  RectX := Abs(RX); RectY := Abs(RY); // Temp usage for absolute radii
-  if (RectX < 1) or (RectY < 1) then
-    Exit(RectFilled(X, Y, W, H));
+  for i := 0 to High(PArr) do
+    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
 
-  // Checking maximum posible radii
-  RX := Min(RectX, W * 0.5);
-  RY := Min(RectY, H * 0.5);
-
-  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
-  begin
-    SDL_SetError('%s(%s) %s: Radius is too big for rasterization',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  // Integer radii for Logical Presentation
-  RX2 := Floor(RX); RY2 := Floor(RY);
-
-  // Precalculating coordinates
-  W := 0.5 * (W - 1); H := 0.5 * (H - 1); // Half rect lenghts
-  CX := X + W; CY := Y + H; // Center of the rect
-  RectX := W - RX2; RectY := H - RY2; // Center ellipse offset
-
-  try // Catch overflow exceptions
-    RY2 := RY2 * RY2;
-
-    // Initialization
-    CurrX := -RX2; CurrY := 0;
-    dX := (1 + CurrX * 2) * RY2; dY := RX2 * RX2; err := dX + dY;
-    RX2 := dY * 2; RY2 := RY2 * 2;
-
-    // 1st Iteration: Central rectangle
-    if IsZero(RectY) then
-      Result := PointMirrorHFilled(W, CY, CX)
-    else
-      Result := RectFilled(CX - W, CY - RectY, 2 * W + 1, 2 * RectY + 1);
-
-    // Main Loop
-    while CurrX < 0 do
-    begin
-      e2 := err * 2;
-      if e2 >= dX then
-      begin
-        CurrX += 1; dX += RY2; err += dX;
-      end;
-      if e2 <= dY then
-      begin
-        CurrY += 1; dY += RX2; err += dY;
-        Result := PointMirrorHVFilled(CurrX - RectX, CurrY + RectY,
-          True, False, CX, CY)
-          and Result;
-      end;
-    end;
-
-    // Top and bottom on very thin
-    if CurrY < (RY - 1) then
-      Result := RectFilled(CX + CurrX - RectX, CY - H,
-          (-CurrX + RectX) * 2 + 1, Floor(RY - CurrY))
-        and RectFilled(CX + CurrX - RectX, CY + RectY + CurrY + 1,
-          (-CurrX + RectX) * 2 + 1, Floor(RY - CurrY))
-        and Result;
-
-  except
-    on e: Exception do
-    begin
-      SDL_SetError('%s(%s) %s: %s',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-        PAnsiChar(e.ToString)]);
-      Exit(False);
-    end;
-  end;
+  Result := RndRectFanFilled(PArr, X + (W - 1) * 0.5, Y + (H - 1) * 0.5);
 end;
 
 function cCHXSDL3Renderer.FPRndRectEFillOnly(const aRect : TSDL_FRect;
@@ -615,105 +542,26 @@ end;
 
 function cCHXSDL3Renderer.FPRndRectEFillOnly(X, Y, W, H, RX, RY : CFloat)
   : Boolean;
-{ Modification of my modificaction of my modification of Alois Zingl's
-  implementation (https://zingl.github.io) of Bresenham's algorithm:
-}
 var
-  // Keep as Integer because Cfloat range with unit precision is 24bits
-  //   instead 31bits of (Long) Integer.
-  CurrX, CurrY, dX, dY, err, e2, RX2, RY2: Integer; // Algorithm variables
-  CY, CX: CFloat; // Center of the Rect
-  RectX, RectY: CFloat; // Half of Rects borders
-  MinX, MinY, MaxX, MaxY: CFloat;
+  PArr : TSDLFPointDynArray;
+  i : CInt;
 begin
-  // Normalizing rectangle coordinates
+  X := RoundFloat(X); Y := RoundFloat(Y);
+  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
-    begin X += W - 1; W := -W + 2; end;
+    begin X += W; W := -W + 1; end;
   if H < 0 then
-    begin Y += H - 1; H := -H + 2; end;
+    begin Y += H; H := -H + 1; end;
 
-  // Rectangle size check
-  if (W < 2) or (H < 2) then
-    Exit(RectFilled(X, Y, W, H));
+  if (W < 2) or (H < 2) then Exit(FPRectFillOnly(X, Y, W, H));
 
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + W < MinX) or (X > MaxX)
-      or (Y + H < MinY) or (Y > MaxY)) then
-    Exit(True); // Completely outside the visible area.
+  if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
+    Abs(RoundFloat(RX)), Abs(RoundFloat(RY))) then Exit(False);
 
-  // Not rounded corners
-  RectX := Abs(RX); RectY := Abs(RY); // Temp usage for absolute radii
-  if (RectX < 1) or (RectY < 1) then
-    Exit(RectFilled(X, Y, W, H));
+  for i := 0 to High(PArr) do
+    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
 
-  // Checking maximum posible radii
-  RX := Min(RectX, W * 0.5);
-  RY := Min(RectY, H * 0.5);
-
-  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
-  begin
-    SDL_SetError('%s(%s) %s: Radius is too big for rasterization',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-    Exit(False);
-  end;
-
-  // Integer radii for Logical Presentation
-  RX2 := Floor(RX); RY2 := Floor(RY);
-
-  // Precalculating coordinates
-  W := 0.5 * (W - 1); H := 0.5 * (H - 1); // Half rect lenghts
-  CX := X + W; CY := Y + H; // Center of the rect
-  RectX := W - RX2; RectY := H - RY2; // Center ellipse offset
-
-  try // Catch overflow exceptions
-    RY2 := RY2 * RY2;
-
-    // Initialization
-    CurrX := -RX2; CurrY := 0;
-    dX := (1 + CurrX * 2) * RY2; dY := RX2 * RX2; err := dX + dY;
-    RX2 := dY * 2; RY2 := RY2 * 2;
-
-    // Central rectangle
-    Result := RectFilled(CX - W + 1, CY - RectY,
-        2 * W - 1, 2 * RectY + 1);
-
-    // Skip 1st iteration
-    e2 := err * 2;
-    if e2 >= dX then
-    begin
-      CurrX += 1; dX += RY2; err += dX;
-    end;
-    if e2 <= dY then
-    begin
-      CurrY += 1; dY += RX2; err += dY;
-    end;
-
-    // Main Loop
-    while CurrX < 0 do
-    begin
-      e2 := err * 2;
-      if e2 <= dY then
-      begin
-        Result := PointMirrorHVFilled(CurrX - RectX + 1, CurrY + RectY,
-          True, False, CX, CY)
-          and Result;
-        CurrY += 1; dY += RX2; err += dY;
-      end;
-      if e2 >= dX then
-      begin
-        CurrX += 1; dX += RY2; err += dX;
-      end;
-    end;
-
-  except
-    on e: Exception do
-    begin
-      SDL_SetError('%s(%s) %s: %s',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-        PAnsiChar(e.ToString)]);
-      Exit(False);
-    end;
-  end;
+  Result := FPPolygonFillOnly(PArr);
 end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

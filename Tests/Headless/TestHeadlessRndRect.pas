@@ -1,9 +1,6 @@
 program TestHeadlessRndRect;
 {<
-  Headless rounded-rect primitive smoke tests.
-
-  There are no pixel-level rounded-rect tests yet, so this suite only runs the
-  smoke checks.
+  Headless rounded-rect primitive tests (pixel + smoke).
 
   Run with:
 
@@ -15,10 +12,11 @@ program TestHeadlessRndRect;
 
 uses
   ucCHXTestGroup, uHeadlessSuite,
-  uSmokeRndRect;
+  uPrimPixelRndRect, uSmokeRndRect;
 
 procedure Setup(const Root: cCHXTestGroup);
 begin
+  Root.AddChildTest(cPrimPixelRndRectTests, 'Pixel');
   Root.AddChildTest(cSmokeRndRectTests, 'Smoke');
 end;
 
