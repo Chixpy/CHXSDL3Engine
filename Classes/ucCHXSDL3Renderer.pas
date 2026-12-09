@@ -198,6 +198,12 @@ resourcestring
   rsArrayCountDivisorFmt = ksErrorFmt + 'Count(%d) is not a multiple of %d';
 
 type
+  TCHXQuadFillKind = (qfkConvex, qfkConcave, qfkCrossed, qfkDegenerate);
+  {< Classification of a quadrilateral by `QuadFillTriangles`. }
+
+  TCHXTrianglePoints = array[0..2] of TSDL_FPoint;
+  {< Three points forming a triangle. Fixed array to avoid allocations. }
+
   { Wrapper of SDL_Renderer and expanded to draw more primitives.
 
     It doesn't call `SDL_Init[SubSystem]` or `SDL_Quit[SubSystem]`
@@ -258,6 +264,27 @@ type
   }
 
     function RoundRect(const aRect : TSDL_FRect) : TSDL_FRect; inline;
+
+  {
+    Quad auxiliar methods
+  }
+
+    function QuadFillTriangles(const PArr : array of TSDL_FPoint;
+      const idxFirst : CInt; out Tri1, Tri2 : TCHXTrianglePoints;
+      out Kind : TCHXQuadFillKind) : CInt;
+    {< Split a quadrilateral in triangles for even-odd filling.
+
+      Classifies the quad as convex, concave or crossed (self-intersecting)
+      and fills `Tri1` and `Tri2` with two triangles covering the same area
+      as an even-odd fill.
+
+      @param(PArr Array with at least `idxFirst + 3` points.)
+      @param(idxFirst Index of the first vertex.)
+      @param(Tri1 First triangle. Zeroed when there is nothing to fill.)
+      @param(Tri2 Second triangle. Zeroed when there is nothing to fill.)
+      @param(Kind How the quadrilateral was classified.)
+      @returns(Number of triangles: `0` for degenerate quads, `2` otherwise.)
+    }
 
   public
     SDLRenderer : PSDL_Renderer;

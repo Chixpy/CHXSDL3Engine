@@ -6,10 +6,8 @@
 
   ToDo:
 
-  - When optimized Fill and OnlyFill for triangles (¿and Quad?) is done.
-    Use it.
-  - Default Fill and FillOnly, it uses SP/FP filling.
-  - SP/FP Border, they use default smooth one.
+  - When optimized Fill and OnlyFill for triangles is done, use it.
+  - Default Fill and FillOnly use FP filling for non-quad polygons.
 }
 
 {
@@ -170,6 +168,8 @@ function cCHXSDL3Renderer.PolygonFilledUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
   // ToDo: Make a proper PolygonFilledUnsafe
+  if Count = 4 then Exit(QuadFilledUnsafe(PArr, idxFirst));
+
   Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count);
 end;
 
@@ -189,9 +189,6 @@ begin
 
   // ToDo: Use optimized TriangleFilledUnsafe when optimized.
   // 3: Result := TriangleFilledUnsafe(PArr, idxFirst);
-
-  // ToDo: ¿Quads can have an optimized fill too?
-  // 4:  Result := QuadFilledUnsafe(PArr, idxFirst);
   otherwise
     Result := PolygonFilledUnsafe(PArr, idxFirst, Count) and Result;
   end;
@@ -402,9 +399,6 @@ begin
   // ToDo: Use optimized FPTriangleFilledUnsafe when optimized.
   // 3: Result := FPTriangleFilledUnsafe(PArr, idxFirst);
 
-  // ToDo: ¿Quads can have an optimized fill too?
-  // 4:  Result := FPQuadFilledUnsafe(PArr, idxFirst);
-
   otherwise
     Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count) and Result;
   end;
@@ -418,6 +412,8 @@ function cCHXSDL3Renderer.PolygonFillOnlyUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
   // ToDo: Make a proper Polygon Only Fill
+  if Count = 4 then Exit(QuadFillOnlyUnsafe(PArr, idxFirst));
+
   Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count);
 end;
 
@@ -435,10 +431,8 @@ begin
   // if Count = 3 then
   //   Exit(TriangleFillOnlyUnsafe(PArr, idxFirst));
 
-  // ToDo: ¿Optimized Quads too?
-
   // ToDo: Make a proper Polygon Only Fill
-  Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
+  Result := PolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
 end;
 
 {
@@ -605,8 +599,6 @@ begin
   // ToDo: If TriangleFillOnly has an optimized method...
   // if Count = 3 then
   //   Exit(TriangleFillOnlyUnsafe(PArr, idxFirst));
-
-  // ToDo: ¿Optimized Quads too?
 
   Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
 end;

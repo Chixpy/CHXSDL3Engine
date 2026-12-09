@@ -1,5 +1,32 @@
 # ChangeLog 2026
 
+## 2026-12-09 01:59
+
+Quad fill uses its own triangulation and SDL geometry.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Add `TCHXQuadFillKind` and `TCHXTrianglePoints`.
+- Add protected `QuadFillTriangles` to classify quads (convex, concave,
+  crossed or degenerate) and split them into two triangles.
+
+### `Classes/CHXSDL3Renderer/Quad.inc`
+- `QuadFilled` and `QuadFillOnly` use the quad triangulation and SDL geometry
+  (`TriangleFilledRaw`, `TriangleFillOnly`) instead of the general polygon
+  scanline.
+- `QuadFillOnly` insets the quad by 0.5 and validates the result, falling back
+  to the FP scanline when the inset is not usable.
+- Crossed quads are filled and inset per lobe around the crossing point.
+
+### `Classes/CHXSDL3Renderer/Polygon.inc`
+- Dispatch `Count = 4` to the quad fill methods in `PolygonFilledUnsafe` and
+  `PolygonFillOnlyUnsafe`.
+- `PolygonFillOnly` delegates in `PolygonFillOnlyUnsafe`.
+- Remove quad ToDos that are now resolved.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelQuad.pas`
+- Add pixel tests for convex, concave, crossed, degenerate and clipped quads,
+  plus fill-only inset and thin-quad cases.
+
 ## 2026-12-08 22:30
 
 Split headless primitive tests into per-family suites
