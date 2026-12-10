@@ -140,8 +140,8 @@ end;
 function cCHXSDL3Renderer.FPPolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
-  Result := FPLinesUnsafe(PArr, 0, Length(PArr)) and
-    FPLine(PArr[High(PArr)], PArr[0], True);
+  Result := FPLinesUnsafe(PArr, idxFirst, Count) and
+    FPLine(PArr[idxFirst + Count - 1], PArr[idxFirst], True);
 end;
 
 function cCHXSDL3Renderer.FPPolygonBorder(const PArr: TSDLFPointDynArray;
@@ -161,16 +161,212 @@ begin
 end;
 
 {
+  Polygon auxiliar methods
+}
+
+function cCHXSDL3Renderer.PolygonTriangulate(
+  const PArr: TSDLFPointDynArray; const idxFirst, Count : CInt;
+  out TriArr : TSDLFPointDynArray) : CInt;
+
+  function Cross(const A, B, C : TSDL_FPoint) : CFloat; inline;
+  begin
+    Result := (B.X - A.X) * (C.Y - B.Y) - (B.Y - A.Y) * (C.X - B.X);
+  end;
+
+  function PointInTriangle(const P, A, B, C : TSDL_FPoint) : Boolean;
+  begin
+    Result := (Cross(A, B, P) >= 0) and (Cross(B, C, P) >= 0)
+      and (Cross(C, A, P) >= 0);
+  end;
+
+  function SegmentsCross(const A, B, C, D : TSDL_FPoint) : Boolean;
+  var
+    Rx, Ry, Sx, Sy, Qx, Qy, Den, T, U : CFloat;
+  begin
+    Result := False;
+    Rx := B.X - A.X;
+    Ry := B.Y - A.Y;
+    Sx := D.X - C.X;
+    Sy := D.Y - C.Y;
+    Den := Rx * Sy - Ry * Sx;
+    if SameValue(Den, 0) then Exit;
+    Qx := C.X - A.X;
+    Qy := C.Y - A.Y;
+    T := (Qx * Sy - Qy * Sx) / Den;
+    U := (Qx * Ry - Qy * Rx) / Den;
+    Result := (T > 0) and (T < 1) and (U > 0) and (U < 1);
+  end;
+
+var
+  V : TSDLFPointDynArray;
+  i, j, n, aPrev, aNext, Winding : CInt;
+  Area2 : CFloat;
+  Found : Boolean;
+  Tmp : TSDL_FPoint;
+begin
+  Result := 0;
+  TriArr := nil;
+  if Count < 3 then Exit;
+
+  // Working copy without consecutive duplicates.
+  SetLength(V, Count);
+  n := 0;
+  for i := 0 to Count - 1 do
+  begin
+    if (n > 0) and SameValue(V[n - 1].X, PArr[idxFirst + i].X)
+      and SameValue(V[n - 1].Y, PArr[idxFirst + i].Y) then
+      Continue;
+    V[n] := PArr[idxFirst + i];
+    Inc(n);
+  end;
+  while (n > 1) and SameValue(V[0].X, V[n - 1].X)
+    and SameValue(V[0].Y, V[n - 1].Y) do
+    Dec(n);
+  SetLength(V, n);
+  if n < 3 then Exit;
+
+  // Signed area and orientation (counter-clockwise for the ear test).
+  Area2 := 0;
+  for i := 0 to n - 1 do
+    Area2 += V[i].X * V[(i + 1) mod n].Y
+      - V[(i + 1) mod n].X * V[i].Y;
+  if SameValue(Area2, 0) then Exit;
+  if Area2 < 0 then
+    for i := 0 to (n div 2) - 1 do
+    begin
+      Tmp := V[i];
+      V[i] := V[n - 1 - i];
+      V[n - 1 - i] := Tmp;
+    end;
+
+  // Convex: fan from the centroid. Checked before the O(n^2) crossing test
+  // because a convex polygon can't self-intersect.
+  Found := True;
+  for i := 0 to n - 1 do
+    if Cross(V[i], V[(i + 1) mod n], V[(i + 2) mod n]) < 0 then
+    begin
+      Found := False;
+      Break;
+    end;
+  if Found then
+  begin
+    Tmp.X := 0; Tmp.Y := 0;
+    for i := 0 to n - 1 do
+    begin
+      Tmp.X += V[i].X;
+      Tmp.Y += V[i].Y;
+    end;
+    Tmp.X := Tmp.X / n;
+    Tmp.Y := Tmp.Y / n;
+
+    // A star polygon has convex turns too. Its winding number around the
+    // centroid is greater than one, so it must not take this shortcut.
+    Winding := 0;
+    for i := 0 to n - 1 do
+    begin
+      if V[i].Y <= Tmp.Y then
+      begin
+        if V[(i + 1) mod n].Y > Tmp.Y then
+          if Cross(Tmp, V[i], V[(i + 1) mod n]) > 0 then Inc(Winding);
+      end
+      else if V[(i + 1) mod n].Y <= Tmp.Y then
+        if Cross(Tmp, V[i], V[(i + 1) mod n]) < 0 then Dec(Winding);
+    end;
+
+    if Abs(Winding) = 1 then
+    begin
+      SetLength(TriArr, n * 3);
+      for i := 0 to n - 1 do
+      begin
+        TriArr[i * 3] := Tmp;
+        TriArr[i * 3 + 1] := V[i];
+        TriArr[i * 3 + 2] := V[(i + 1) mod n];
+      end;
+      Exit(n);
+    end;
+  end;
+
+  // Self-intersecting polygons are left to the scanline fallback.
+  for i := 0 to n - 1 do
+    for j := i + 2 to n - 1 do
+    begin
+      if (i = 0) and (j = n - 1) then Continue; // Adjacent.
+      if SegmentsCross(V[i], V[(i + 1) mod n], V[j], V[(j + 1) mod n]) then
+        Exit;
+    end;
+
+  SetLength(TriArr, (n - 2) * 3);
+
+  while n > 3 do
+  begin
+    Found := False;
+    for i := 0 to n - 1 do
+    begin
+      aPrev := (i + n - 1) mod n;
+      aNext := (i + 1) mod n;
+
+      if Cross(V[aPrev], V[i], V[aNext]) <= 0 then Continue;
+
+      Found := True;
+      for j := 0 to n - 1 do
+        if (j <> aPrev) and (j <> i) and (j <> aNext)
+          and PointInTriangle(V[j], V[aPrev], V[i], V[aNext]) then
+        begin
+          Found := False;
+          Break;
+        end;
+      if not Found then Continue;
+
+      TriArr[Result * 3] := V[aPrev];
+      TriArr[Result * 3 + 1] := V[i];
+      TriArr[Result * 3 + 2] := V[aNext];
+      Inc(Result);
+
+      for j := i to n - 2 do
+        V[j] := V[j + 1];
+      Dec(n);
+      Break;
+    end;
+
+    if not Found then
+    begin
+      Result := 0;
+      TriArr := nil;
+      Exit;
+    end;
+  end;
+
+  TriArr[Result * 3] := V[0];
+  TriArr[Result * 3 + 1] := V[1];
+  TriArr[Result * 3 + 2] := V[2];
+  Inc(Result);
+end;
+
+{
   PolygonFilled
 }
 
 function cCHXSDL3Renderer.PolygonFilledUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
+var
+  TriArr : TSDLFPointDynArray;
+  TriCount : CInt;
+  FColor : TSDL_FColor;
 begin
-  // ToDo: Make a proper PolygonFilledUnsafe
   if Count = 4 then Exit(QuadFilledUnsafe(PArr, idxFirst));
 
-  Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count);
+  TriCount := PolygonTriangulate(PArr, idxFirst, Count, TriArr);
+  if TriCount <= 0 then
+    // Self-intersecting or degenerate: general even-odd scanline.
+    Exit(FPPolygonFilledUnsafe(PArr, idxFirst, Count));
+
+  // One geometry call for the whole triangle list.
+  Result := GetDrawColor(FColor)
+    and SDL_RenderGeometryRaw(SDLRenderer, nil,
+      @TriArr[0], SizeOf(TSDL_FPoint), // Points
+      @FColor, 0, // Colors
+      nil, 0, // UV
+      CInt(Length(TriArr)), nil, 0, 0);
 end;
 
 function cCHXSDL3Renderer.PolygonFilled(const PArr: TSDLFPointDynArray;
@@ -311,8 +507,10 @@ begin
   end;
 
   Iterations := 0;
-  CurrY := MinY;
-  while CurrY < MaxY do
+  // Scanlines and intersections are snapped to the integer pixel grid, as
+  // FP vertices are.
+  CurrY := RoundFloat(MinY);
+  while CurrY < RoundFloat(MaxY) do
   begin
     Inc(Iterations);
     if Iterations > MaxRasterIterations then
@@ -363,8 +561,8 @@ begin
     aIndex := 0;
     while aIndex < High(XList) do
     begin
-      X1 := XList[aIndex];
-      X2 := XList[aIndex + 1];
+      X1 := RoundFloat(XList[aIndex]);
+      X2 := RoundFloat(XList[aIndex + 1]);
 
       if BoundsOk then
       begin
@@ -373,7 +571,7 @@ begin
       end;
 
       if X1 <= X2 then
-        Result := Line(X1, CurrY, X2, CurrY) and Result;
+        Result := LineRaw(X1, CurrY, X2, CurrY) and Result;
 
       Inc(aIndex, 2);
     end;
@@ -411,7 +609,8 @@ end;
 function cCHXSDL3Renderer.PolygonFillOnlyUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
-  // ToDo: Make a proper Polygon Only Fill
+  // ToDo: Make a proper Polygon Only Fill. A geometric inset is complex for
+  // concave polygons, so the FP scanline (raw spans) is kept for now.
   if Count = 4 then Exit(QuadFillOnlyUnsafe(PArr, idxFirst));
 
   Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count);
@@ -515,8 +714,8 @@ begin
   end;
 
   Iterations := 0;
-  CurrY := MinY + 1; // Skip border
-  while CurrY < MaxY do
+  CurrY := RoundFloat(MinY) + 1; // Skip border
+  while CurrY < RoundFloat(MaxY) do
   begin
     Inc(Iterations);
     if Iterations > MaxRasterIterations then
@@ -567,8 +766,8 @@ begin
     aIndex := 0;
     while aIndex < High(XList) do
     begin
-      X1 := XList[aIndex] + 1;
-      X2 := XList[aIndex + 1] - 1;
+      X1 := RoundFloat(XList[aIndex]) + 1;
+      X2 := RoundFloat(XList[aIndex + 1]) - 1;
 
       if BoundsOk then
       begin

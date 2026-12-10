@@ -19,12 +19,12 @@ const
   kRadiusStep = 0.25;
 
 type
-  TDrawModeEnum = (dmDefault, dmFullPixel);
+  TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
   TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
 const
   kDrawNames: array[TDrawModeEnum] of String =
-    ('Default', 'Full Pixel');
+    ('Default', 'Full Pixel', 'All');
   kFillNames: array[TFillModeEnum] of String =
     ('Border', 'Filled', 'Border + Only Fill', 'All');
 
@@ -118,11 +118,11 @@ begin
     case DrawMode of
       dmDefault : Render.RegPolyCCBorder(CenterX, CenterY, Radius,
         NSides, Angle);
-      // dmFullPixel : Render.FPRegPolyCCBorder(CenterX, CenterY, Radius,
-      //    NSides, Angle);
+      dmFullPixel : Render.FPRegPolyCCBorder(CenterX, CenterY, Radius,
+        NSides, Angle);
     otherwise
       Render.RegPolyCCBorder(CenterX, CenterY, Radius, NSides, Angle);
-      // Render.FPRegPolyCCBorder(CenterX, CenterY, Radius, NSides, Angle);
+      Render.FPRegPolyCCBorder(CenterX, CenterY, Radius, NSides, Angle);
     end;
   end;
 
@@ -132,11 +132,11 @@ begin
     case DrawMode of
       dmDefault : Render.RegPolyCCFilled(CenterX, CenterY, Radius,
         NSides, Angle);
-      // dmFullPixel : Render.FPRegPolyCCFilled(CenterX, CenterY, Radius,
-        // NSides, Angle);
+      dmFullPixel : Render.FPRegPolyCCFilled(CenterX, CenterY, Radius,
+        NSides, Angle);
     otherwise
       Render.RegPolyCCFilled(CenterX, CenterY, Radius, NSides, Angle);
-      // Render.FPRegPolyCCFilled(CenterX, CenterY, Radius, NSides, Angle);
+      Render.FPRegPolyCCFilled(CenterX, CenterY, Radius, NSides, Angle);
     end;
   end;
 
@@ -144,13 +144,13 @@ begin
     case DrawMode of
       dmDefault : Render.RegPolyCC(CenterX, CenterY, Radius,
         Nsides, BorderColor, FillColor, Angle);
-      // dmFullPixel : Render.FPRegPolyCC(CenterX, CenterY, Radius, Nsides,
-        // BorderColor, FillColor, Angle);
+      dmFullPixel : Render.FPRegPolyCC(CenterX, CenterY, Radius,
+        Nsides, BorderColor, FillColor, Angle);
     otherwise
       Render.RegPolyCC(CenterX, CenterY, Radius,
         Nsides, BorderColor, FillColor, Angle);
-      // Render.FPRegPolyCC(CenterX, CenterY, Radius, Nsides,
-        // BorderColor, FillColor, Angle);
+      Render.FPRegPolyCC(CenterX, CenterY, Radius,
+        Nsides, BorderColor, FillColor, Angle);
     end;
 
   if ShowHelp then DrawHelp;

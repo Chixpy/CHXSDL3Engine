@@ -18,12 +18,12 @@ const
   kRDriver = '';
 
 type
-  TDrawModeEnum = (dmDefault, dmSubPixel, dmAll);
+  TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
   TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
 const
   kDrawNames: array[TDrawModeEnum] of String =
-    ('Default', 'SubPixel', 'All');
+    ('Default', 'Full Pixel', 'All');
   kFillNames: array[TFillModeEnum] of String =
     ('Border', 'Filled', 'Border + Only Fill', 'All');
 
@@ -134,7 +134,7 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.PolygonBorder(Points);
-      dmSubPixel : Render.FPPolygonBorder(Points);
+      dmFullPixel : Render.FPPolygonBorder(Points);
     otherwise
       Render.PolygonBorder(Points);
       Render.FPPolygonBorder(Points);
@@ -146,7 +146,7 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.PolygonFilled(Points);
-      dmSubPixel : Render.FPPolygonFilled(Points);
+      dmFullPixel : Render.FPPolygonFilled(Points);
     otherwise
       Render.PolygonFilled(Points);
       Render.FPPolygonFilled(Points);
@@ -156,7 +156,7 @@ begin
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
       dmDefault : Render.Polygon(Points, BorderColor, FillColor);
-      dmSubPixel : Render.FPPolygon(Points, BorderColor, FillColor);
+      dmFullPixel : Render.FPPolygon(Points, BorderColor, FillColor);
     otherwise
       Render.Polygon(Points, BorderColor, FillColor);
       Render.FPPolygon(Points, BorderColor, FillColor);

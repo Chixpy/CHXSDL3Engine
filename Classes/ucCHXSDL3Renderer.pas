@@ -334,6 +334,26 @@ type
       @returns(@False on renderer error or with less than 3 points.)
     }
 
+  {
+    Polygon auxiliar methods
+  }
+
+    function PolygonTriangulate(const PArr : TSDLFPointDynArray;
+      const idxFirst, Count : CInt; out TriArr : TSDLFPointDynArray) : CInt;
+    {< Triangulate a simple polygon with ear clipping.
+
+      Consecutive duplicates are removed, orientation is fixed from the signed
+      area and collinear vertices are skipped. Self-intersecting polygons are
+      rejected.
+
+      @param(PArr Array of polygon points, without repeating the first one.)
+      @param(idxFirst Index of the first vertex.)
+      @param(Count Number of vertices.)
+      @param(TriArr Triangle list as consecutive triples of points. `nil` on
+        failure.)
+      @returns(Number of triangles, `0` on failure.)
+    }
+
   public
     SDLRenderer : PSDL_Renderer;
     //< Actual SDL_Renderer pointer.
@@ -1687,6 +1707,54 @@ type
       @param(NSides Number of sides of the polygon.)
       @param(Angle Rotation angle of the polygon. `0` first vertex at top.)
     }
+
+  {
+    FPRegPolyCC[X]: Full Pixel Regular Polygon by its Circumscribed Circle.
+  }
+
+    function FPRegPolyCC(const X, Y, R : CFloat; const NSides : CInt;
+      const BorderC, FillC : TSDL_FColor; const Angle : CFloat = 0) : Boolean;
+    {< Draw a filled regular polygon and its border with different colors
+      using the full pixel rasterizer. }
+
+    function FPRegPolyCCBorder(const X, Y, R : CFloat; const NSides : CInt;
+      const Angle : CFloat = 0) : Boolean;
+    {< Draw a regular polygon border with current draw color using the full
+      pixel rasterizer. }
+
+    function FPRegPolyCCFilled(const X, Y, R : CFloat; const NSides : CInt;
+      const Angle : CFloat = 0) : Boolean;
+    {< Draw a filled regular polygon with current draw color using the full
+      pixel rasterizer. }
+
+    function FPRegPolyCCFillOnly(const X, Y, R : CFloat; const NSides : CInt;
+      const Angle : CFloat = 0) : Boolean;
+    {< Draw the fill of a regular polygon with current draw color using the
+      full pixel rasterizer. }
+
+  {
+    FPRegPolySS[X]: Full Pixel Regular Polygon by its Side Length.
+  }
+
+    function FPRegPolySS(const X, Y, SideSize : CFloat; const NSides : CInt;
+      const BorderC, FillC : TSDL_FColor; const Angle : CFloat = 0) : Boolean;
+    {< Draw a filled regular polygon and its border with different colors
+      using the full pixel rasterizer. }
+
+    function FPRegPolySSBorder(const X, Y, SideSize : CFloat;
+      const NSides : CInt; const Angle : CFloat = 0) : Boolean;
+    {< Draw a regular polygon border with current draw color using the full
+      pixel rasterizer. }
+
+    function FPRegPolySSFilled(const X, Y, SideSize : CFloat;
+      const NSides : CInt; const Angle : CFloat = 0) : Boolean;
+    {< Draw a filled regular polygon with current draw color using the full
+      pixel rasterizer. }
+
+    function FPRegPolySSFillOnly(const X, Y, SideSize : CFloat;
+      const NSides : CInt; const Angle : CFloat = 0) : Boolean;
+    {< Draw the fill of a regular polygon with current draw color using the
+      full pixel rasterizer. }
 
   {
     [SP|FP]Circle[X]: Circle / Circunference.

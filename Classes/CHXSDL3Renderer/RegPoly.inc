@@ -6,7 +6,6 @@
 
   ToDo:
 
-  - Make SP and FP methods.
   - Maybe use general default PolygonFill when created (as it will not add
     a center point)...
 }
@@ -223,6 +222,148 @@ begin
 
   Result := RegPolyCCFillOnly(X, Y, RegPolyCircumRadiusFromSide(NSides, SideSize),
     NSides, Angle);
+end;
+
+{
+  FPRegPolyCC[x]
+}
+
+function cCHXSDL3Renderer.FPRegPolyCC(const X, Y, R: CFloat;
+  const NSides : CInt; const BorderC, FillC: TSDL_FColor;
+  const Angle: CFloat): Boolean;
+begin
+  if NSides < 1 then
+  begin
+    SDL_SetError('%s(%s) %s: NSides(%d) < 1',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}, NSides]);
+    Exit(False);
+  end;
+
+  Result := PushDrawColor(FillC);
+
+  if BorderC = FillC then
+  begin
+    Result := FPRegPolyCCFilled(X, Y, R, NSides, Angle)
+      and Result;
+    Exit(PopDrawColor and Result);
+  end;
+
+  if FillC.A > 0 then
+    Result := FPRegPolyCCFillOnly(X, Y, R, NSides, Angle)
+      and Result;
+
+  if BorderC.A > 0 then
+    Result := SetDrawColor(BorderC) // Don't Push
+      and FPRegPolyCCBorder(X, Y, R, NSides, Angle)
+      and Result;
+
+  Result := PopDrawColor and Result;
+end;
+
+function cCHXSDL3Renderer.FPRegPolyCCBorder(const X, Y, R: CFloat;
+  const NSides : CInt; const Angle: CFloat): Boolean;
+var
+  PArr: TSDLFPointDynArray;
+  i: CInt;
+begin
+  Result := RegPolyCCVertices(PArr, X, Y, R, NSides, Angle);
+  if not Result then Exit;
+
+  for i := 0 to High(PArr) do
+    PArr[i] := PArr[i].RoundF; // Full Pixel grid.
+
+  Result := FPPolygonBorder(PArr);
+end;
+
+function cCHXSDL3Renderer.FPRegPolyCCFilled(const X, Y, R: CFloat;
+  const NSides : CInt; const Angle: CFloat): Boolean;
+var
+  PArr: TSDLFPointDynArray;
+  i: CInt;
+begin
+  Result := RegPolyCCVertices(PArr, X, Y, R, NSides, Angle);
+  if not Result then Exit;
+
+  for i := 0 to High(PArr) do
+    PArr[i] := PArr[i].RoundF;
+
+  Result := FPPolygonFilled(PArr);
+end;
+
+function cCHXSDL3Renderer.FPRegPolyCCFillOnly(const X, Y, R: CFloat;
+  const NSides : CInt; const Angle: CFloat): Boolean;
+var
+  PArr: TSDLFPointDynArray;
+  i: CInt;
+begin
+  Result := RegPolyCCVertices(PArr, X, Y, R, NSides, Angle);
+  if not Result then Exit;
+
+  for i := 0 to High(PArr) do
+    PArr[i] := PArr[i].RoundF;
+
+  Result := FPPolygonFillOnly(PArr);
+end;
+
+{
+  FPRegPolySS[x]
+}
+
+function cCHXSDL3Renderer.FPRegPolySS(const X, Y, SideSize: CFloat;
+  const NSides : CInt; const BorderC, FillC: TSDL_FColor;
+  const Angle: CFloat): Boolean;
+begin
+  if NSides < 1 then
+  begin
+    SDL_SetError('%s(%s) %s: NSides(%d) < 1',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}, NSides]);
+    Exit(False);
+  end;
+
+  Result := FPRegPolyCC(X, Y, RegPolyCircumRadiusFromSide(NSides, SideSize),
+    NSides, BorderC, FillC, Angle);
+end;
+
+function cCHXSDL3Renderer.FPRegPolySSBorder(const X, Y, SideSize: CFloat;
+  const NSides : CInt; const Angle: CFloat): Boolean;
+begin
+  if NSides < 1 then
+  begin
+    SDL_SetError('%s(%s) %s: NSides(%d) < 1',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}, NSides]);
+    Exit(False);
+  end;
+
+  Result := FPRegPolyCCBorder(X, Y,
+    RegPolyCircumRadiusFromSide(NSides, SideSize), NSides, Angle);
+end;
+
+function cCHXSDL3Renderer.FPRegPolySSFilled(const X, Y, SideSize: CFloat;
+  const NSides : CInt; const Angle: CFloat): Boolean;
+begin
+  if NSides < 1 then
+  begin
+    SDL_SetError('%s(%s) %s: NSides(%d) < 1',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}, NSides]);
+    Exit(False);
+  end;
+
+  Result := FPRegPolyCCFilled(X, Y,
+    RegPolyCircumRadiusFromSide(NSides, SideSize), NSides, Angle);
+end;
+
+function cCHXSDL3Renderer.FPRegPolySSFillOnly(const X, Y, SideSize: CFloat;
+  const NSides : CInt; const Angle: CFloat): Boolean;
+begin
+  if NSides < 1 then
+  begin
+    SDL_SetError('%s(%s) %s: NSides(%d) < 1',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}, NSides]);
+    Exit(False);
+  end;
+
+  Result := FPRegPolyCCFillOnly(X, Y,
+    RegPolyCircumRadiusFromSide(NSides, SideSize), NSides, Angle);
 end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

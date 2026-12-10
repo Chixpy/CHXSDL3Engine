@@ -30,6 +30,13 @@ begin
   MustTrue(R.RegPolySSBorder(250, 60, 20, 6), 'RegPolySSBorder');
   MustTrue(R.RegPolySSFilled(250, 60, 20, 6), 'RegPolySSFilled');
   MustTrue(R.RegPolySSFillOnly(250, 60, 20, 6), 'RegPolySSFillOnly');
+
+  MustTrue(R.FPRegPolyCCBorder(200, 160, 20, 5), 'FPRegPolyCCBorder');
+  MustTrue(R.FPRegPolyCCFilled(200, 160, 20, 5), 'FPRegPolyCCFilled');
+  MustTrue(R.FPRegPolyCCFillOnly(200, 160, 20, 5), 'FPRegPolyCCFillOnly');
+  MustTrue(R.FPRegPolySSBorder(250, 160, 20, 6), 'FPRegPolySSBorder');
+  MustTrue(R.FPRegPolySSFilled(250, 160, 20, 6), 'FPRegPolySSFilled');
+  MustTrue(R.FPRegPolySSFillOnly(250, 160, 20, 6), 'FPRegPolySSFillOnly');
 end;
 
 procedure cSmokeRegPolyTests.TestRegularPolygonLimits;

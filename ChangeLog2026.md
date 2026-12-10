@@ -1,5 +1,34 @@
 # ChangeLog 2026
 
+## 2026-12-10 01:02
+
+Rework polygon fills and add FP regular polygon methods.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Add `PolygonTriangulate` (ear clipping) and the `FPRegPolyCC*`/`FPRegPolySS*`
+  declarations.
+
+### `Classes/CHXSDL3Renderer/Polygon.inc`
+- `FPPolygonFilled`/`FPPolygonFillOnly` snap scanlines and X intersections to
+  the integer pixel grid.
+- `FPPolygonBorder` honors `idxFirst`/`Count`.
+- `PolygonFilled` triangulates with a convex fan fast path and one geometry
+  call; self-intersecting polygons fall back to the scanline.
+- `PolygonFillOnly` keeps the FP scanline.
+
+### `Classes/CHXSDL3Renderer/RegPoly.inc`
+- Add `FPRegPolyCC*` and `FPRegPolySS*`: vertices rounded with `RoundF` plus
+  the FP polygon rasterizer.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelPolygon.pas`
+- Test convex, concave, crossed fallback, fill-only, alpha and FP alignment.
+
+### `Tests/Headless/PrimitiveTests/uSmokeRegPoly.pas`
+- Cover the FP regular polygon methods.
+
+### `Tests/Primitives/TestPolygon.pas`, `Tests/Primitives/TestRegPoly.pas`
+- Replace SP modes with default and full pixel modes, and add an all mode.
+
 ## 2026-12-09 20:58
 
 Add default RndRect family and fix FP RndRect drawing.
