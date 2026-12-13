@@ -1,3 +1,4 @@
+{%MainUnit ../ucCHXSDL3Renderer.pas}
 { Frame[x] methods.
 
   This file is part of ucCHXSDL3Renderer.
@@ -67,60 +68,6 @@ function cCHXSDL3Renderer.Frame(const X, Y, W, H, BorderW : CFloat;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
   Result := Frame(SDLFRect(X, Y, W, H), BorderW, BorderW, BorderW, BorderW,
-    BorderC, FillC);
-end;
-
-{
-  FPFrame
-}
-
-function cCHXSDL3Renderer.FPFrame(const aRect : TSDL_FRect;
-  BorderL, BorderT, BorderR, BorderB : CFloat;
-  const BorderC, FillC : TSDL_FColor) : Boolean;
-var
-  TempRect : TSDL_FRect;
-begin
-  TempRect := RoundRect(aRect);
-  BorderL := RoundFloat(aRect.X + BorderL) - TempRect.X;
-  BorderT := RoundFloat(aRect.Y + BorderT) - TempRect.Y;
-  BorderR := TempRect.X + TempRect.W - RoundFloat(aRect.X + aRect.W - BorderR);
-  BorderB := TempRect.Y + TempRect.H - RoundFloat(aRect.Y + aRect.H - BorderB);
-
-  Result := Frame(TempRect, BorderL, BorderT, BorderR, BorderB,
-    BorderC, FillC);
-end;
-
-function cCHXSDL3Renderer.FPFrame(const aRect : TSDL_FRect;
-  const BorderV, BorderH : CFloat; const BorderC, FillC : TSDL_FColor)
-  : Boolean;
-begin
-  Result := FPFrame(aRect, BorderV, BorderH, BorderV, BorderH, BorderC, FillC);
-end;
-
-function cCHXSDL3Renderer.FPFrame(const aRect : TSDL_FRect;
-  const BorderW : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := FPFrame(aRect, BorderW, BorderW, BorderW, BorderW, BorderC, FillC);
-end;
-
-function cCHXSDL3Renderer.FPFrame(const X, Y, W, H, BorderL, BorderT,
-  BorderR, BorderB : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := FPFrame(SDLFRect(X, Y, W, H), BorderL, BorderT, BorderR, BorderB,
-    BorderC, FillC);
-end;
-
-function cCHXSDL3Renderer.FPFrame(const X, Y, W, H, BorderV, BorderH : CFloat;
-  const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := FPFrame(SDLFRect(X, Y, W, H), BorderV, BorderH, BorderV, BorderH,
-    BorderC, FillC);
-end;
-
-function cCHXSDL3Renderer.FPFrame(const X, Y, W, H, BorderW : CFloat;
-  const BorderC, FillC : TSDL_FColor) : Boolean;
-begin
-  Result := FPFrame(SDLFRect(X, Y, W, H), BorderW, BorderW, BorderW, BorderW,
     BorderC, FillC);
 end;
 
@@ -227,57 +174,6 @@ begin
 end;
 
 {
-  FPFrameBorder
-}
-
-function cCHXSDL3Renderer.FPFrameBorder(const aRect : TSDL_FRect;
-  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-var
-  TempRect : TSDL_FRect;
-begin
-  TempRect := RoundRect(aRect);
-  BorderL := RoundFloat(aRect.X + BorderL) - TempRect.X;
-  BorderT := RoundFloat(aRect.Y + BorderT) - TempRect.Y;
-  BorderR := TempRect.X + TempRect.W - RoundFloat(aRect.X + aRect.W - BorderR);
-  BorderB := TempRect.Y + TempRect.H - RoundFloat(aRect.Y + aRect.H - BorderB);
-
-  Result := FrameBorder(TempRect, BorderL, BorderT, BorderR, BorderB);
-end;
-
-function cCHXSDL3Renderer.FPFrameBorder(const aRect : TSDL_FRect;
-  const BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := FPFrameBorder(aRect, BorderV, BorderH, BorderV, BorderH);
-end;
-
-function cCHXSDL3Renderer.FPFrameBorder(const aRect : TSDL_FRect;
-  const BorderW : CFloat) : Boolean;
-begin
-  Result := FPFrameBorder(aRect, BorderW, BorderW, BorderW, BorderW);
-end;
-
-function cCHXSDL3Renderer.FPFrameBorder(const X, Y, W, H,
-  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-begin
-  Result := FPFrameBorder(SDLFRect(X, Y, W, H),
-    BorderL, BorderT, BorderR, BorderB);
-end;
-
-function cCHXSDL3Renderer.FPFrameBorder(const X, Y, W, H,
-  BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := FPFrameBorder(SDLFRect(X, Y, W, H),
-    BorderV, BorderH, BorderV, BorderH);
-end;
-
-function cCHXSDL3Renderer.FPFrameBorder(const X, Y, W, H, BorderW : CFloat)
-  : Boolean;
-begin
-  Result := FPFrameBorder(SDLFRect(X, Y, W, H),
-    BorderW, BorderW, BorderW, BorderW);
-end;
-
-{
   FrameFilled
 }
 
@@ -362,57 +258,6 @@ begin
 end;
 
 {
-  FPFrameFilled
-}
-
-function cCHXSDL3Renderer.FPFrameFilled(const aRect : TSDL_FRect;
-  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-var
-  TempRect : TSDL_FRect;
-begin
-  TempRect := RoundRect(aRect);
-  BorderL := RoundFloat(aRect.X + BorderL) - TempRect.X;
-  BorderT := RoundFloat(aRect.Y + BorderT) - TempRect.Y;
-  BorderR := TempRect.X + TempRect.W - RoundFloat(aRect.X + aRect.W - BorderR);
-  BorderB := TempRect.Y + TempRect.H - RoundFloat(aRect.Y + aRect.H - BorderB);
-
-  Result := FrameFilled(TempRect, BorderL, BorderT, BorderR, BorderB);
-end;
-
-function cCHXSDL3Renderer.FPFrameFilled(const aRect : TSDL_FRect;
-  const BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := FPFrameFilled(aRect, BorderV, BorderH, BorderV, BorderH);
-end;
-
-function cCHXSDL3Renderer.FPFrameFilled(const aRect : TSDL_FRect;
-  const BorderW : CFloat) : Boolean;
-begin
-  Result := FPFrameFilled(aRect, BorderW, BorderW, BorderW, BorderW);
-end;
-
-function cCHXSDL3Renderer.FPFrameFilled(const X, Y, W, H,
-  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-begin
-  Result := FPFrameFilled(SDLFRect(X, Y, W, H),
-    BorderL, BorderT, BorderR, BorderB);
-end;
-
-function cCHXSDL3Renderer.FPFrameFilled(const X, Y, W, H,
-  BorderV, BorderH : CFloat) : Boolean;
-begin
-  Result := FPFrameFilled(SDLFRect(X, Y, W, H),
-    BorderV, BorderH, BorderV, BorderH);
-end;
-
-function cCHXSDL3Renderer.FPFrameFilled(const X, Y, W, H, BorderW : CFloat)
-  : Boolean;
-begin
-  Result := FPFrameFilled(SDLFRect(X, Y, W, H),
-    BorderW, BorderW, BorderW, BorderW);
-end;
-
-{
   FrameFillOnly
 }
 
@@ -461,21 +306,145 @@ begin
 end;
 
 {
+  FPFrame
+}
+
+function cCHXSDL3Renderer.FPFrame(const aRect : TSDL_FRect;
+  BorderL, BorderT, BorderR, BorderB : CFloat;
+  const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := Frame(aRect, BorderL, BorderT, BorderR, BorderB,
+    BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.FPFrame(const aRect : TSDL_FRect;
+  const BorderV, BorderH : CFloat; const BorderC, FillC : TSDL_FColor)
+  : Boolean;
+begin
+  Result := FPFrame(aRect, BorderV, BorderH, BorderV, BorderH, BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.FPFrame(const aRect : TSDL_FRect;
+  const BorderW : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := FPFrame(aRect, BorderW, BorderW, BorderW, BorderW, BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.FPFrame(const X, Y, W, H, BorderL, BorderT,
+  BorderR, BorderB : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := FPFrame(SDLFRect(X, Y, W, H), BorderL, BorderT, BorderR, BorderB,
+    BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.FPFrame(const X, Y, W, H, BorderV, BorderH : CFloat;
+  const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := FPFrame(SDLFRect(X, Y, W, H), BorderV, BorderH, BorderV, BorderH,
+    BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.FPFrame(const X, Y, W, H, BorderW : CFloat;
+  const BorderC, FillC : TSDL_FColor) : Boolean;
+begin
+  Result := FPFrame(SDLFRect(X, Y, W, H), BorderW, BorderW, BorderW, BorderW,
+    BorderC, FillC);
+end;
+
+{
+  FPFrameBorder
+}
+
+function cCHXSDL3Renderer.FPFrameBorder(const aRect : TSDL_FRect;
+  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
+begin
+  Result := FrameBorder(aRect, BorderL, BorderT, BorderR, BorderB);
+end;
+
+function cCHXSDL3Renderer.FPFrameBorder(const aRect : TSDL_FRect;
+  const BorderV, BorderH : CFloat) : Boolean;
+begin
+  Result := FPFrameBorder(aRect, BorderV, BorderH, BorderV, BorderH);
+end;
+
+function cCHXSDL3Renderer.FPFrameBorder(const aRect : TSDL_FRect;
+  const BorderW : CFloat) : Boolean;
+begin
+  Result := FPFrameBorder(aRect, BorderW, BorderW, BorderW, BorderW);
+end;
+
+function cCHXSDL3Renderer.FPFrameBorder(const X, Y, W, H,
+  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
+begin
+  Result := FPFrameBorder(SDLFRect(X, Y, W, H),
+    BorderL, BorderT, BorderR, BorderB);
+end;
+
+function cCHXSDL3Renderer.FPFrameBorder(const X, Y, W, H,
+  BorderV, BorderH : CFloat) : Boolean;
+begin
+  Result := FPFrameBorder(SDLFRect(X, Y, W, H),
+    BorderV, BorderH, BorderV, BorderH);
+end;
+
+function cCHXSDL3Renderer.FPFrameBorder(const X, Y, W, H, BorderW : CFloat)
+  : Boolean;
+begin
+  Result := FPFrameBorder(SDLFRect(X, Y, W, H),
+    BorderW, BorderW, BorderW, BorderW);
+end;
+
+{
+  FPFrameFilled
+}
+
+function cCHXSDL3Renderer.FPFrameFilled(const aRect : TSDL_FRect;
+  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
+begin
+  Result := FrameFilled(aRect, BorderL, BorderT, BorderR, BorderB);
+end;
+
+function cCHXSDL3Renderer.FPFrameFilled(const aRect : TSDL_FRect;
+  const BorderV, BorderH : CFloat) : Boolean;
+begin
+  Result := FPFrameFilled(aRect, BorderV, BorderH, BorderV, BorderH);
+end;
+
+function cCHXSDL3Renderer.FPFrameFilled(const aRect : TSDL_FRect;
+  const BorderW : CFloat) : Boolean;
+begin
+  Result := FPFrameFilled(aRect, BorderW, BorderW, BorderW, BorderW);
+end;
+
+function cCHXSDL3Renderer.FPFrameFilled(const X, Y, W, H,
+  BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
+begin
+  Result := FPFrameFilled(SDLFRect(X, Y, W, H),
+    BorderL, BorderT, BorderR, BorderB);
+end;
+
+function cCHXSDL3Renderer.FPFrameFilled(const X, Y, W, H,
+  BorderV, BorderH : CFloat) : Boolean;
+begin
+  Result := FPFrameFilled(SDLFRect(X, Y, W, H),
+    BorderV, BorderH, BorderV, BorderH);
+end;
+
+function cCHXSDL3Renderer.FPFrameFilled(const X, Y, W, H, BorderW : CFloat)
+  : Boolean;
+begin
+  Result := FPFrameFilled(SDLFRect(X, Y, W, H),
+    BorderW, BorderW, BorderW, BorderW);
+end;
+
+{
   FPFrameFillOnly
 }
 
 function cCHXSDL3Renderer.FPFrameFillOnly(const aRect : TSDL_FRect;
   BorderL, BorderT, BorderR, BorderB : CFloat) : Boolean;
-var
-  TempRect : TSDL_FRect;
 begin
-  TempRect := RoundRect(aRect);
-  BorderL := RoundFloat(aRect.X + BorderL) - TempRect.X;
-  BorderT := RoundFloat(aRect.Y + BorderT) - TempRect.Y;
-  BorderR := TempRect.X + TempRect.W - RoundFloat(aRect.X + aRect.W - BorderR);
-  BorderB := TempRect.Y + TempRect.H - RoundFloat(aRect.Y + aRect.H - BorderB);
-
-  Result := FrameFillOnly(TempRect, BorderL, BorderT, BorderR, BorderB);
+  Result := FrameFillOnly(aRect, BorderL, BorderT, BorderR, BorderB);
 end;
 
 function cCHXSDL3Renderer.FPFrameFillOnly(const aRect : TSDL_FRect;

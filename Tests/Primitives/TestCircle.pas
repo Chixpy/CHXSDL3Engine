@@ -20,12 +20,12 @@ const
   kLenStep = 0.25;
 
 type
-  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel, dmAll);
+  TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
   TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
 const
   kDrawNames: array[TDrawModeEnum] of String =
-    ('Default', 'SubPixel', 'Full Pixel', 'All');
+    ('Default', 'Full Pixel', 'All');
   kFillNames: array[TFillModeEnum] of String =
     ('Border', 'Filled', 'Border + Only Fill', 'All');
 
@@ -90,9 +90,9 @@ begin
   FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
-  CenterX := kRenderW * 0.5;
-  CenterY := kRenderH * 0.5;
-  Radius := kRenderH * 0.4;
+  CenterX := RoundCFloat(kRenderW * 0.5);
+  CenterY := RoundCFloat(kRenderH * 0.5);
+  Radius := RoundCFloat(kRenderH * 0.4);
 end;
 
 procedure cSDL3Eng.Finish;
@@ -114,11 +114,9 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.CircleBorder(CenterX, CenterY, Radius);
-      dmSubPixel : Render.FPCircleBorder(CenterX, CenterY, Radius);
       dmFullPixel : Render.FPCircleBorder(CenterX, CenterY, Radius);
     otherwise
       Render.CircleBorder(CenterX, CenterY, Radius);
-      Render.FPCircleBorder(CenterX, CenterY, Radius);
       Render.FPCircleBorder(CenterX, CenterY, Radius);
     end;
   end;
@@ -128,11 +126,9 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.CircleFilled(CenterX, CenterY, Radius);
-      dmSubPixel : Render.FPCircleFilled(CenterX, CenterY, Radius);
       dmFullPixel : Render.FPCircleFilled(CenterX, CenterY, Radius);
     otherwise
       Render.CircleFilled(CenterX, CenterY, Radius);
-      Render.FPCircleFilled(CenterX, CenterY, Radius);
       Render.FPCircleFilled(CenterX, CenterY, Radius);
     end;
   end;
@@ -141,15 +137,16 @@ begin
     case DrawMode of
       dmDefault : Render.Circle(CenterX, CenterY, Radius,
         BorderColor, FillColor);
-      dmSubPixel : Render.FPCircle(CenterX, CenterY, Radius,
-        BorderColor, FillColor);
       dmFullPixel : Render.FPCircle(CenterX, CenterY, Radius,
         BorderColor, FillColor);
     otherwise
       Render.Circle(CenterX, CenterY, Radius, BorderColor, FillColor);
       Render.FPCircle(CenterX, CenterY, Radius, BorderColor, FillColor);
-      Render.FPCircle(CenterX, CenterY, Radius, BorderColor, FillColor);
     end;
+
+  Render.SetDrawColor(0.3, 0.3, 0.3, 0.3);
+
+  Render.RectBorder(CenterX - Radius, CenterY - Radius, Radius * 2, Radius * 2);
 
   if ShowHelp then DrawHelp;
 end;

@@ -46,7 +46,7 @@ Omitted:
   - **krsIniSectionSDL3Engine**, **krsIniKeyWidth**, **krsIniKeyHeight**,
     **krsIniKeyScale**, **krsIniKeyFullScreen**, **krsIniKeyRender**,
     **krsIniKeyFPS**, **krsIniKeyLogicalPresentation**, **krsIniKeyShowFrameRate**,
-    **krsIniKeyVSync**
+    **krsIniKeyVSync**, **krsIniKeyScreenshotDir**
   - **cCHXSDL3DefaultFPS**, **cCHXSDL3MaxFPS**
 
 ### cCHXSDL3Config
@@ -63,6 +63,7 @@ Omitted:
   - **LogicalPresentation** : TSDL_RendererLogicalPresentation
   - **ShowFrameRate** : Boolean
   - **VSync** : Boolean
+  - **ScreenshotDir** : String
 - Methods:
   - **ResetDefaultConfig**
   - **LoadFromFile** (Filename)
@@ -100,14 +101,14 @@ Omitted:
 
 - Drawing families:
   - **Default** (`Ellipse`, `Line`, `Rect`, ...): accelerated geometry,
-    smooth and aware of Logical Presentation.
-  - **SP** (`SPEllipse`, `SPLine`, `SPRect`, ...): integer rasterization
-    adapted to Logical Presentation subpixels.
-  - **FP** (`FPEllipse`, `FPLine`, `FPRect`, `FPFrame`, `FPPoint`, ...): integer
-    rasterization on full pixels. Accepts `CFloat`, validates finite values
-    and rounds `X`, `Y`, `W`, `H`, `RX` and `RY` before drawing with
-    `CHXSDL3Round`.
-  - With integer coordinates, FP and SP must produce the same pixels.
+    smooth and aware of Logical Presentation. Centered stroke (`-0.5`).
+  - **SDL** (`SDLPoint`, `SDLLine`, `SDLRectBorder`, `SDLTriangleFilled`, ...):
+    direct SDL calls, without the centered-stroke offset.
+  - **FP** (`FPEllipse`, `FPLine`, `FPRect`, `FPFrame`, `FPPoint`, ...):
+    integer/full-pixel rasterization. Accepts `CFloat`, but parameters are
+    expected pre-rounded with `RoundCFloat`/`RoundRect` (except `FPLine`,
+    which rounds at entry). Subpixel support is partial and depends on the
+    primitive.
 - Properties and Fields:
   - **SDLRenderer** : PSDL_Renderer
   - **FreeRenderer** : Boolean
@@ -133,31 +134,33 @@ Omitted:
       - (R, G, B, A) : Boolean
       - (Grey, A) : Boolean
   - Points:
+    - [T]**SDLPoint** (X, Y) : Boolean
+      - (SDLFPoint) : Boolean
     - [T]**Point** (X, Y) : Boolean
       - (SDLFPoint) : Boolean
+    - [T]**SDLPoints**[Unsafe] (PointArr, idxFirst, Count) : Boolean
     - [T]**Points**[Unsafe] (PointArr, idxFirst, Count) : Boolean
+    - [T]**FPPoints**[Unsafe] (PointArr, idxFirst, Count) : Boolean
     - **PointMirrorH**[Filled] (X, Y, OffsetX) : Boolean
     - **PointMirrorV**[Filled] (X, Y, OffsetY) : Boolean
     - **PointMirrorHV** (X, Y, OffsetX, OffsetY) : Boolean
     - **PointMirrorHVFilled** (X, Y, FillH, FillV, OffsetX, OffsetY): Boolean
-    - **SPPointMirrorH/V/HV**[Filled] (same parameters) : Boolean
     - **FPPointMirrorH/V/HV**[Filled] (same parameters) : Boolean
   - Lines:
-    - [T]**Line** (P1, P2) : Boolean
-      - (X1, Y1, X2, Y2) : Boolean
-    - **SPLine** (P1, P2) : Boolean
-      - (X1, Y1, X2, Y2) : Boolean
-    - **FPLine** (P1, P2) : Boolean
+    - **SDLLine** (P1, P2) : Boolean
       - (X1, Y1, X2, Y2) : Boolean
       - (Seg : TCHXSDLFSegment) : Boolean
+    - [T]**Line** (P1, P2) : Boolean
+      - (X1, Y1, X2, Y2) : Boolean
+    - **FPLine** (P1, P2) : Boolean
+      - (X1, Y1, X2, Y2, SkipFirst) : Boolean
+      - (Seg : TCHXSDLFSegment) : Boolean
+    - [T]**SDLLines**[Unsafe] (PointArr, idxFirst, Count) : Boolean
     - [T]**Lines**[Unsafe] (PointArr, idxFirst, Count) : Boolean
-    - **SPLines**[Unsafe] (PointArr, idxFirst, Count) : Boolean
+    - [T]**FPLines**[Unsafe] (PointArr, idxFirst, Count) : Boolean
     - **LineMirrorH** (X1, Y1, X2, Y2, OffsetX) : Boolean
     - **LineMirrorV** (X1, Y1, X2, Y2, OffsetY) : Boolean
     - **LineMirrorHV** (X1, Y1, X2, Y2, OffsetX, OffsetY) : Boolean
-    - **SPLineMirrorH** (X1, Y1, X2, Y2, OffsetX) : Boolean
-    - **SPLineMirrorV** (X1, Y1, X2, Y2, OffsetY) : Boolean
-    - **SPLineMirrorHV** (X1, Y1, X2, Y2, OffsetX, OffsetY) : Boolean
     - **FPLineMirrorH/V/HV** (same parameters) : Boolean
   - Triangles:
     - **TriangleUnsafe** (PointArr, idxFirst, BorderC, FillC) : Boolean
@@ -176,13 +179,9 @@ Omitted:
       - (X, Y, W, H) : Boolean
     - **RectFillOnly** (aRect) : Boolean
       - (X, Y, W, H) : Boolean
-    - **SPRect** (aRect, BorderC, FillC) : Boolean
-      - (X, Y, W, H, BorderC, FillC) : Boolean
-    - **SPRectBorder** (aRect) : Boolean
+    - **SDLRectBorder** (aRect) : Boolean
       - (X, Y, W, H) : Boolean
-    - **SPRectFilled** (aRect) : Boolean
-      - (X, Y, W, H) : Boolean
-    - **SPRectFillOnly** (aRect) : Boolean
+    - **SDLRectFilled** (aRect) : Boolean
       - (X, Y, W, H) : Boolean
     - **FPRect** (aRect, BorderC, FillC) : Boolean
       - (X, Y, W, H, BorderC, FillC) : Boolean
@@ -192,57 +191,52 @@ Omitted:
       - (X, Y, W, H) : Boolean
     - **FPRectFillOnly** (aRect) : Boolean
       - (X, Y, W, H) : Boolean
+    - **SDLRects**[Border|Filled][Unsafe] (RectArr, idxFirst, Count) : Boolean
     - **Rects**[Border|Filled][Unsafe] (RectArr, idxFirst, Count) : Boolean
   - Frames (Axis Aligned):
     - **Frame** (Rect, BWidth, BorderC, FillC) : Boolean
       - (X, Y, W, H, BWidth, BorderC, FillC) : Boolean
     - **Frame**[Border|Filled|FillOnly] (Rect, BWidth) : Boolean
       - (X, Y, W, H, BWidth) : Boolean
-    - **SPFrame** (Rect, BWidth, BorderC, FillC) : Boolean
-      - (X, Y, W, H, BWidth, BorderC, FillC) : Boolean
-    - **SPFrame**[Border|Filled|FillOnly] (Rect, BWidth) : Boolean
-      - (X, Y, W, H, BWidth) : Boolean
-    - **Frame/SPFrame/FPFrame**[Border|Filled|FillOnly]
+    - **Frame/FPFrame**[Border|Filled|FillOnly]
       (Rect, BWidthW, BWidthH) : Boolean
       - (X, Y, W, H, BWidthW, BWidthH) : Boolean
       - (Rect, BWidthL, BWidthT, BWidthR, BWidthB) : Boolean
       - (X, Y, W, H, BWidthL, BWidthT, BWidthR, BWidthB) : Boolean
     - **FPFrame** (Rect, BWidth/BWidthW/H/LTRB, BorderC, FillC) : Boolean
       - (X, Y, W, H, BWidth/BWidthW/H/LTRB, BorderC, FillC) : Boolean
-   - SP line/rect/frame semantics:
-     - `SPLine`: pixelated DDA, no antialiasing; length < 1 draws a point;
-       shared `SPLines` vertices drawn once; uses `CHXSDL3Round`, rejects
-       `NaN`/`Inf` and lengths above `MaxRasterIterations`, returns without
-       drawing for invisible segments checked with `GetRenderBounds`.
-     - `FPLine`: Full Pixel line; applies `CHXSDL3Round` to `X1,Y1,X2,Y2`,
-       then delegates to `SPLine`.
-     - `FPCircle*` and FP point/line mirrors: round their inputs with
-       `RoundFloat`, then delegate to the matching SP method.
-     - `SPRect`: simple wrapper `SPRect -> Rect`, no rounding; X/Y/W/H
-       overload calls `RectX`; `SPRectBorder -> RectBorder`,
-       `SPRectFilled -> RectFilled`, `SPRectFillOnly -> RectFillOnly`.
-     - `RectBorder`: native SDL 1px border, no manual corner bands; handles
-       negative W/H; `W < 2`/`H < 2` filled; `W=0/H=0` no border.
-     - `FPRect*`: only finite-check then `CHXSDL3Round` + `SPRect*`;
-       `X/Y` rounded; `W=round(X+W)-round(X)`, `H=round(Y+H)-round(Y)`;
-       no `MaxRasterIterations`, no `GetRenderBounds`, no extra range checks;
-       centered `W=2.99,H=3.01` can produce 2x4 because X/Y opposite edges
-       round separately.
-     - `Frame*`/`SPFrame*`: `BWidthW/BWidthH` set horizontal/vertical
-       borders; `BWidthL/BWidthT/BWidthR/BWidthB` set each side. Bands are
-       exactly `BWidth` wide, including the two 1px rectangle borders, so
+   - Line/rect/frame semantics:
+     - `SDLLine`: direct SDL line; axis-aligned segments are drawn as 1 px
+       filled rects to avoid overlapping points.
+     - `Line`: applies a -0.5 offset and delegates to `SDLLine`.
+     - `FPLine`: Zingl/Bresenham variant with float error terms; rounds
+       `X1,Y1,X2,Y2` at entry with `RoundCFloat`; no subpixel adaptation
+       (intentional, for polygon consistency); axis-aligned segments as
+       filled rects; `SkipFirst` omits the first point.
+     - `SDLLines`: direct SDL polyline; `Lines` applies the -0.5 offset.
+     - `FPLines`: draws with `FPLine` and does not draw shared vertices twice.
+     - `FPPoint`/`FPPoints`: aliases of the SDL calls; expect pre-rounded
+       coordinates.
+     - `FPPointMirror*`: use `FPRectFilled`, `FPPoints` or `SDLLine` depending
+       on the degenerate case; they do not round automatically.
+     - `FPRect*`: call the SDL rect methods directly (no rounding);
+       `FPRectFillOnly` insets by 1 px and returns True when there is no
+       inner area.
+     - `RectBorder`: centered 1 px border (`X/Y-0.5`, `W/H+1`);
+       `RectFilled` is the direct fill area; `RectFillOnly` insets by `0.5`
+       and subtracts 1 from each side.
+     - `Frame*`: `BWidthW/BWidthH` set horizontal/vertical borders;
+       `BWidthL/BWidthT/BWidthR/BWidthB` set each side. Bands are exactly
+       `BWidth` wide, including the two 1px rectangle borders, so
        `BWidth=0` draws nothing. Four bands do not overlap: top owns
        upper-left, right upper-right, bottom lower-right, left lower-left.
        `FrameBorder` calls `FrameFilled` when any side is `<2` (avoiding
        overlapping 1px borders); otherwise it draws the outer rect and an
        inner rect inset by `BWidth-1`. `FrameFillOnly` shrinks 1px and
        subtracts 2 from each side, so sides `<=2` draw nothing. Negative
-       widths are passed to SDL in `FrameFilled`/`FrameBorder`; `SPFrame*`
-       delegate to `Frame*`.
-     - `FPFrame*`: round the outer rect and each border edge with
-       `RoundRect`/`RoundFloat`, then delegate to `Frame*`. No finite
-       checks, clamping or negative correction; SDL receives the rounded
-       values as-is.
+       widths are passed to SDL in `FrameFilled`/`FrameBorder`.
+     - `FPFrame*`: delegate to `Frame*` without rounding; they expect
+       pre-rounded inputs. No finite checks, clamping or negative correction.
   - Quadrilaterals:
     - **QuadUnsafe** (PointArr, idxFirst, BorderC, FillC) : Boolean
     - **Quad** (PointArr, idxFirst, BorderC, FillC) : Boolean
@@ -271,46 +265,50 @@ Omitted:
   - Circles / Circunferences:
     - **Circle** (X, Y, R, BorderC, FillC) : Boolean
     - **Circle**[Border|Filled|FillOnly] (X, Y, R) : Boolean
-    - **SPCircle** (X, Y, R, BorderC, FillC) : Boolean
-    - **SPCircle**[Border|Filled|FillOnly] (X, Y, R) : Boolean
     - **FPCircle** (X, Y, R, BorderC, FillC) : Boolean
     - **FPCircle**[Border|Filled|FillOnly] (X, Y, R) : Boolean
-    - **TCircleVertices** (_PArr_, Y, R, OctPoints)
-    - **TCircle**[Border|Filled] (X, Y, R, OctPoints) : Boolean
+    - **CircleVertices** (_PArr_, X, Y, R, OctPoints)
+    - **Circle**[Border|Filled] (X, Y, R, OctPoints) : Boolean
   - Ellipses:
     - **Ellipse** (X, Y, RX, RY, BorderC, FillC) : Boolean
     - **Ellipse**[Border|Filled|FillOnly] (X, Y, RX, RY) : Boolean
-    - **TEllipseVertices** (_PArr_, X, Y, RX, RY, QuadPoints)
-    - **TEllipse**[Border|Filled] (X, Y, RX, RY, QuadPoints) : Boolean
-    - **SPEllipse** (X, Y, RX, RY, BorderC, FillC) : Boolean
-    - **SPEllipse**[Border|Filled|FillOnly] (X, Y, RX, RY) : Boolean
+    - **EllipseVertices** (_PArr_, X, Y, RX, RY, QuadPoints)
+    - **Ellipse**[Border|Filled] (X, Y, RX, RY, QuadPoints) : Boolean
     - **FPEllipse** (X, Y, RX, RY, BorderC, FillC) : Boolean
     - **FPEllipse**[Border|Filled|FillOnly] (X, Y, RX, RY) : Boolean
     - **EllipseInRect** (aRect, BorderC, FillC) : Boolean
       - (X, Y, W, H, BorderC, FillC) : Boolean
     - **EllipseInRect**[Border|Filled|FillOnly] (aRect) : Boolean
       - (X, Y, W, H) : Boolean
-    - **SPEllipseInRect** (aRect, BorderC, FillC) : Boolean
-      - (X, Y, W, H, BorderC, FillC) : Boolean
-    - **SPEllipseInRect**[Border|Filled|FillOnly] (aRect) : Boolean
-      - (X, Y, W, H) : Boolean
     - **FPEllipseInRect** (aRect, BorderC, FillC) : Boolean
       - (X, Y, W, H, BorderC, FillC) : Boolean
     - **FPEllipseInRect**[Border|Filled|FillOnly] (aRect) : Boolean
       - (X, Y, W, H) : Boolean
    - FP ellipse limits and semantics:
-     - Validates finite values before `CHXSDL3Round`; rejects radii above
-       `MaxRasterIterations`; degenerate radii (`Floor(RX) < 1` or
-       `Floor(RY) < 1`) draw a filled rectangle covering the bounding box;
-       `SPEllipseFillOnly` draws nothing in the degenerate case.
-     - `FPEllipseInRect*` rounds `X`, `Y`, `W` and `H`, then delegates to
-       `SPEllipseInRect*`, which normalizes negative `W`/`H`.
-     - With integer inputs, FP and SP produce the same pixels.
-  - Rounded Rect with Circle:
-    - **SPRndRectC** (aRect, R, BorderC, FillC) : Boolean
+     - Rejects radii above `MaxRasterIterations`; degenerate radii
+       (`Floor(RX) < 1` or `Floor(RY) < 1`) draw a filled rectangle covering
+       the bounding box for `Border`/`Filled`, while `FillOnly` draws nothing.
+     - Parameters are expected pre-rounded: the fractional part of the radii
+       is used as subpixel offset (partial Logical Presentation support).
+     - `FPEllipseInRect*` normalizes negative `W`/`H`, converts them to
+       center/radii and calls `FPEllipse*`; it does not round.
+  - Rounded Rect:
+    - **RndRectC** (aRect, R, BorderC, FillC) : Boolean
       - (X, Y, W, H, R, BorderC, FillC) : Boolean
     - **RndRectC**[Border|Filled|FillOnly] (aRect, R) : Boolean
       - (X, Y, W, H, R) : Boolean
+    - **RndRectE** (aRect, RX, RY, BorderC, FillC) : Boolean
+      - (X, Y, W, H, RX, RY, BorderC, FillC) : Boolean
+    - **RndRectE**[Border|Filled|FillOnly] (aRect, RX, RY) : Boolean
+      - (X, Y, W, H, RX, RY) : Boolean
+    - **FPRndRectC** (aRect, R, BorderC, FillC) : Boolean
+      - (X, Y, W, H, R, BorderC, FillC) : Boolean
+    - **FPRndRectC**[Border|Filled|FillOnly] (aRect, R) : Boolean
+      - (X, Y, W, H, R) : Boolean
+    - **FPRndRectE** (aRect, RX, RY, BorderC, FillC) : Boolean
+      - (X, Y, W, H, RX, RY, BorderC, FillC) : Boolean
+    - **FPRndRectE**[Border|Filled|FillOnly] (aRect, RX, RY) : Boolean
+      - (X, Y, W, H, RX, RY) : Boolean
   - Debug Text - Fallback Font
     - **DebugText** (X, Y, aStr: String) : Boolean
     - **DebugTextF** (X, Y, aFmtStr, ArgArr) : Boolean
@@ -344,6 +342,11 @@ Omitted:
 ### Constants
 
 - **kSigmaCFloat**, **kInv255**
+
+### Auxiliar functions
+
+- **RoundCFloat** (Value) : CFloat
+- **RoundRect** (aRect) : TSDL_FRect
 
 ### TCHXSDLFSegment
 
@@ -441,11 +444,13 @@ Omitted:
 - Conversion to integer coords and remainder.
   - **Ceil** : TSDL_Point
   - **Truncate** : TSDL_Point
+  - **TruncateF** : TSDL_FPoint
   - **Floor** : TSDL_Point
   - **Round** : TSDL_Point
+  - **RoundF** : TSDL_FPoint
   - **FracCeil** : TSDL_FPoint
   - **FracTrunc** : TSDL_FPoint
-  - **FracFloor** : TSDL_FPointFPoint
+  - **FracFloor** : TSDL_FPoint
 - String
   - **ToString** (Delim)
   - **ToStringFmt** (aFmtStr)

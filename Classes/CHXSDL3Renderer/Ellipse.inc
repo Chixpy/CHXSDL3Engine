@@ -1,10 +1,11 @@
+{%MainUnit ../ucCHXSDL3Renderer.pas}
 { Ellipse methods.
 
   This file is part of ucCHXSDL3Renderer.
 
   (C) 2026 Chixpy https://github.com/Chixpy
 
-  In general in all methods with Alois Zingl's algorithm uses squares and
+  In all methods with Alois Zingl's algorithm uses squares and
   multiplications that can overflow easily `Integer` range AND break
   `CFloat` (`Single`) unit precision which must be handled:
 
@@ -24,7 +25,7 @@
 }
 
 {
-  EllipseVertices
+  Auxiliar Ellipse methods
 }
 
 procedure cCHXSDL3Renderer.EllipseVertices(var PArr: TSDLFPointDynArray;
@@ -79,7 +80,7 @@ begin
 end;
 
 {
-  Ellipse[x]
+  Default mode Ellipse methods
 }
 
 function cCHXSDL3Renderer.Ellipse(const X, Y, RX, RY: CFloat;
@@ -126,7 +127,7 @@ var
   FColor: TSDL_FColor;
   i, j: CInt;
 begin
-  // Raw geometry: border is centered by the line/polygon border path.
+  // SDL geometry: border is centered by the line/polygon border path.
   EllipseVertices(PArr, X, Y, RX, RY, QuadPoints);
   if Length(PArr) < 3 then
     Exit(False);
@@ -172,348 +173,8 @@ begin
 end;
 
 {
-  FPEllipse[X]
+  Default mode EllipseInRect methods
 }
-
-function cCHXSDL3Renderer.FPEllipseBorder(X, Y, RX, RY: CFloat)
-  : Boolean;
-{ Modification of Alois Zingl's implementation (https://zingl.github.io)
-  of Bresenham's algorithm:
-  - Special cases: `Floor(RX) < 1` or `Floor(RY) < 1` are drawn as a filled
-    rectangle covering the ellipse bounding box (the border is the whole
-    degenerate shape).
-  - Avoid redrawing pixels at cardinal points.
-  - Precalculate constant terms.
-  - Use Int64 for the Bresenham error terms to avoid overflow with large
-    radii (up to `MaxRasterIterations`).
-  - Adaptation to Logical Presentation subpixels.
-}
-var
-  CurrX, CurrY, IntRX, IntRY: Integer;
-  dX, dY, err, e2, StepX, StepY, RY2Sq: Int64;
-  FracRX, FracRY: CFloat;
-  MinX, MinY, MaxX, MaxY: CFloat;
-begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  RX := RoundFloat(RX); RY := RoundFloat(RY);
-  RX := Abs(RX); RY := Abs(RY);
-
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + RX < MinX) or (X - RX > MaxX)
-      or (Y + RY < MinY) or (Y - RY > MaxY)) then
-    Exit(True); // Completely outside the visible area.
-
-  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
-  begin
-    SDL_SetError('%s(%s) %s: Radius(%f, %f) > %d',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-      RX, RY, MaxRasterIterations]);
-    Exit(False);
-  end;
-
-  IntRX := Floor(RX); IntRY := Floor(RY);
-  FracRX := RX - IntRX; FracRY := RY - IntRY;
-
-  // Special cases
-  if (IntRX < 1) or (IntRY < 1) then
-    // Draws both vertical and horizontal degenerate cases
-    Exit(RectFilled(X - RX, Y - RY, 2 * RX + 1, 2 * RY + 1));
-
-  try // Safety net for unexpected exceptions
-    RY2Sq := Int64(IntRY) * IntRY;
-
-    // Initialization
-    CurrX := -IntRX; CurrY := 0;
-    dX := (1 + Int64(CurrX) * 2) * RY2Sq;
-    dY := Int64(IntRX) * IntRX;
-    err := dX + dY;
-    StepX := dY * 2;
-    StepY := RY2Sq * 2;
-
-    // 1st Iteration: Draw first points only once
-    if IsZero(FracRY) then
-      Result := FPPointMirrorH(RX, Y, X)
-    else
-      Result := RectFilled(X - RX, Y - FracRY, 1, 2 * FracRY + 1)
-          and RectFilled(X + RX, Y - FracRY, 1, 2 * FracRY + 1);
-
-    // Main Loop
-    while CurrX < 0 do
-    begin
-      e2 := err * 2;
-      if e2 >= dX then
-      begin
-        Inc(CurrX); Inc(dX, StepY); Inc(err, dX);
-      end;
-      if e2 <= dY then
-      begin
-        Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
-      end;
-
-      if CurrX >= 0 then Break;
-
-      Result := FPPointMirrorHV(CurrX - FracRX, CurrY + FracRY, X, Y)
-        and Result;
-    end;
-
-    // Finish the vertical center segment. The loop only draws the sides, so
-    // the center column still has to be completed from the last drawn row
-    // (`CurrY`) to the top/bottom cardinal row. The +1 also covers the case
-    // where the final iteration incremented `CurrY` before breaking.
-    if CurrY <= IntRY then
-      Result := RectFilled(X - FracRX, Y - RY,
-          2 * FracRX + 1, IntRY - CurrY + 1)
-        and RectFilled(X - FracRX, Y + CurrY + FracRY,
-          2 * FracRX + 1, IntRY - CurrY + 1)
-        and Result;
-
-  except
-    on e: Exception do
-    begin
-      SDL_SetError('%s(%s) %s: %s',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-        PAnsiChar(e.ToString)]);
-      Exit(False);
-    end;
-  end;
-end;
-
-function cCHXSDL3Renderer.FPEllipseFilled(X, Y, RX, RY: CFloat)
-  : Boolean;
-{ Modification of Alois Zingl's implementation (https://zingl.github.io)
-  of Bresenham's algorithm:
-
-  - Special cases: `Floor(RX) < 1` or `Floor(RY) < 1` are drawn as a filled
-    rectangle covering the ellipse bounding box.
-  - Draws a horizontal line for every Y change, including the first and last
-    rows (including tall ellipses, `RY >> RX`).
-  - Avoid redrawing pixels at cardinal points.
-  - Fill the ellipse with horizontal lines.
-  - Precalculate constant terms.
-  - Use Int64 for the Bresenham error terms to avoid overflow with large
-    radii (up to `MaxRasterIterations`).
-  - Adaptation to Logical Presentation subpixels.
-}
-var
-  CurrX, CurrY, IntRX, IntRY, DrawnY: Integer;
-  dX, dY, err, e2, StepX, StepY, RY2Sq: Int64;
-  FracRX, FracRY: CFloat;
-  MinX, MinY, MaxX, MaxY: CFloat;
-begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  RX := RoundFloat(RX); RY := RoundFloat(RY);
-  RX := Abs(RX); RY := Abs(RY);
-
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + RX < MinX) or (X - RX > MaxX)
-      or (Y + RY < MinY) or (Y - RY > MaxY)) then
-    Exit(True); // Completely outside the visible area.
-
-  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
-  begin
-    SDL_SetError('%s(%s) %s: Radius(%f, %f) > %d',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-      RX, RY, MaxRasterIterations]);
-    Exit(False);
-  end;
-
-  IntRX := Floor(RX); IntRY := Floor(RY);
-  FracRX := RX - IntRX; FracRY := RY - IntRY;
-
-  // Special cases
-  if (IntRX < 1) or (IntRY < 1) then
-    // Draws both vertical and horizontal degenerate cases
-    Exit(RectFilled(X - RX, Y - RY, 2 * RX + 1, 2 * RY + 1));
-
-  try // Safety net for unexpected exceptions
-    RY2Sq := Int64(IntRY) * IntRY;
-
-    // Initialization
-    CurrX := -IntRX; CurrY := 0;
-    dX := (1 + Int64(CurrX) * 2) * RY2Sq;
-    dY := Int64(IntRX) * IntRX;
-    err := dX + dY;
-    StepX := dY * 2;
-    StepY := RY2Sq * 2;
-    DrawnY := 0; // The first fill below covers y = 0.
-
-    // 1st Iteration: Draw first points only once
-    if IsZero(FracRY) then
-      Result := RectFilled(X - RX, Y, 2 * RX + 1, 1)
-    else
-      Result := RectFilled(X - RX, Y - FracRY, 2 * RX + 1, 2 * FracRY + 1);
-
-    // Main Loop
-    while CurrX < 0 do
-    begin
-      e2 := err * 2;
-      if e2 >= dX then
-      begin
-        Inc(CurrX); Inc(dX, StepY); Inc(err, dX);
-      end;
-      if e2 <= dY then
-      begin
-        Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
-        Result := FPPointMirrorHVFilled(CurrX - FracRX, CurrY + FracRY, True,
-            False, X, Y)
-          and Result;
-        DrawnY := CurrY;
-      end;
-    end;
-
-    // Finish the top and bottom center columns. The main loop draws every
-    // Y change, so `DrawnY` is the last filled row.
-    if DrawnY < IntRY then
-      Result := RectFilled(X - FracRX, Y - RY,
-          2 * FracRX + 1, IntRY - DrawnY)
-        and RectFilled(X - FracRX, Y + DrawnY + FracRY + 1,
-          2 * FracRX + 1, IntRY - DrawnY)
-        and Result;
-
-  except
-    on e: Exception do
-    begin
-      SDL_SetError('%s(%s) %s: %s',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-        PAnsiChar(e.ToString)]);
-      Exit(False);
-    end;
-  end;
-end;
-
-function cCHXSDL3Renderer.FPEllipseFillOnly(X, Y, RX, RY: CFloat)
-  : Boolean;
-{ Modification of Alois Zingl's implementation (https://zingl.github.io)
-  of Bresenham's algorithm:
-
-  - Special cases: `Floor(RX) < 1` or `Floor(RY) < 1` draw nothing (the
-    border is the whole degenerate shape).
-  - Avoid redrawing pixels at cardinal points.
-  - Fill the ellipse with horizontal lines without border. The top and bottom
-    center columns belong to the border and are intentionally left to
-    `FPEllipseBorder`.
-  - Precalculate constant terms.
-  - Use Int64 for the Bresenham error terms to avoid overflow with large
-    radii (up to `MaxRasterIterations`).
-  - Adaptation to Logical Presentation subpixels.
-}
-var
-  CurrX, CurrY, IntRX, IntRY: Integer;
-  dX, dY, err, e2, StepX, StepY, RY2Sq: Int64;
-  FracRX, FracRY: CFloat;
-  MinX, MinY, MaxX, MaxY: CFloat;
-begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  RX := RoundFloat(RX); RY := RoundFloat(RY);
-  RX := Abs(RX); RY := Abs(RY);
-
-  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
-    and ((X + RX < MinX) or (X - RX > MaxX)
-      or (Y + RY < MinY) or (Y - RY > MaxY)) then
-    Exit(True); // Completely outside the visible area.
-
-  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
-  begin
-    SDL_SetError('%s(%s) %s: Radius(%f, %f) > %d',
-      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-      RX, RY, MaxRasterIterations]);
-    Exit(False);
-  end;
-
-  IntRX := Floor(RX); IntRY := Floor(RY);
-  FracRX := RX - IntRX; FracRY := RY - IntRY;
-
-  // Special cases
-  if (IntRX < 1) or (IntRY < 1) then
-    Exit(True); // Nothing to fill
-
-  try // Safety net for unexpected exceptions
-    RY2Sq := Int64(IntRY) * IntRY;
-
-    // Initialization
-    CurrX := -IntRX; CurrY := 0;
-    dX := (1 + Int64(CurrX) * 2) * RY2Sq;
-    dY := Int64(IntRX) * IntRX;
-    err := dX + dY;
-    StepX := dY * 2;
-    StepY := RY2Sq * 2;
-
-    // 1st Iteration: Draw first points only once
-    //if IsZero(FracRY) then
-    //  Result := RectFilled(X - RX + 1, Y, 2 * RX - 1, 1)
-    //else
-    Result := RectFilled(X - RX + 1, Y - FracRY, 2 * RX - 1, 2 * FracRY + 1);
-
-    // Skip 1st iteration
-    e2 := err * 2;
-    if e2 >= dX then
-    begin
-      Inc(CurrX); Inc(dX, StepY); Inc(err, dX);
-    end;
-    if e2 <= dY then
-    begin
-      Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
-    end;
-
-    // Main Loop
-    while CurrX < 0 do
-    begin
-      e2 := err * 2;
-      if e2 <= dY then
-      begin
-        Result := FPPointMirrorHVFilled(CurrX - FracRX + 1, CurrY + FracRY,
-            True, False, X, Y)
-          and Result;
-        Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
-      end;
-      if e2 >= dX then
-      begin
-        Inc(CurrX); Inc(dX, StepY); Inc(err, dX);
-      end;
-    end;
-
-  except
-    on e: Exception do
-    begin
-      SDL_SetError('%s(%s) %s: %s',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-        PAnsiChar(e.ToString)]);
-      Exit(False);
-    end;
-  end;
-end;
-
-{
-  FPEllipse[x]
-}
-
-function cCHXSDL3Renderer.FPEllipse(const X, Y, RX, RY: CFloat;
-  const BorderC, FillC: TSDL_FColor): Boolean;
-var
-  aX, aY, aRX, aRY :  CFloat;
-begin
-  aX := RoundFloat(X); aY := RoundFloat(Y);
-  aRX := RoundFloat(RX); aRY := RoundFloat(RY);
-  Result := PushDrawColor(FillC);
-
-  if BorderC = FillC then
-  begin
-    Result := FPEllipseFilled(aX, aY, aRX, aRY)
-      and Result;
-    Exit(PopDrawColor and Result);
-  end;
-
-  if FillC.A > 0 then
-    Result := FPEllipseFillOnly(aX, aY, aRX, aRY)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and FPEllipseBorder(aX, aY, aRX, aRY)
-      and Result;
-
-  Result := PopDrawColor and Result;
-end;
 
 function cCHXSDL3Renderer.EllipseInRect(const aRect: TSDL_FRect;
   const BorderC, FillC: TSDL_FColor; const QuadPoints : CInt): Boolean;
@@ -616,81 +277,337 @@ begin
 end;
 
 {
-  FPEllipseInRect[x]
+  FP Ellipse methods
 }
 
-function cCHXSDL3Renderer.FPEllipseInRectBorder(const aRect: TSDL_FRect)
+function cCHXSDL3Renderer.FPEllipse(const X, Y, RX, RY: CFloat;
+  const BorderC, FillC: TSDL_FColor): Boolean;
+begin
+  Result := PushDrawColor(FillC);
+
+  if BorderC = FillC then
+  begin
+    Result := FPEllipseFilled(X, Y, RX, RY)
+      and Result;
+    Exit(PopDrawColor and Result);
+  end;
+
+  if FillC.A > 0 then
+    Result := FPEllipseFillOnly(X, Y, RX, RY)
+      and Result;
+
+  if BorderC.A > 0 then
+    Result := SetDrawColor(BorderC) // Don't Push
+      and FPEllipseBorder(X, Y, RX, RY)
+      and Result;
+
+  Result := PopDrawColor and Result;
+end;
+
+function cCHXSDL3Renderer.FPEllipseBorder(const X, Y : CFloat; RX, RY : CFloat)
   : Boolean;
+{ Modification of Alois Zingl's implementation (https://zingl.github.io)
+  of Bresenham's algorithm:
+  - Special cases: `Floor(RX) < 1` or `Floor(RY) < 1` are drawn as a filled
+    rectangle covering the ellipse bounding box (the border is the whole
+    degenerate shape).
+  - Avoid redrawing pixels at cardinal points.
+  - Precalculate constant terms.
+  - Use Int64 for the Bresenham error terms to avoid overflow with large
+    radii (up to `MaxRasterIterations`).
+  - Adaptation to Logical Presentation subpixels.
+}
+var
+  CurrX, CurrY, IntRX, IntRY: Integer;
+  dX, dY, err, e2, StepX, StepY, RY2Sq: Int64;
+  FracRX, FracRY: CFloat;
+  MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  Result := FPEllipseInRectBorder(aRect.X, aRect.Y, aRect.W, aRect.H);
+  RX := Abs(RX); RY := Abs(RY);
+
+  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
+    and ((X + RX < MinX) or (X - RX > MaxX)
+      or (Y + RY < MinY) or (Y - RY > MaxY)) then
+    Exit(True); // Completely outside the visible area.
+
+  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
+  begin
+    SDL_SetError('%s(%s) %s: Radius(%f, %f) > %d',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+      RX, RY, MaxRasterIterations]);
+    Exit(False);
+  end;
+
+  IntRX := Floor(RX); IntRY := Floor(RY);
+  FracRX := RX - IntRX; FracRY := RY - IntRY;
+
+  // Special cases
+  if (IntRX < 1) or (IntRY < 1) then
+    // Draws both vertical and horizontal degenerate cases
+    Exit(RectFilled(X - RX, Y - RY, 2 * RX + 1, 2 * RY + 1));
+
+  try // Safety net for unexpected exceptions
+    RY2Sq := Int64(IntRY) * IntRY;
+
+    // Initialization
+    CurrX := -IntRX; CurrY := 0;
+    dX := (1 + Int64(CurrX) * 2) * RY2Sq;
+    dY := Int64(IntRX) * IntRX;
+    err := dX + dY;
+    StepX := dY * 2;
+    StepY := RY2Sq * 2;
+
+    // 1st Iteration: Draw first points only once
+    if IsZero(FracRY) then
+      Result := FPPointMirrorH(RX, Y, X)
+    else
+      Result := RectFilled(X - RX, Y - FracRY, 1, 2 * FracRY + 1)
+          and RectFilled(X + RX, Y - FracRY, 1, 2 * FracRY + 1);
+
+    // Main Loop
+    while CurrX < 0 do
+    begin
+      e2 := err * 2;
+      if e2 >= dX then
+      begin
+        Inc(CurrX); Inc(dX, StepY); Inc(err, dX);
+      end;
+      if e2 <= dY then
+      begin
+        Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
+      end;
+
+      if CurrX >= 0 then Break;
+
+      Result := FPPointMirrorHV(CurrX - FracRX, CurrY + FracRY, X, Y)
+        and Result;
+    end;
+
+    // Finish the vertical center segment. The loop only draws the sides, so
+    // the center column still has to be completed from the last drawn row
+    // (`CurrY`) to the top/bottom cardinal row. The +1 also covers the case
+    // where the final iteration incremented `CurrY` before breaking.
+    if CurrY <= IntRY then
+      Result := RectFilled(X - FracRX, Y - RY,
+          2 * FracRX + 1, IntRY - CurrY + 1)
+        and RectFilled(X - FracRX, Y + CurrY + FracRY,
+          2 * FracRX + 1, IntRY - CurrY + 1)
+        and Result;
+
+  except
+    on e: Exception do
+    begin
+      SDL_SetError('%s(%s) %s: %s',
+        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+        PAnsiChar(e.ToString)]);
+      Exit(False);
+    end;
+  end;
 end;
 
-function cCHXSDL3Renderer.FPEllipseInRectBorder(X, Y, W, H: CFloat)
+function cCHXSDL3Renderer.FPEllipseFilled(const X, Y : CFloat; RX, RY : CFloat)
   : Boolean;
-{ With integers there are algorithms to rasterize this ellipses.
+{ Modification of Alois Zingl's implementation (https://zingl.github.io)
+  of Bresenham's algorithm:
 
-  With floats... we can call EllipseBorder with tweaked parameters.
+  - Special cases: `Floor(RX) < 1` or `Floor(RY) < 1` are drawn as a filled
+    rectangle covering the ellipse bounding box.
+  - Draws a horizontal line for every Y change, including the first and last
+    rows (including tall ellipses, `RY >> RX`).
+  - Avoid redrawing pixels at cardinal points.
+  - Fill the ellipse with horizontal lines.
+  - Precalculate constant terms.
+  - Use Int64 for the Bresenham error terms to avoid overflow with large
+    radii (up to `MaxRasterIterations`).
+  - Adaptation to Logical Presentation subpixels.
 }
+var
+  CurrX, CurrY, IntRX, IntRY, DrawnY: Integer;
+  dX, dY, err, e2, StepX, StepY, RY2Sq: Int64;
+  FracRX, FracRY: CFloat;
+  MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
-  // Normalizing rectangle coordinates
-  if W < 0 then
-    begin X += W; W := -W + 1; end;
-  if H < 0 then
-    begin Y += H; H := -H + 1; end;
-  W := W * 0.5; H := H * 0.5;
-  Result := FPEllipseBorder(X + W, Y + H, W, H);
+  RX := Abs(RX); RY := Abs(RY);
+
+  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
+    and ((X + RX < MinX) or (X - RX > MaxX)
+      or (Y + RY < MinY) or (Y - RY > MaxY)) then
+    Exit(True); // Completely outside the visible area.
+
+  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
+  begin
+    SDL_SetError('%s(%s) %s: Radius(%f, %f) > %d',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+      RX, RY, MaxRasterIterations]);
+    Exit(False);
+  end;
+
+  IntRX := Floor(RX); IntRY := Floor(RY);
+  FracRX := RX - IntRX; FracRY := RY - IntRY;
+
+  // Special cases
+  if (IntRX < 1) or (IntRY < 1) then
+    // Draws both vertical and horizontal degenerate cases
+    Exit(RectFilled(X - RX, Y - RY, 2 * RX + 1, 2 * RY + 1));
+
+  try // Safety net for unexpected exceptions
+    RY2Sq := Int64(IntRY) * IntRY;
+
+    // Initialization
+    CurrX := -IntRX; CurrY := 0;
+    dX := (1 + Int64(CurrX) * 2) * RY2Sq;
+    dY := Int64(IntRX) * IntRX;
+    err := dX + dY;
+    StepX := dY * 2;
+    StepY := RY2Sq * 2;
+    DrawnY := 0; // The first fill below covers y = 0.
+
+    // 1st Iteration: Draw first points only once
+    if IsZero(FracRY) then
+      Result := RectFilled(X - RX, Y, 2 * RX + 1, 1)
+    else
+      Result := RectFilled(X - RX, Y - FracRY, 2 * RX + 1, 2 * FracRY + 1);
+
+    // Main Loop
+    while CurrX < 0 do
+    begin
+      e2 := err * 2;
+      if e2 >= dX then
+      begin
+        Inc(CurrX); Inc(dX, StepY); Inc(err, dX);
+      end;
+      if e2 <= dY then
+      begin
+        Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
+        Result := FPPointMirrorHVFilled(CurrX - FracRX, CurrY + FracRY, True,
+            False, X, Y)
+          and Result;
+        DrawnY := CurrY;
+      end;
+    end;
+
+    // Finish the top and bottom center columns. The main loop draws every
+    // Y change, so `DrawnY` is the last filled row.
+    if DrawnY < IntRY then
+      Result := RectFilled(X - FracRX, Y - RY,
+          2 * FracRX + 1, IntRY - DrawnY)
+        and RectFilled(X - FracRX, Y + DrawnY + FracRY + 1,
+          2 * FracRX + 1, IntRY - DrawnY)
+        and Result;
+
+  except
+    on e: Exception do
+    begin
+      SDL_SetError('%s(%s) %s: %s',
+        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+        PAnsiChar(e.ToString)]);
+      Exit(False);
+    end;
+  end;
 end;
 
-function cCHXSDL3Renderer.FPEllipseInRectFilled(const aRect: TSDL_FRect)
-  : Boolean;
-begin
-  Result := FPEllipseInRectFilled(aRect.X, aRect.Y, aRect.W, aRect.H);
-end;
+function cCHXSDL3Renderer.FPEllipseFillOnly(const X, Y : CFloat;
+  RX, RY : CFloat) : Boolean;
+{ Modification of Alois Zingl's implementation (https://zingl.github.io)
+  of Bresenham's algorithm:
 
-function cCHXSDL3Renderer.FPEllipseInRectFilled(X, Y, W, H: CFloat): Boolean;
-{ With integers there are algorithms to rasterize this ellipses.
-
-  With floats... we can call EllipseFilled with tweaked parameters.
+  - Special cases: `Floor(RX) < 1` or `Floor(RY) < 1` draw nothing (the
+    border is the whole degenerate shape).
+  - Avoid redrawing pixels at cardinal points.
+  - Fill the ellipse with horizontal lines without border. The top and bottom
+    center columns belong to the border and are intentionally left to
+    `FPEllipseBorder`.
+  - Precalculate constant terms.
+  - Use Int64 for the Bresenham error terms to avoid overflow with large
+    radii (up to `MaxRasterIterations`).
+  - Adaptation to Logical Presentation subpixels.
 }
+var
+  CurrX, CurrY, IntRX, IntRY: Integer;
+  dX, dY, err, e2, StepX, StepY, RY2Sq: Int64;
+  FracRX, FracRY: CFloat;
+  MinX, MinY, MaxX, MaxY: CFloat;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
-  // Normalizing rectangle coordinates
-  if W < 0 then
-    begin X += W; W := -W + 1; end;
-  if H < 0 then
-    begin Y += H; H := -H + 1; end;
-  W := W * 0.5; H := H * 0.5;
-  Result := FPEllipseFilled(X + W, Y + H, W, H);
-end;
+  RX := Abs(RX); RY := Abs(RY);
 
-function cCHXSDL3Renderer.FPEllipseInRectFillOnly(const aRect: TSDL_FRect)
- : Boolean;
-begin
-  Result := FPEllipseInRectFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H);
-end;
+  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
+    and ((X + RX < MinX) or (X - RX > MaxX)
+      or (Y + RY < MinY) or (Y - RY > MaxY)) then
+    Exit(True); // Completely outside the visible area.
 
-function cCHXSDL3Renderer.FPEllipseInRectFillOnly(X, Y, W, H: CFloat): Boolean;
-{ With integers there are algorithms to rasterize this ellipses.
+  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
+  begin
+    SDL_SetError('%s(%s) %s: Radius(%f, %f) > %d',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+      RX, RY, MaxRasterIterations]);
+    Exit(False);
+  end;
 
-  With floats... we can call EllipseFillOnly with tweaked parameters.
-}
-begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
-  // Normalizing rectangle coordinates
-  if W < 0 then
-    begin X += W; W := -W + 1; end;
-  if H < 0 then
-    begin Y += H; H := -H + 1; end;
-  W := W * 0.5; H := H * 0.5;
-  Result := FPEllipseFillOnly(X + W, Y + H, W, H);
+  IntRX := Floor(RX); IntRY := Floor(RY);
+  FracRX := RX - IntRX; FracRY := RY - IntRY;
+
+  // Special cases
+  if (IntRX < 1) or (IntRY < 1) then
+    Exit(True); // Nothing to fill
+
+  try // Safety net for unexpected exceptions
+    RY2Sq := Int64(IntRY) * IntRY;
+
+    // Initialization
+    CurrX := -IntRX; CurrY := 0;
+    dX := (1 + Int64(CurrX) * 2) * RY2Sq;
+    dY := Int64(IntRX) * IntRX;
+    err := dX + dY;
+    StepX := dY * 2;
+    StepY := RY2Sq * 2;
+
+    // 1st Iteration: Draw first points only once
+    //if IsZero(FracRY) then
+    //  Result := RectFilled(X - RX + 1, Y, 2 * RX - 1, 1)
+    //else
+    Result := RectFilled(X - RX + 1, Y - FracRY, 2 * RX - 1, 2 * FracRY + 1);
+
+    // Skip 1st iteration
+    e2 := err * 2;
+    if e2 >= dX then
+    begin
+      Inc(CurrX); Inc(dX, StepY); Inc(err, dX);
+    end;
+    if e2 <= dY then
+    begin
+      Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
+    end;
+
+    // Main Loop
+    while CurrX < 0 do
+    begin
+      e2 := err * 2;
+      if e2 <= dY then
+      begin
+        Result := FPPointMirrorHVFilled(CurrX - FracRX + 1, CurrY + FracRY,
+            True, False, X, Y)
+          and Result;
+        Inc(CurrY); Inc(dY, StepX); Inc(err, dY);
+      end;
+      if e2 >= dX then
+      begin
+        Inc(CurrX); Inc(dX, StepY); Inc(err, dX);
+      end;
+    end;
+
+  except
+    on e: Exception do
+    begin
+      SDL_SetError('%s(%s) %s: %s',
+        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+        PAnsiChar(e.ToString)]);
+      Exit(False);
+    end;
+  end;
 end;
 
 {
-  FPEllipseInRect[x]
+  FP EllipseInRect methods
 }
 
 function cCHXSDL3Renderer.FPEllipseInRect(const aRect: TSDL_FRect;
@@ -722,3 +639,83 @@ begin
 
   Result := PopDrawColor and Result;
 end;
+
+function cCHXSDL3Renderer.FPEllipseInRectBorder(const aRect: TSDL_FRect)
+  : Boolean;
+begin
+  Result := FPEllipseInRectBorder(aRect.X, aRect.Y, aRect.W, aRect.H);
+end;
+
+function cCHXSDL3Renderer.FPEllipseInRectBorder(X, Y, W, H: CFloat)
+  : Boolean;
+{ With integers there are algorithms to rasterize this ellipses.
+
+  With floats... we can call EllipseBorder with tweaked parameters.
+}
+begin
+  // Normalizing rectangle coordinates
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+  W := W * 0.5; H := H * 0.5;
+  Result := FPEllipseBorder(X + W, Y + H, W, H);
+end;
+
+function cCHXSDL3Renderer.FPEllipseInRectFilled(const aRect: TSDL_FRect)
+  : Boolean;
+begin
+  Result := FPEllipseInRectFilled(aRect.X, aRect.Y, aRect.W, aRect.H);
+end;
+
+function cCHXSDL3Renderer.FPEllipseInRectFilled(X, Y, W, H: CFloat): Boolean;
+{ With integers there are algorithms to rasterize this ellipses.
+
+  With floats... we can call EllipseFilled with tweaked parameters.
+}
+begin
+  // Normalizing rectangle coordinates
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+  W := W * 0.5; H := H * 0.5;
+  Result := FPEllipseFilled(X + W, Y + H, W, H);
+end;
+
+function cCHXSDL3Renderer.FPEllipseInRectFillOnly(const aRect: TSDL_FRect)
+ : Boolean;
+begin
+  Result := FPEllipseInRectFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H);
+end;
+
+function cCHXSDL3Renderer.FPEllipseInRectFillOnly(X, Y, W, H: CFloat): Boolean;
+{ With integers there are algorithms to rasterize this ellipses.
+
+  With floats... we can call EllipseFillOnly with tweaked parameters.
+}
+begin
+  // Normalizing rectangle coordinates
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+  W := W * 0.5; H := H * 0.5;
+  Result := FPEllipseFillOnly(X + W, Y + H, W, H);
+end;
+{
+  This source is free software; you can redistribute it and/or modify it under
+  the terms of the GNU General Public License as published by the Free
+  Software Foundation; either version 3 of the License, or (at your option)
+  any later version.
+
+  This code is distributed in the hope that it will be useful, but WITHOUT ANY
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+  FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+  details.
+
+  A copy of the GNU General Public License is available on the World Wide Web
+  at <http://www.gnu.org/copyleft/gpl.html>. You can also obtain it by writing
+  to the Free Software Foundation, Inc., 59 Temple Place - Suite 330, Boston,
+  MA 02111-1307, USA.
+}

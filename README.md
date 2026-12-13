@@ -35,7 +35,8 @@ please open an issue.
 - [SDL3-for-Pascal](https://github.com/PascalGameDevelopment/SDL3-for-Pascal)
   units. This repository includes them as a submodule at `SDL3/`.
 - [CHXTests](https://github.com/Chixpy/CHXTests) units, included as a
-  submodule at `Tests/CHXTests/`. They are needed by the headless suites.
+  submodule at `Tests/Headless/CHXTests/`. They are needed by the headless
+  suites.
 
 ## Getting the source
 
@@ -282,7 +283,7 @@ ucCHXSDL3Engine.pas  Main engine class (root).
 Abstracts/           Component/font base classes (e.g. ucaCHXSDL3Component, ucaCHXSDL3Font).
 Classes/             Window, renderer, config, FPS manager, components (Button, Label, TextEdit), fonts (Debug, Bitmap).
 Units/               Type helpers and utility units.
-Tests/               Test programs; CHXTests submodule in Tests/CHXTests/.
+Tests/               Test programs; CHXTests submodule in Tests/Headless/CHXTests/.
 SDL3/                SDL3-for-Pascal submodule.
 ```
 
@@ -296,11 +297,10 @@ SDL3/                SDL3-for-Pascal submodule.
 - **Alignment with long text.** `RenderDynStrClipped` clamps centered/right
   start to `X` when the text is wider than `ClipWidth`, so the visible part is
   the beginning of the text.
-- **Some renderer variants are unfinished.** The FP family currently covers
-  points, point/line mirrors, simple 1px lines, rectangles, frames, circles
-  and ellipses; FP for triangles, quads, polygons and rounded rectangles is
-  still pending. Pixel-precise FP for regular polygons is still pending. See `RoadMap.md`
-  and `ToDo.md`.
+- **FP methods don't round automatically.** Except `FPLine`, the FP family
+  expects pre-rounded parameters (`RoundCFloat`/`RoundRect`). Subpixel support
+  is partial: circles and ellipses use fractional radii, while polygon
+  scanline fills snap to the integer grid. See `RoadMap.md` and `ToDo.md`.
 - **Components are minimal.** `cCHXSDL3Button` has caption/font/glyph code
   commented out and no hover/pressed/disabled states.
 

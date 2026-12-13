@@ -39,10 +39,12 @@ const
   Auxiliar methods
 }
 
-function RoundFloat(const X : CFloat) : CFloat;
+function RoundCFloat(const Value : CFloat) : CFloat;
 {< Round like FPC `Round`, but return `CFloat` without an intermediate
   `Int64` result.
 }
+
+function RoundRect(const aRect : TSDL_FRect) : TSDL_FRect;
 
 type
 
@@ -348,9 +350,9 @@ type
     function Ceil: TSDL_Point;
     //< Ceil(-2.3, 1.3) = -2, 2 -> +inf
     function Truncate: TSDL_Point;
-    //< Truncate(-2.3, 1.3) = -2, 1 -> 0
-    function TruncateFloat: TSDL_FPoint;
-    //< As Truncate
+    //< Truncate(-2.3, 1.3) = -2, 1 -> 0 (Convert to TSDL_Point).
+    function TruncateF: TSDL_FPoint;
+    //< As Truncate (Keep as TSDL_FPoint).
     function Floor: TSDL_Point;
     //< Floor(-2.3, 1.3) = -3, 1 -> -inf
     function Round: TSDL_Point;
@@ -651,21 +653,29 @@ implementation
   Auxiliar methods
 }
 
-function RoundFloat(const X : CFloat) : CFloat;
+function RoundCFloat(const Value : CFloat) : CFloat;
 var
   Base, Fraction : CFloat;
 begin
-  Base := Int(X);
-  Fraction := Abs(X - Base);
+  Base := Int(Value);
+  Fraction := Abs(Value - Base);
 
   if Fraction > 0.5 then
-    Result := Base + Sign(X)
+    Result := Base + Sign(Value)
   else if Fraction < 0.5 then
     Result := Base
   else if Odd(Trunc(Base)) then
-    Result := Base + Sign(X)
+    Result := Base + Sign(Value)
   else
     Result := Base;
+end;
+
+function RoundRect(const aRect : TSDL_FRect) : TSDL_FRect;
+begin
+  Result.X := RoundCFloat(aRect.X);
+  Result.Y := RoundCFloat(aRect.Y);
+  Result.W := RoundCFloat(aRect.X + aRect.W) - Result.X;
+  Result.H := RoundCFloat(aRect.Y + aRect.H) - Result.Y;
 end;
 
 {
@@ -1128,7 +1138,7 @@ begin
   Result.X := Trunc(Self.X); Result.Y := Trunc(Self.Y);
 end;
 
-function TSDLFPointH.TruncateFloat: TSDL_FPoint;
+function TSDLFPointH.TruncateF: TSDL_FPoint;
 begin
   Result.X := Int(Self.X); Result.Y := Int(Self.Y);
 end;
@@ -1145,7 +1155,7 @@ end;
 
 function TSDLFPointH.RoundF: TSDL_FPoint;
 begin
-  Result.X := RoundFloat(Self.X); Result.Y := RoundFloat(Self.Y);
+  Result.X := RoundCFloat(Self.X); Result.Y := RoundCFloat(Self.Y);
 end;
 
 function TSDLFPointH.FracCeil: TSDL_FPoint;

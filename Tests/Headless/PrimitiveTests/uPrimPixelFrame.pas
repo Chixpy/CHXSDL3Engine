@@ -36,13 +36,13 @@ var
 begin
   // Mirror FPFrameFilled: round the outer rect and each border edge, then
   // let FrameFilled build the four raw bands.
-  RX := RoundFloat(X); RY := RoundFloat(Y);
-  RW := RoundFloat(X + W) - RX;
-  RH := RoundFloat(Y + H) - RY;
-  BL := RoundFloat(X + BWidthL) - RX;
-  BT := RoundFloat(Y + BWidthT) - RY;
-  BR := RX + RW - RoundFloat(X + W - BWidthR);
-  BB := RY + RH - RoundFloat(Y + H - BWidthB);
+  RX := RoundCFloat(X); RY := RoundCFloat(Y);
+  RW := RoundCFloat(X + W) - RX;
+  RH := RoundCFloat(Y + H) - RY;
+  BL := RoundCFloat(X + BWidthL) - RX;
+  BT := RoundCFloat(Y + BWidthT) - RY;
+  BR := RX + RW - RoundCFloat(X + W - BWidthR);
+  BB := RY + RH - RoundCFloat(Y + H - BWidthB);
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFilled(X, Y, W, H,

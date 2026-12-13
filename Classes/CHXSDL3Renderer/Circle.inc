@@ -1,16 +1,16 @@
+{%MainUnit ../ucCHXSDL3Renderer.pas}
 { Circle methods.
 
   This file is part of ucCHXSDL3Renderer.
 
   ToDo:
-
-  - We can simplify a little, see RndRect too (and Ellipse maybe)
+  - We can simplify FP algorithms a little, see RndRect (and Ellipse maybe).
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
 
 {
-  Circle[x]
+  Circle Auxiliar methods
 }
 
 procedure cCHXSDL3Renderer.CircleVertices(var PArr : TSDLFPointDynArray;
@@ -19,25 +19,19 @@ var
   Angle, dAng, aSin, aCos : CFloat;
   i, k : Integer;
 begin
-  // ToDo: Use only 4 points for R < 1|2|3?
+  // ToDo:
+  //   - Use only 4 points for R < 1|2|3. Maybe check pixel size on this cases.
 
-  // Maybe check pixel size on this cases
   if (OctPoints < MinOctCircleVertices) then
   begin
-    if Abs(R) > 1e9 then
-      OctPoints := MaxOctCircleVertices
+    if Abs(R) < 1e9 then
+      OctPoints := Round(AutoOctCircleVerticesRatio * SqRt(Abs(R)))
     else
-      OctPoints := Round(AutoOctCircleVerticesRatio * SqRt(Abs(R)));
+      OctPoints := MaxOctCircleVertices;
   end;
 
-  if OctPoints < MinOctCircleVertices then
-    OctPoints := MinOctCircleVertices
-  else if OctPoints > MaxOctCircleVertices then
-    OctPoints := MaxOctCircleVertices;
-
-  // Defensive: a misconfigured maximum could leave a negative value.
-  if OctPoints < 0 then
-    OctPoints := 0;
+  OctPoints := EnsureRange(OctPoints, MinOctCircleVertices,
+    MaxOctCircleVertices);
 
   SetLength(PArr, (OctPoints + 1) * 8);
 
@@ -79,6 +73,10 @@ begin
   end;
 end;
 
+{
+  Default mode Circle methods
+}
+
 function cCHXSDL3Renderer.Circle(const X, Y, R : CFloat;
   const BorderC, FillC : TSDL_FColor; const OctPoints : CInt) : Boolean;
 begin
@@ -103,15 +101,13 @@ begin
   Result := PopDrawColor and Result;
 end;
 
-
 function cCHXSDL3Renderer.CircleBorder(const X, Y, R : CFloat;
   const OctPoints : CInt) : Boolean;
 var
   PArr : TSDLFPointDynArray;
 begin
   CircleVertices(PArr, X, Y, R, OctPoints);
-  if Length(PArr) = 0 then
-    Exit(False); // CircleVertices already set the error.
+  if Length(PArr) <= 0 then Exit(False);
 
   Result := PolygonBorder(PArr);
 end;
@@ -124,10 +120,9 @@ var
   FColor : TSDL_FColor;
   i, j : CInt;
 begin
-  // Raw geometry: border is centered by the line/polygon border path.
+  // SDL geometry: border is centered by the line/polygon border path.
   CircleVertices(PArr, X, Y, R, OctPoints);
-  if Length(PArr) < 3 then
-    Exit(False);
+  if Length(PArr) < 3 then Exit(False);
 
   SetLength(Indices, Length(PArr) * 3);
 
@@ -168,13 +163,12 @@ begin
 end;
 
 {
-  FPCircle[x]
+  FP Methods
 }
 
-function cCHXSDL3Renderer.FPCircle(X, Y, R : CFloat;
+function cCHXSDL3Renderer.FPCircle(const X, Y, R : CFloat;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
   Result := PushDrawColor(FillC);
 
   if BorderC = FillC then
@@ -196,22 +190,20 @@ begin
   Result := PopDrawColor and Result;
 end;
 
-function cCHXSDL3Renderer.FPCircleBorder(X, Y, R : CFloat)
+function cCHXSDL3Renderer.FPCircleBorder(const X, Y, R : CFloat)
   : Boolean;
 { Uses Jesko's method for circle rasterization with some modifications:
+  - Some safety checks and edge cases.
   - Avoid redrawing pixels at cardinal/diagonal angles.
   - Minor initialization optimization.
-  - Adapted to subpixels of Logical Presentation.
+  - Extended: Adapted to subpixels of Logical Presentation.
 }
 var
   t1, t2, CurrX, CurrY : Integer;
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
-  R := Abs(R);
-  // ToDo: Draw a rect
-  if R < 1 then Exit(FPPoint(X, Y));
+  if R < 1 then Exit(FPRectFilled(X - R, Y - R, R + R, R + R));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + R < MinX) or (X - R > MaxX)
@@ -235,10 +227,10 @@ begin
   if IsZero(FracR) then
     Result := FPPointMirrorV(X, R, Y) and FPPointMirrorH(R, Y, X)
   else
-    Result := RectFilled(X - FracR, Y - R, FracR * 2 + 1, 1)
-     and RectFilled(X - FracR, Y + R, FracR * 2 + 1, 1)
-     and RectFilled(X - R, Y - FracR, 1, FracR * 2 + 1)
-     and RectFilled(X + R, Y - FracR, 1, FracR * 2 + 1);
+    Result := RectFilled(X - FracR, Y - R, FracR + FracR + 1, 1)
+     and RectFilled(X - FracR, Y + R, FracR + FracR + 1, 1)
+     and RectFilled(X - R, Y - FracR, 1, FracR + FracR + 1)
+     and RectFilled(X + R, Y - FracR, 1, FracR + FracR + 1);
 
   CurrY := 1; t1 := 1 + (CurrX div 16); t2 := t1 - CurrX;
   if t2 >= 0 then
@@ -266,22 +258,21 @@ begin
       and Result;
 end;
 
-function cCHXSDL3Renderer.FPCircleFilled(X, Y, R : CFloat)
+function cCHXSDL3Renderer.FPCircleFilled(const X, Y, R : CFloat)
   : Boolean;
 { Uses Jesko's method for circle rasterization with some modifications:
-  - Avoid redrawing lines already drawn.
+  - Draw filled with horizontal lines.
+  - Some safety checks and edge cases.
+  - Avoid redrawing pixels.
   - Minor initialization optimization.
-  - Fill the circle with horizontal lines.
-  - Adapted to subpixels of Logical Presentation.
+  - Extended: Adapted to subpixels of Logical Presentation.
 }
 var
   t1, t2, CurrX, CurrY : Integer;
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
-  R := Abs(R);
-  if R < 1 then Exit(FPPoint(X, Y));
+  if InRange(R, -1, 1) then Exit(FPRectFilled(X - R, Y - R, R + R, R + R));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
     and ((X + R < MinX) or (X - R > MaxX)
@@ -306,7 +297,7 @@ begin
     Result := FPPointMirrorHFilled(R, Y, X)
   else
     Result := RectFilled(
-      SDLFRect(X - R, Y - FracR, (2 * R) + 1, (2 * FracR) + 1));
+      SDLFRect(X - R, Y - FracR, R + R + 1, FracR + FracR + 1));
 
   CurrY := 1; t1 := 1 + (CurrX div 16); t2 := t1 - CurrX;
 
@@ -341,13 +332,14 @@ begin
       True, False, X, Y) and Result;
 end;
 
-function cCHXSDL3Renderer.FPCircleFillOnly(X, Y, R : CFloat)
+function cCHXSDL3Renderer.FPCircleFillOnly(const X, Y, R : CFloat)
   : Boolean;
 { Uses Jesko's method for circle rasterization with some modifications:
-  - Avoid redrawing lines already drawn.
+  - Draw filled with horizontal lines without overdrawimg a border.
+  - Some safety checks and edge cases.
+  - Avoid redrawing pixels.
   - Minor initialization optimization.
-  - Fill the circle with horizontal lines without border.
-  - Adapted to subpixels of Logical Presentation.
+  - Extended: Adapted to subpixels of Logical Presentation.
 }
 var
   t1, t2, CurrX, CurrY : Integer;
@@ -355,8 +347,6 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y); R := RoundFloat(R);
-  R := Abs(R);
   if R < 1 then Exit(True); // Nothing to fill
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -382,7 +372,7 @@ begin
     Result := FPPointMirrorHFilled(R - 1, Y, X)
   else
     Result := RectFilled(
-      SDLFRect(X - R + 1, Y - FracR, 2 * R - 1, 2 * FracR + 1));
+      SDLFRect(X - R + 1, Y - FracR, R + R - 1, R + R + 1));
 
   CurrY := 1; t1 := 1 + (CurrX div 16); t2 := t1 - CurrX;
   DrawLine := t2 >= 0;
@@ -413,4 +403,19 @@ begin
     Result := FPPointMirrorHVFilled(CurrX + FracR - 1, CurrY + FracR,
       True, False, X, Y) and Result;
 end;
+{
+  This source is free software; you can redistribute it and/or modify it under
+  the terms of the GNU General Public License as published by the Free
+  Software Foundation; either version 3 of the License, or (at your option)
+  any later version.
 
+  This code is distributed in the hope that it will be useful, but WITHOUT ANY
+  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+  FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+  details.
+
+  A copy of the GNU General Public License is available on the World Wide Web
+  at <http://www.gnu.org/copyleft/gpl.html>. You can also obtain it by writing
+  to the Free Software Foundation, Inc., 59 Temple Place - Suite 330, Boston,
+  MA 02111-1307, USA.
+}

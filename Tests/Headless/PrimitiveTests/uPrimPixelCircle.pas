@@ -162,8 +162,8 @@ begin
   CheckPixel(A, 130, 120, 0, 0, 0, kTol, 'FPCircle no border left');
 
   // Fractional inputs are rounded before drawing.
-  Xr := RoundFloat(160.4); Yr := RoundFloat(120.6);
-  Rr := RoundFloat(30.6);
+  Xr := RoundCFloat(160.4); Yr := RoundCFloat(120.6);
+  Rr := RoundCFloat(30.6);
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPCircleBorder(160.4, 120.6, 30.6),

@@ -1,4 +1,5 @@
-{ Rounded Axix Aligned Rectangle methods.
+{%MainUnit ../ucCHXSDL3Renderer.pas}
+{ Rounded Axis Aligned Rectangle methods.
 
   This file is part of ucCHXSDL3Renderer.
 
@@ -126,95 +127,6 @@ end;
   RndRectC[x]
 }
 
-function cCHXSDL3Renderer.RndRectCFilled(const aRect : TSDL_FRect;
-  const R : CFloat) : Boolean;
-begin
-  Result := RndRectCFilled(aRect.X, aRect.Y, aRect.W, aRect.H, R);
-end;
-
-function cCHXSDL3Renderer.RndRectCFilled(X, Y, W, H, R : CFloat) : Boolean;
-begin
-  if W < 0 then
-    begin X += W; W := -W + 1; end;
-  if H < 0 then
-    begin Y += H; H := -H + 1; end;
-
-  if (W < 2) or (H < 2) then
-    Exit(RectFilled(X, Y, W, H));
-
-  Result := RndRectFilledGeometry(X, Y, W, H, Abs(R), Abs(R));
-end;
-
-{
-  RndRectE[x]
-}
-
-function cCHXSDL3Renderer.RndRectEFilled(const aRect : TSDL_FRect;
-  const RX, RY : CFloat) : Boolean;
-begin
-  Result := RndRectEFilled(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
-end;
-
-function cCHXSDL3Renderer.RndRectEFilled(X, Y, W, H, RX, RY : CFloat)
-  : Boolean;
-begin
-  if W < 0 then
-    begin X += W; W := -W + 1; end;
-  if H < 0 then
-    begin Y += H; H := -H + 1; end;
-
-  if (W < 2) or (H < 2) then
-    Exit(RectFilled(X, Y, W, H));
-
-  Result := RndRectFilledGeometry(X, Y, W, H, Abs(RX), Abs(RY));
-end;
-
-{
-  RndRectC[x] Border and FillOnly
-}
-
-function cCHXSDL3Renderer.RndRectCBorder(const aRect : TSDL_FRect;
-  const R : CFloat) : Boolean;
-begin
-  Result := RndRectCBorder(aRect.X, aRect.Y, aRect.W, aRect.H, R);
-end;
-
-function cCHXSDL3Renderer.RndRectCBorder(X, Y, W, H, R : CFloat) : Boolean;
-var
-  PArr : TSDLFPointDynArray;
-begin
-  if W < 0 then
-    begin X += W; W := -W + 1; end;
-  if H < 0 then
-    begin Y += H; H := -H + 1; end;
-
-  if (W < 2) or (H < 2) then
-    Exit(RectBorder(X, Y, W, H));
-
-  Result := RndRectOutline(PArr, X, Y, W, H, Abs(R), Abs(R))
-    and PolygonBorder(PArr);
-end;
-
-function cCHXSDL3Renderer.RndRectCFillOnly(const aRect : TSDL_FRect;
-  const R : CFloat) : Boolean;
-begin
-  Result := RndRectCFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, R);
-end;
-
-function cCHXSDL3Renderer.RndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean;
-begin
-  if W < 0 then
-    begin X += W; W := -W + 1; end;
-  if H < 0 then
-    begin Y += H; H := -H + 1; end;
-
-  if (W < 2) or (H < 2) then
-    Exit(RectFillOnly(X, Y, W, H));
-
-  Result := RndRectFilledGeometry(X + 0.5, Y + 0.5, W - 1, H - 1,
-    Max(Abs(R) - 0.5, 0), Max(Abs(R) - 0.5, 0));
-end;
-
 function cCHXSDL3Renderer.RndRectC(const aRect : TSDL_FRect; const R : CFloat;
   const BorderC, FillC : TSDL_FColor) : Boolean;
 begin
@@ -242,18 +154,13 @@ begin
   Result := PopDrawColor and Result;
 end;
 
-{
-  RndRectE[x] Border and FillOnly
-}
-
-function cCHXSDL3Renderer.RndRectEBorder(const aRect : TSDL_FRect;
-  const RX, RY : CFloat) : Boolean;
+function cCHXSDL3Renderer.RndRectCBorder(const aRect : TSDL_FRect;
+  const R : CFloat) : Boolean;
 begin
-  Result := RndRectEBorder(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+  Result := RndRectCBorder(aRect.X, aRect.Y, aRect.W, aRect.H, R);
 end;
 
-function cCHXSDL3Renderer.RndRectEBorder(X, Y, W, H, RX, RY : CFloat)
-  : Boolean;
+function cCHXSDL3Renderer.RndRectCBorder(X, Y, W, H, R : CFloat) : Boolean;
 var
   PArr : TSDLFPointDynArray;
 begin
@@ -265,18 +172,36 @@ begin
   if (W < 2) or (H < 2) then
     Exit(RectBorder(X, Y, W, H));
 
-  Result := RndRectOutline(PArr, X, Y, W, H, Abs(RX), Abs(RY))
+  Result := RndRectOutline(PArr, X, Y, W, H, Abs(R), Abs(R))
     and PolygonBorder(PArr);
 end;
 
-function cCHXSDL3Renderer.RndRectEFillOnly(const aRect : TSDL_FRect;
-  const RX, RY : CFloat) : Boolean;
+function cCHXSDL3Renderer.RndRectCFilled(const aRect : TSDL_FRect;
+  const R : CFloat) : Boolean;
 begin
-  Result := RndRectEFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+  Result := RndRectCFilled(aRect.X, aRect.Y, aRect.W, aRect.H, R);
 end;
 
-function cCHXSDL3Renderer.RndRectEFillOnly(X, Y, W, H, RX, RY : CFloat)
-  : Boolean;
+function cCHXSDL3Renderer.RndRectCFilled(X, Y, W, H, R : CFloat) : Boolean;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectFilled(X, Y, W, H));
+
+  Result := RndRectFilledGeometry(X, Y, W, H, Abs(R), Abs(R));
+end;
+
+function cCHXSDL3Renderer.RndRectCFillOnly(const aRect : TSDL_FRect;
+  const R : CFloat) : Boolean;
+begin
+  Result := RndRectCFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, R);
+end;
+
+function cCHXSDL3Renderer.RndRectCFillOnly(X, Y, W, H, R : CFloat) : Boolean;
 begin
   if W < 0 then
     begin X += W; W := -W + 1; end;
@@ -287,8 +212,12 @@ begin
     Exit(RectFillOnly(X, Y, W, H));
 
   Result := RndRectFilledGeometry(X + 0.5, Y + 0.5, W - 1, H - 1,
-    Max(Abs(RX) - 0.5, 0), Max(Abs(RY) - 0.5, 0));
+    Max(Abs(R) - 0.5, 0), Max(Abs(R) - 0.5, 0));
 end;
+
+{
+  RndRectE[x]
+}
 
 function cCHXSDL3Renderer.RndRectE(const aRect : TSDL_FRect;
   const RX, RY : CFloat; const BorderC, FillC : TSDL_FColor) : Boolean;
@@ -316,6 +245,70 @@ begin
       and RndRectEBorder(X, Y, W, H, RX, RY) and Result;
 
   Result := PopDrawColor and Result;
+end;
+
+function cCHXSDL3Renderer.RndRectEBorder(const aRect : TSDL_FRect;
+  const RX, RY : CFloat) : Boolean;
+begin
+  Result := RndRectEBorder(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+end;
+
+function cCHXSDL3Renderer.RndRectEBorder(X, Y, W, H, RX, RY : CFloat)
+  : Boolean;
+var
+  PArr : TSDLFPointDynArray;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectBorder(X, Y, W, H));
+
+  Result := RndRectOutline(PArr, X, Y, W, H, Abs(RX), Abs(RY))
+    and PolygonBorder(PArr);
+end;
+
+function cCHXSDL3Renderer.RndRectEFilled(const aRect : TSDL_FRect;
+  const RX, RY : CFloat) : Boolean;
+begin
+  Result := RndRectEFilled(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+end;
+
+function cCHXSDL3Renderer.RndRectEFilled(X, Y, W, H, RX, RY : CFloat)
+  : Boolean;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectFilled(X, Y, W, H));
+
+  Result := RndRectFilledGeometry(X, Y, W, H, Abs(RX), Abs(RY));
+end;
+
+function cCHXSDL3Renderer.RndRectEFillOnly(const aRect : TSDL_FRect;
+  const RX, RY : CFloat) : Boolean;
+begin
+  Result := RndRectEFillOnly(aRect.X, aRect.Y, aRect.W, aRect.H, RX, RY);
+end;
+
+function cCHXSDL3Renderer.RndRectEFillOnly(X, Y, W, H, RX, RY : CFloat)
+  : Boolean;
+begin
+  if W < 0 then
+    begin X += W; W := -W + 1; end;
+  if H < 0 then
+    begin Y += H; H := -H + 1; end;
+
+  if (W < 2) or (H < 2) then
+    Exit(RectFillOnly(X, Y, W, H));
+
+  Result := RndRectFilledGeometry(X + 0.5, Y + 0.5, W - 1, H - 1,
+    Max(Abs(RX) - 0.5, 0), Max(Abs(RY) - 0.5, 0));
 end;
 
 {
@@ -363,8 +356,6 @@ var
   PArr : TSDLFPointDynArray;
   i : CInt;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
     begin X += W; W := -W + 1; end;
   if H < 0 then
@@ -373,10 +364,10 @@ begin
   if (W < 2) or (H < 2) then Exit(FPRectBorder(X, Y, W, H));
 
   if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
-    Abs(RoundFloat(R)), Abs(RoundFloat(R))) then Exit(False);
+    Abs(R), Abs(R)) then Exit(False);
 
   for i := 0 to High(PArr) do
-    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
+    PArr[i] := SDLFPoint(PArr[i].X, PArr[i].Y);
 
   Result := FPPolygonBorder(PArr);
 end;
@@ -392,8 +383,6 @@ var
   PArr : TSDLFPointDynArray;
   i : CInt;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
     begin X += W; W := -W + 1; end;
   if H < 0 then
@@ -402,10 +391,10 @@ begin
   if (W < 2) or (H < 2) then Exit(FPRectFilled(X, Y, W, H));
 
   if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
-    Abs(RoundFloat(R)), Abs(RoundFloat(R))) then Exit(False);
+    Abs(R), Abs(R)) then Exit(False);
 
   for i := 0 to High(PArr) do
-    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
+    PArr[i] := SDLFPoint(PArr[i].X, PArr[i].Y);
 
   Result := RndRectFanFilled(PArr, X + (W - 1) * 0.5, Y + (H - 1) * 0.5);
 end;
@@ -421,8 +410,6 @@ var
   PArr : TSDLFPointDynArray;
   i : CInt;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
     begin X += W; W := -W + 1; end;
   if H < 0 then
@@ -431,10 +418,10 @@ begin
   if (W < 2) or (H < 2) then Exit(FPRectFillOnly(X, Y, W, H));
 
   if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
-    Abs(RoundFloat(R)), Abs(RoundFloat(R))) then Exit(False);
+    Abs(R), Abs(R)) then Exit(False);
 
   for i := 0 to High(PArr) do
-    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
+    PArr[i] := SDLFPoint(PArr[i].X, PArr[i].Y);
 
   Result := FPPolygonFillOnly(PArr);
 end;
@@ -486,8 +473,6 @@ var
   PArr : TSDLFPointDynArray;
   i : CInt;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
     begin X += W; W := -W + 1; end;
   if H < 0 then
@@ -496,10 +481,10 @@ begin
   if (W < 2) or (H < 2) then Exit(FPRectBorder(X, Y, W, H));
 
   if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
-    Abs(RoundFloat(RX)), Abs(RoundFloat(RY))) then Exit(False);
+    Abs(RX), Abs(RY)) then Exit(False);
 
   for i := 0 to High(PArr) do
-    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
+    PArr[i] := SDLFPoint(PArr[i].X, PArr[i].Y);
 
   Result := FPPolygonBorder(PArr);
 end;
@@ -516,8 +501,6 @@ var
   PArr : TSDLFPointDynArray;
   i : CInt;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
     begin X += W; W := -W + 1; end;
   if H < 0 then
@@ -526,10 +509,10 @@ begin
   if (W < 2) or (H < 2) then Exit(FPRectFilled(X, Y, W, H));
 
   if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
-    Abs(RoundFloat(RX)), Abs(RoundFloat(RY))) then Exit(False);
+    Abs(RX), Abs(RY)) then Exit(False);
 
   for i := 0 to High(PArr) do
-    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
+    PArr[i] := SDLFPoint(PArr[i].X, PArr[i].Y);
 
   Result := RndRectFanFilled(PArr, X + (W - 1) * 0.5, Y + (H - 1) * 0.5);
 end;
@@ -546,8 +529,6 @@ var
   PArr : TSDLFPointDynArray;
   i : CInt;
 begin
-  X := RoundFloat(X); Y := RoundFloat(Y);
-  W := RoundFloat(W); H := RoundFloat(H);
   if W < 0 then
     begin X += W; W := -W + 1; end;
   if H < 0 then
@@ -556,10 +537,10 @@ begin
   if (W < 2) or (H < 2) then Exit(FPRectFillOnly(X, Y, W, H));
 
   if not RndRectOutline(PArr, X, Y, W - 1, H - 1,
-    Abs(RoundFloat(RX)), Abs(RoundFloat(RY))) then Exit(False);
+    Abs(RX), Abs(RY)) then Exit(False);
 
   for i := 0 to High(PArr) do
-    PArr[i] := SDLFPoint(RoundFloat(PArr[i].X), RoundFloat(PArr[i].Y));
+    PArr[i] := SDLFPoint(PArr[i].X, PArr[i].Y);
 
   Result := FPPolygonFillOnly(PArr);
 end;

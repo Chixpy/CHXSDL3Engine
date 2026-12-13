@@ -1,164 +1,10 @@
+{%MainUnit ../ucCHXSDL3Renderer.pas}
 { Polygon methods.
 
   This file is part of ucCHXSDL3Renderer.
 
   (C) 2026 Chixpy https://github.com/Chixpy
-
-  ToDo:
-
-  - When optimized Fill and OnlyFill for triangles is done, use it.
-  - Default Fill and FillOnly use FP filling for non-quad polygons.
 }
-
-{
-  Polygon
-}
-
-function cCHXSDL3Renderer.PolygonUnsafe(const PArr: TSDLFPointDynArray;
-  const idxFirst, Count : CInt; const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := PushDrawColor(FillC);
-
-  if BorderC = FillC then
-  begin
-    Result := PolygonFilledUnsafe(PArr, idxFirst, Count)
-      and Result;
-    Exit(PopDrawColor and Result);
-  end;
-
-  if FillC.A > 0 then
-    Result := PolygonFillOnlyUnsafe(PArr, idxFirst, Count)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and PolygonBorderUnsafe(PArr, idxFirst, Count)
-      and Result;
-
-  Result := PopDrawColor and Result;
-end;
-
-function cCHXSDL3Renderer.Polygon(const PArr: TSDLFPointDynArray;
-  const idxFirst : CInt; Count : CInt; const BorderC, FillC: TSDL_FColor)
-  : Boolean; overload;
-begin
-  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
-    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
-  if Count <= 0 then Exit;
-
-  Result := PolygonUnsafe(PArr, idxFirst, Count, BorderC, FillC);
-end;
-
-function cCHXSDL3Renderer.Polygon(const PArr: TSDLFPointDynArray;
-  const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := Polygon(PArr, 0, 0, BorderC, FillC);
-end;
-
-{
-  FPPolygon
-}
-
-function cCHXSDL3Renderer.FPPolygonUnsafe(const PArr: TSDLFPointDynArray;
-  const idxFirst, Count : CInt; const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := PushDrawColor(FillC);
-
-  if BorderC = FillC then
-  begin
-    Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count)
-      and Result;
-    Exit(PopDrawColor and Result);
-  end;
-
-  if FillC.A > 0 then
-    Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and FPPolygonBorderUnsafe(PArr, idxFirst, Count)
-      and Result;
-
-  Result := PopDrawColor and Result;
-end;
-
-function cCHXSDL3Renderer.FPPolygon(const PArr: TSDLFPointDynArray;
-  const idxFirst : CInt; Count : CInt; const BorderC, FillC: TSDL_FColor)
-  : Boolean; overload;
-begin
-  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
-    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
-  if Count <= 0 then Exit;
-
-  Result := FPPolygonUnsafe(PArr, idxFirst, Count, BorderC, FillC);
-end;
-
-function cCHXSDL3Renderer.FPPolygon(const PArr: TSDLFPointDynArray;
-  const BorderC, FillC: TSDL_FColor): Boolean;
-begin
-  Result := FPPolygon(PArr, 0, 0, BorderC, FillC);
-end;
-
-{
-  PolygonBorder
-}
-
-function cCHXSDL3Renderer.PolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
-  const idxFirst, Count : CInt): Boolean;
-var
-  PArr2: TSDLFPointDynArray;
-begin
-  // Closing the polygon
-  // This way only one vertex overdraw instead of two.
-  PArr2 := Copy(PArr, idxFirst, Count);
-  SetLength(PArr2, Length(PArr2) + 1);
-  PArr2[High(PArr2)] := PArr2[0];
-  Result := LinesUnsafe(PArr2, 0, Length(PArr2));
-end;
-
-function cCHXSDL3Renderer.PolygonBorder(const PArr: TSDLFPointDynArray;
-  const idxFirst : CInt; Count : CInt): Boolean;
-begin
-  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
-    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
-  if Count <= 0 then Exit; // It can return True
-
-  case Count of
-  // 0: Exit(True); It can't happen
-  1: Result := Point(PArr[idxFirst]) and Result;
-  2: Result := Lines(PArr, idxFirst, Count) and Result;
-  otherwise
-    Result := PolygonBorderUnsafe(PArr, idxFirst, Count) and Result;
-  end;
-end;
-
-{
-  FPPolygonBorder
-}
-
-function cCHXSDL3Renderer.FPPolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
-  const idxFirst, Count : CInt): Boolean;
-begin
-  Result := FPLinesUnsafe(PArr, idxFirst, Count) and
-    FPLine(PArr[idxFirst + Count - 1], PArr[idxFirst], True);
-end;
-
-function cCHXSDL3Renderer.FPPolygonBorder(const PArr: TSDLFPointDynArray;
-  const idxFirst : CInt; Count : CInt): Boolean;
-begin
-  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
-    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
-  if Count <= 0 then Exit; // It can be True
-
-  case Count of
-  // 0: Exit(True); It can't happen here
-  1: Result := Point(PArr[idxFirst]) and Result;
-  2: Result := FPLinesUnsafe(PArr, idxFirst, Count) and Result;
-  otherwise
-    Result := FPPolygonBorderUnsafe(PArr, idxFirst, Count) and Result;
-  end;
-end;
 
 {
   Polygon auxiliar methods
@@ -342,6 +188,238 @@ begin
   Inc(Result);
 end;
 
+function cCHXSDL3Renderer.PolygonFilledScanlines(
+  const PArr: TSDLFPointDynArray; const idxFirst, Count : CInt;
+  const LineHeight : CFloat) : Boolean;
+{ See FPPolygonFilledUnsafe. Fallback for self-intersecting polygons.
+
+  It's an unsafe method.
+
+  Same even-odd algorithm as FP but with some changes:
+  - Float coords supported. Horizontal spans are free; the scanline height
+    is configurable with `LineHeight`.
+  - Removed 1 px at the right and bottom to keep inside default draw mode.
+}
+var
+  MinX, MaxX, MinY, MaxY, CurrY, X1, X2, xIntersect: CFloat;
+  ClipMinX, ClipMinY, ClipMaxX, ClipMaxY: CFloat;
+  CurrSeg, aIndex: Integer;
+  BoundsOk: Boolean;
+  P1, P2: TSDL_FPoint;
+  SegList: Array of TCHXSDLFSegment;
+  XList: Array of CFloat; // Intersection values
+begin
+  if Count < 0 then Exit(False);
+
+  // ToDo: LineHeight...
+  case Count of
+  0 : Exit(True);
+
+  1 : Exit(Point(PArr[idxFirst]));
+
+  2 : Exit(Lines(PArr, idxFirst, 2));
+
+  3 : Exit(TriangleFilled(PArr, idxFirst));
+
+  4 : Exit(QuadFilled(PArr, idxFirst));
+
+  otherwise
+
+  Result := True;
+
+  // ToDo: Make a subfunction
+  SetLength(SegList, Count);
+
+  // Storing edges of the polygon as segments and computing bounding box.
+  P2 := PArr[idxFirst];
+  MinX := P2.X; MaxX := P2.X;
+  MinY := P2.Y; MaxY := P2.Y;
+  SegList[0].P2 := P2; // Close the polygon (1), P1 will be added later.
+
+  aIndex := 1;
+  for CurrSeg := 1 to (Count - 1) do
+  begin
+    P1 := P2;
+    P2 := PArr[idxFirst + CurrSeg];
+    if P2.X < MinX then MinX := P2.X;
+    if P2.X > MaxX then MaxX := P2.X;
+    if P2.Y < MinY then MinY := P2.Y;
+    if P2.Y > MaxY then MaxY := P2.Y;
+
+    // Don't add horizontal edges.
+    if SameValue(P1.Y, P2.Y) then
+    begin
+      // Removing last position, previous values are kept.
+      SetLength(SegList, High(SegList));
+    end
+    else
+    begin
+      SegList[aIndex].P1 := P1;
+      SegList[aIndex].P2 := P2;
+    end;
+    Inc(aIndex);
+  end;
+
+  SegList[0].P1 := P2; // Close the polygon (2)
+
+  // Clip scanlines to the visible renderer area.
+  BoundsOk := GetRenderBounds(ClipMinX, ClipMinY, ClipMaxX, ClipMaxY);
+  if BoundsOk then
+  begin
+    if (MaxX < ClipMinX) or (MinX > ClipMaxX)
+      or (MaxY < ClipMinY) or (MinY > ClipMaxY) then
+      Exit(True); // Completely outside.
+    if MinY < ClipMinY then MinY := ClipMinY;
+    if MaxY > ClipMaxY then MaxY := ClipMaxY + LineHeight;
+  end;
+
+  MaxY -= LineHeight; // Removing last scanline
+
+  if (MaxY - MinY) > (MaxRasterIterations * LineHeight) then
+  begin
+    SDL_SetError('%s(%s) %s: Polygon is too tall for rasterization',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
+    Exit(False);
+  end;
+
+  CurrY := MinY - 0.5;
+  while CurrY < MaxY do
+  begin
+    SetLength(XList, 0); // Removing previous intersections
+
+    // Backwards because we will delete not more useful segments
+    for CurrSeg := High(SegList) downto 0 do
+    begin
+      P1 := SegList[CurrSeg].P1;
+      P2 := SegList[CurrSeg].P2;
+
+      // Remove segment not useful anymore
+      if (P1.Y < CurrY) and (P2.Y < CurrY) then
+      begin
+        Delete(SegList, CurrSeg, 1);
+        Continue;
+      end;
+
+      // Check if the scanline intersects the segment
+      if ((P1.Y <= CurrY) and (P2.Y > CurrY))
+        or ((P1.Y > CurrY) and (P2.Y <= CurrY)) then
+      begin
+        // Calculate precise X intersection point
+        xIntersect := P1.X + (CurrY - P1.Y) * (P2.X - P1.X) / (P2.Y - P1.Y);
+
+        // Simple sorted insertion (maybe it is slow, faster than sort later?)
+        aIndex := 0;
+        while (aIndex <= High(XList)) and (XList[aIndex] < xIntersect) do
+          Inc(aIndex);
+        Insert(xIntersect, XList, aIndex);
+      end;
+    end;
+
+    // Draw horizontal spans between pairs of intersections
+    aIndex := 0;
+    while aIndex < High(XList) do
+    begin
+      X1 := XList[aIndex];
+      X2 := XList[aIndex + 1];
+
+      if X1 <= X2 then
+        Result := SDLRectFilled(X1, CurrY, X2 - X1, LineHeight) and Result;
+
+      Inc(aIndex, 2);
+    end;
+
+    CurrY += LineHeight;
+  end;
+  end; // Case Count of
+end;
+
+function cCHXSDL3Renderer.PolygonFillOnlyScanlines(
+  const PArr: TSDLFPointDynArray; const idxFirst, Count : CInt;
+  const LineHeight : CFloat) : Boolean;
+begin
+  // Actually, PolygonFilledScanlines is good too.
+  Result := PolygonFilledScanlines(PArr, idxFirst, Count, LineHeight);
+end;
+
+{
+  Polygon
+}
+
+function cCHXSDL3Renderer.PolygonUnsafe(const PArr: TSDLFPointDynArray;
+  const idxFirst, Count : CInt; const BorderC, FillC: TSDL_FColor): Boolean;
+begin
+  Result := PushDrawColor(FillC);
+
+  if BorderC = FillC then
+  begin
+    Result := PolygonFilledUnsafe(PArr, idxFirst, Count)
+      and Result;
+    Exit(PopDrawColor and Result);
+  end;
+
+  if FillC.A > 0 then
+    Result := PolygonFillOnlyUnsafe(PArr, idxFirst, Count)
+      and Result;
+
+  if BorderC.A > 0 then
+    Result := SetDrawColor(BorderC) // Don't Push
+      and PolygonBorderUnsafe(PArr, idxFirst, Count)
+      and Result;
+
+  Result := PopDrawColor and Result;
+end;
+
+function cCHXSDL3Renderer.Polygon(const PArr: TSDLFPointDynArray;
+  const idxFirst : CInt; Count : CInt; const BorderC, FillC: TSDL_FColor)
+  : Boolean; overload;
+begin
+  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
+    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
+  if Count <= 0 then Exit;
+
+  Result := PolygonUnsafe(PArr, idxFirst, Count, BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.Polygon(const PArr: TSDLFPointDynArray;
+  const BorderC, FillC: TSDL_FColor): Boolean;
+begin
+  Result := Polygon(PArr, 0, 0, BorderC, FillC);
+end;
+
+{
+  PolygonBorder
+}
+
+function cCHXSDL3Renderer.PolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
+  const idxFirst, Count : CInt): Boolean;
+var
+  PArr2: TSDLFPointDynArray;
+begin
+  if Count < 0 then Exit(False);
+
+  case Count of
+  0: Exit(True);
+  1: Exit(Point(PArr[idxFirst]));
+  2: Exit(Lines(PArr, idxFirst, Count));
+  otherwise
+    // Closing the polygon
+    PArr2 := Copy(PArr, idxFirst, Count);
+    SetLength(PArr2, Length(PArr2) + 1);
+    PArr2[High(PArr2)] := PArr2[0];
+    Result := LinesUnsafe(PArr2, 0, Length(PArr2));
+  end;
+end;
+
+function cCHXSDL3Renderer.PolygonBorder(const PArr: TSDLFPointDynArray;
+  const idxFirst : CInt; Count : CInt): Boolean;
+begin
+  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
+    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
+  if Count <= 0 then Exit; // It can return True
+
+  Result := PolygonBorderUnsafe(PArr, idxFirst, Count) and Result;
+end;
+
 {
   PolygonFilled
 }
@@ -353,20 +431,29 @@ var
   TriCount : CInt;
   FColor : TSDL_FColor;
 begin
-  if Count = 4 then Exit(QuadFilledUnsafe(PArr, idxFirst));
+  if Count < 0 then Exit(False);
 
-  TriCount := PolygonTriangulate(PArr, idxFirst, Count, TriArr);
-  if TriCount <= 0 then
-    // Self-intersecting or degenerate: general even-odd scanline.
-    Exit(FPPolygonFilledUnsafe(PArr, idxFirst, Count));
+  case Count of
+  0: Exit(True);
+  1: Exit(Point(PArr[idxFirst]));
+  2: Exit(LinesUnsafe(PArr, idxFirst, 2));
+  3: Exit(TriangleFilledUnsafe(PArr, idxFirst));
+  4: Exit(QuadFilledUnsafe(PArr, idxFirst));
 
-  // One geometry call for the whole triangle list.
-  Result := GetDrawColor(FColor)
-    and SDL_RenderGeometryRaw(SDLRenderer, nil,
-      @TriArr[0], SizeOf(TSDL_FPoint), // Points
-      @FColor, 0, // Colors
-      nil, 0, // UV
-      CInt(Length(TriArr)), nil, 0, 0);
+  otherwise
+    TriCount := PolygonTriangulate(PArr, idxFirst, Count, TriArr);
+    if TriCount <= 0 then
+      // Self-intersecting or degenerate: general even-odd scanline.
+      Exit(PolygonFilledScanlines(PArr, idxFirst, Count));
+
+    // One geometry call for the whole triangle list.
+    Result := GetDrawColor(FColor)
+      and SDL_RenderGeometryRaw(SDLRenderer, nil,
+        @TriArr[0], SizeOf(TSDL_FPoint), // Points
+        @FColor, 0, // Colors
+        nil, 0, // UV
+        CInt(Length(TriArr)), nil, 0, 0);
+  end;
 end;
 
 function cCHXSDL3Renderer.PolygonFilled(const PArr: TSDLFPointDynArray;
@@ -376,18 +463,120 @@ begin
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
   if Count <= 0 then Exit; // It can be True
 
+  Result := PolygonFilledUnsafe(PArr, idxFirst, Count) and Result;
+end;
+
+{
+  PolygonFillOnly
+}
+
+function cCHXSDL3Renderer.PolygonFillOnlyUnsafe(const PArr: TSDLFPointDynArray;
+  const idxFirst, Count : CInt): Boolean;
+begin
+  if Count < 0 then Exit(False);
+  if Count <= 2 then Exit(True);
+
   case Count of
-  // 0: Exit(Result); // It can't happen
+  // 0, 1, 2 : Exit(True);
+  3 : Exit(TriangleFillOnlyUnsafe(PArr, idxFirst));
+  4 : Exit(QuadFillOnlyUnsafe(PArr, idxFirst));
 
-  1: Result := Point(PArr[idxFirst]) and Result;
-
-  2: Result := LinesUnsafe(PArr, idxFirst, 2) and Result;
-
-  // ToDo: Use optimized TriangleFilledUnsafe when optimized.
-  // 3: Result := TriangleFilledUnsafe(PArr, idxFirst);
   otherwise
-    Result := PolygonFilledUnsafe(PArr, idxFirst, Count) and Result;
+    // ToDo: Make a proper Polygon Only Fill. A geometric inset is complex for
+    // concave polygons, so the float scanline (raw spans) is kept for now.
+    Result := PolygonFillOnlyScanlines(PArr, idxFirst, Count, 1);
   end;
+end;
+
+function cCHXSDL3Renderer.PolygonFillOnly(const PArr: TSDLFPointDynArray;
+  const idxFirst : CInt; Count : CInt): Boolean;
+begin
+  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
+    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
+  if Count <= 2 then Exit;
+
+  Result := PolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
+end;
+
+{
+  FPPolygon
+}
+
+function cCHXSDL3Renderer.FPPolygonUnsafe(const PArr: TSDLFPointDynArray;
+  const idxFirst, Count : CInt; const BorderC, FillC: TSDL_FColor): Boolean;
+begin
+  Result := PushDrawColor(FillC);
+
+  if BorderC = FillC then
+  begin
+    Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count)
+      and Result;
+    Exit(PopDrawColor and Result);
+  end;
+
+  if FillC.A > 0 then
+    Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count)
+      and Result;
+
+  if BorderC.A > 0 then
+    Result := SetDrawColor(BorderC) // Don't Push
+      and FPPolygonBorderUnsafe(PArr, idxFirst, Count)
+      and Result;
+
+  Result := PopDrawColor and Result;
+end;
+
+function cCHXSDL3Renderer.FPPolygon(const PArr: TSDLFPointDynArray;
+  const idxFirst : CInt; Count : CInt; const BorderC, FillC: TSDL_FColor)
+  : Boolean; overload;
+begin
+  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
+    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
+  if Count <= 0 then Exit;
+
+  Result := FPPolygonUnsafe(PArr, idxFirst, Count, BorderC, FillC);
+end;
+
+function cCHXSDL3Renderer.FPPolygon(const PArr: TSDLFPointDynArray;
+  const BorderC, FillC: TSDL_FColor): Boolean;
+begin
+  Result := FPPolygon(PArr, 0, 0, BorderC, FillC);
+end;
+
+{
+  FPPolygonBorder
+}
+
+function cCHXSDL3Renderer.FPPolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
+  const idxFirst, Count : CInt): Boolean;
+var
+  i : CInt;
+begin
+  if Count < 0 then Exit(False);
+
+  case Count of
+  0 : Exit(True);
+  1 : Exit(FPPoint(PArr[idxFirst]));
+  2 : Exit(FPLinesUnsafe(PArr, idxFirst, Count));
+
+  otherwise
+    i := idxFirst + Count - 1;
+    Result := FPLine(PArr[i].X, PArr[i].Y, PArr[idxFirst].X, PArr[idxFirst].Y,
+      True);
+    for i := idxFirst to (i - 1) do // LOL
+      Result := FPLine(PArr[i].X, PArr[i].Y,
+        PArr[i + 1].X, PArr[i + 1].Y, True) and Result;
+  end;
+end;
+
+function cCHXSDL3Renderer.FPPolygonBorder(const PArr: TSDLFPointDynArray;
+  const idxFirst : CInt; Count : CInt): Boolean;
+begin
+  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
+    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
+  if Count <= 0 then Exit; // It can be True
+
+  Result := FPPolygonBorderUnsafe(PArr, idxFirst, Count) and Result;
 end;
 
 {
@@ -405,9 +594,13 @@ function cCHXSDL3Renderer.FPPolygonFilledUnsafe(const PArr: TSDLFPointDynArray;
   finding edge intersections, sorting them by X coordinate, and filling
   scanline spans between paired intersections.
 
-  Originally an _integer_ algorithm adapted to Logical Presentation subpixel.
-  Althought, not sure how to manage vertical subpixels. Anyways, horizontal
-  line corners will overlap polygon borders with Logical Presentation.
+  Originally an _integer_ algorithm float coords are snaped to integer grid
+  for consistent polygon draw.
+
+  More flexible algorithm with some Logical Presentation subpixel adaptation
+  can be seen in `PolygonFilledScanlines` fallback for complex concave and
+  self-intersecting polygons.
+
   Surprisingly, using floats seems to be less problematic than actual
   integer implementation.
 
@@ -443,20 +636,30 @@ var
   MinX, MaxX, MinY, MaxY, CurrY, X1, X2, xIntersect: CFloat;
   ClipMinX, ClipMinY, ClipMaxX, ClipMaxY: CFloat;
   CurrSeg, aIndex: Integer;
-  Iterations: CInt;
   BoundsOk: Boolean;
   P1, P2: TSDL_FPoint;
   SegList: Array of TCHXSDLFSegment;
   XList: Array of CFloat; // Intersection values
 begin
-  if Count = 1 then Exit(Point(PArr[idxFirst]));
-  if Count = 2 then Exit(FPLinesUnsafe(PArr, idxFirst, 2));
+  if Count < 0 then Exit(False);
+  case Count of
+  0 : Exit(True);
+  1 : Exit(FPPoint(PArr[idxFirst]));
+  2 : Exit(FPLinesUnsafe(PArr, idxFirst, 2))
+
+  // Triangles can have an optimized method
+  // 3 : Exit(FPTriangleUnsafe(PArr, idxFirst))
+
+  // Circular call
+  // 4 : Exit(FPQuadUnsafe(PArr, idxFirst))
+
+  otherwise
 
   Result := True;
   SetLength(SegList, Count);
 
   // Storing edges of the polygon as segments and computing bounding box.
-  P2 := PArr[idxFirst];
+  P2 := PArr[idxFirst].RoundF;
   MinX := P2.X; MaxX := P2.X;
   MinY := P2.Y; MaxY := P2.Y;
   SegList[0].P2 := P2; // Close the polygon (1), P1 will be added later.
@@ -465,7 +668,7 @@ begin
   for CurrSeg := 1 to (Count - 1) do
   begin
     P1 := P2;
-    P2 := PArr[idxFirst + CurrSeg];
+    P2 := PArr[idxFirst + CurrSeg].RoundF;
     if P2.X < MinX then MinX := P2.X;
     if P2.X > MaxX then MaxX := P2.X;
     if P2.Y < MinY then MinY := P2.Y;
@@ -486,8 +689,6 @@ begin
 
   SegList[0].P1 := P2; // Close the polygon (2)
 
-  // ToDo: Not really sure how to handle vertical subpixel
-
   // Clip scanlines to the visible renderer area.
   BoundsOk := GetRenderBounds(ClipMinX, ClipMinY, ClipMaxX, ClipMaxY);
   if BoundsOk then
@@ -506,20 +707,11 @@ begin
     Exit(False);
   end;
 
-  Iterations := 0;
   // Scanlines and intersections are snapped to the integer pixel grid, as
   // FP vertices are.
-  CurrY := RoundFloat(MinY);
-  while CurrY < RoundFloat(MaxY) do
+  CurrY := MinY;
+  while CurrY < MaxY do
   begin
-    Inc(Iterations);
-    if Iterations > MaxRasterIterations then
-    begin
-      SDL_SetError('%s(%s) %s: Too many scanlines',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-      Exit(False);
-    end;
-
     SetLength(XList, 0); // Removing previous intersections
 
     // Backwards because we will delete not more useful segments
@@ -550,34 +742,22 @@ begin
       end;
     end;
 
-    // ToDo: ¿It can happen?, we can remove it
-    Result := not Odd(Length(XList)) and Result;
-    if not Result then // Parity check warning
-      SDL_SetError('%s(%s) %s: Odd number of intersections in scanline %d',
-            [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-            Floor(CurrY - MinY)]);
-
     // Draw horizontal spans between pairs of intersections
     aIndex := 0;
     while aIndex < High(XList) do
     begin
-      X1 := RoundFloat(XList[aIndex]);
-      X2 := RoundFloat(XList[aIndex + 1]);
-
-      if BoundsOk then
-      begin
-        if X1 < ClipMinX then X1 := ClipMinX;
-        if X2 > ClipMaxX then X2 := ClipMaxX;
-      end;
+      X1 := RoundCFloat(XList[aIndex]);
+      X2 := RoundCFloat(XList[aIndex + 1]);
 
       if X1 <= X2 then
-        Result := LineRaw(X1, CurrY, X2, CurrY) and Result;
+        Result := SDLLine(X1, CurrY, X2, CurrY) and Result;
 
       Inc(aIndex, 2);
     end;
 
     CurrY += 1;
   end;
+  end; //case Count of
 end;
 
 function cCHXSDL3Renderer.FPPolygonFilled(const PArr: TSDLFPointDynArray;
@@ -587,51 +767,7 @@ begin
     {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
   if Count <= 0 then Exit;
 
-  case Count of
-  // 0: Exit(Result); // It can't happen
-
-  1: Result := Point(PArr[idxFirst]) and Result;
-
-  2: Result := FPLinesUnsafe(PArr, idxFirst, 2) and Result;
-
-  // ToDo: Use optimized FPTriangleFilledUnsafe when optimized.
-  // 3: Result := FPTriangleFilledUnsafe(PArr, idxFirst);
-
-  otherwise
-    Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count) and Result;
-  end;
-end;
-
-{
-  PolygonFillOnly
-}
-
-function cCHXSDL3Renderer.PolygonFillOnlyUnsafe(const PArr: TSDLFPointDynArray;
-  const idxFirst, Count : CInt): Boolean;
-begin
-  // ToDo: Make a proper Polygon Only Fill. A geometric inset is complex for
-  // concave polygons, so the FP scanline (raw spans) is kept for now.
-  if Count = 4 then Exit(QuadFillOnlyUnsafe(PArr, idxFirst));
-
-  Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count);
-end;
-
-function cCHXSDL3Renderer.PolygonFillOnly(const PArr: TSDLFPointDynArray;
-  const idxFirst : CInt; Count : CInt): Boolean;
-begin
-  Result := IsValidArrayRange(Length(PArr), idxFirst, Count, 1,
-    {$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%});
-  // `Count <= 2` includes:
-  //  - Result = False
-  //  - 1, 2: Point or line, nothing to fill inside.
-  if Count <= 2 then Exit;
-
-  // ToDo: If TriangleFillOnly has an optimized method...
-  // if Count = 3 then
-  //   Exit(TriangleFillOnlyUnsafe(PArr, idxFirst));
-
-  // ToDo: Make a proper Polygon Only Fill
-  Result := PolygonFillOnlyUnsafe(PArr, idxFirst, Count) and Result;
+  Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count) and Result;
 end;
 
 {
@@ -648,17 +784,27 @@ var
   MinX, MaxX, MinY, MaxY, CurrY, X1, X2, xIntersect: CFloat;
   ClipMinX, ClipMinY, ClipMaxX, ClipMaxY: CFloat;
   CurrSeg, aIndex: Integer;
-  Iterations: CInt;
   BoundsOk: Boolean;
   P1, P2: TSDL_FPoint;
   SegList: Array of TCHXSDLFSegment;
   XList: Array of CFloat; // Intersection values
 begin
+  if Count < 0 then Exit(False);
+  if Count <= 2 then Exit(True);
+
+  //case Count of
+  // Triangles can have an optimized method
+  // 3 : Exit(FPTriangleUnsafe(PArr, idxFirst))
+
+  // Circular call
+  // 4 : Exit(FPQuadUnsafe(PArr, idxFirst))
+
+  //otherwise
   Result := True;
   SetLength(SegList, Count);
 
   // Storing edges of the polygon as segments and computing bounding box.
-  P2 := PArr[idxFirst];
+  P2 := PArr[idxFirst].RoundF;
   MinX := P2.X; MaxX := P2.X;
   MinY := P2.Y; MaxY := P2.Y;
   SegList[0].P2 := P2; // Close the polygon (1), P1 will be added later.
@@ -667,7 +813,7 @@ begin
   for CurrSeg := 1 to (Count - 1) do
   begin
     P1 := P2;
-    P2 := PArr[idxFirst + CurrSeg];
+    P2 := PArr[idxFirst + CurrSeg].RoundF;
 
     if P2.X < MinX then MinX := P2.X;
     if P2.X > MaxX then MaxX := P2.X;
@@ -693,8 +839,6 @@ begin
   if ((MaxX - MinX) < 2) or ((MaxY - MinY) < 2) then
     Exit(True);
 
-  // ToDo: Not really sure how to handle vertical subpixel
-
   // Clip scanlines to the visible renderer area.
   BoundsOk := GetRenderBounds(ClipMinX, ClipMinY, ClipMaxX, ClipMaxY);
   if BoundsOk then
@@ -713,18 +857,9 @@ begin
     Exit(False);
   end;
 
-  Iterations := 0;
-  CurrY := RoundFloat(MinY) + 1; // Skip border
-  while CurrY < RoundFloat(MaxY) do
+  CurrY := MinY + 1; // Skip border
+  while CurrY < MaxY do
   begin
-    Inc(Iterations);
-    if Iterations > MaxRasterIterations then
-    begin
-      SDL_SetError('%s(%s) %s: Too many scanlines',
-        [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%}]);
-      Exit(False);
-    end;
-
     SetLength(XList, 0); // Removing previous intersections
 
     // Backwards because we wil delete not more useful segments
@@ -755,34 +890,22 @@ begin
       end;
     end;
 
-    // ToDo: ¿It can happen?
-    Result := not Odd(Length(XList)) and Result;
-    if not Result then // Parity check warning
-      SDL_SetError('%s(%s) %s: Odd number of intersections in scanline %d',
-            [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
-            Floor(CurrY - MinY)]);
-
     // Draw horizontal spans between pairs of intersections
     aIndex := 0;
     while aIndex < High(XList) do
     begin
-      X1 := RoundFloat(XList[aIndex]) + 1;
-      X2 := RoundFloat(XList[aIndex + 1]) - 1;
-
-      if BoundsOk then
-      begin
-        if X1 < ClipMinX then X1 := ClipMinX;
-        if X2 > ClipMaxX then X2 := ClipMaxX;
-      end;
+      X1 := RoundCFloat(XList[aIndex] + 1);
+      X2 := RoundCFloat(XList[aIndex + 1] - 1);
 
       if X1 <= X2 then
-        Result := Self.LineRaw(X1, CurrY, X2, CurrY) and Result;
+        Result := Self.SDLLine(X1, CurrY, X2, CurrY) and Result;
 
       Inc(aIndex, 2);
     end;
 
     CurrY += 1;
   end;
+  //end; // case Count of
 end;
 
 function cCHXSDL3Renderer.FPPolygonFillOnly(const PArr: TSDLFPointDynArray;

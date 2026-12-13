@@ -6,6 +6,46 @@
 }
 
 {
+  SDL auxiliar methods
+}
+
+function cCHXSDL3Renderer.GetRenderBounds(
+  out MinX, MinY, MaxX, MaxY : CFloat) : Boolean;
+{
+  ToDo:
+    - MinX & MinY always return 0.
+    - ¿Is not better return current drawing viewport Rect?
+    - If not it can be optimized, we can remove W and H
+}
+var
+  W, H : CInt;
+  Mode : TSDL_RendererLogicalPresentation;
+begin
+  MinX := 0; MinY := 0; MaxX := 0; MaxY := 0;
+
+  // Logical coordinates are the natural drawing space.
+  W := 0; H := 0;
+  if SDL_GetRenderLogicalPresentation(SDLRenderer, @W, @H, @Mode)
+    and (W > 0) and (H > 0) then
+  begin
+    MaxX := W; MaxY := H;
+    Exit(True);
+  end;
+
+  // When logical presentation is disabled SDL reports 0x0. Fall back to the
+  // real output size, which is the coordinate space in that case.
+  W := 0; H := 0;
+  if SDL_GetRenderOutputSize(SDLRenderer, @W, @H)
+    and (W > 0) and (H > 0) then
+  begin
+    MaxX := W; MaxY := H;
+    Exit(True);
+  end;
+
+  Result := False;
+end;
+
+{
   Array auxiliar methods
 }
 
@@ -17,15 +57,11 @@ var
 begin
   if ArrLength <= 0 then
   begin
-    if Count = 0 then
-      Exit(True) // Empty array, but Count is 0 too. It's OK.
-    else
-    begin
-      SDL_SetError(PChar(rsArrayEmptyFmt),
-        [PAnsiChar(FileName), PAnsiChar(LineNumber), PAnsiChar(FuncName)]);
-      Count := -1;
-      Exit(False);
-    end;
+    if Count = 0 then Exit(True); // Empty array, but Count is 0 too. It's OK.
+    SDL_SetError(PChar(rsArrayEmptyFmt),
+      [PAnsiChar(FileName), PAnsiChar(LineNumber), PAnsiChar(FuncName)]);
+    Count := -1;
+    Exit(False);
   end;
 
   if (idxFirst < 0) or (idxFirst >= ArrLength) or (Count < 0) then
@@ -62,56 +98,6 @@ begin
   Result := True;
 end;
 
-{
-  Array auxiliar methods
-}
-
-function cCHXSDL3Renderer.GetRenderBounds(
-  out MinX, MinY, MaxX, MaxY : CFloat) : Boolean;
-{
-  ToDo: AI created function :
-    - MinX & MinY always return 0.
-    - ¿Is not better return current drawing viewport Rect?
-}
-var
-  W, H : CInt;
-  Mode : TSDL_RendererLogicalPresentation;
-begin
-  MinX := 0; MinY := 0; MaxX := 0; MaxY := 0;
-
-  // Logical coordinates are the natural drawing space.
-  W := 0; H := 0;
-  if SDL_GetRenderLogicalPresentation(SDLRenderer, @W, @H, @Mode)
-    and (W > 0) and (H > 0) then
-  begin
-    MaxX := W; MaxY := H;
-    Exit(True);
-  end;
-
-  // When logical presentation is disabled SDL reports 0x0. Fall back to the
-  // real output size, which is the coordinate space in that case.
-  W := 0; H := 0;
-  if SDL_GetRenderOutputSize(SDLRenderer, @W, @H)
-    and (W > 0) and (H > 0) then
-  begin
-    MaxX := W; MaxY := H;
-    Exit(True);
-  end;
-
-  Result := False;
-end;
-
-{
-  Rect auxiliar methods
-}
-
-function cCHXSDL3Renderer.RoundRect(const aRect : TSDL_FRect) : TSDL_FRect;
-begin
-  Result.X := RoundFloat(aRect.X);
-  Result.Y := RoundFloat(aRect.Y);
-  Result.W := RoundFloat(aRect.X + aRect.W) - Result.X;
-  Result.H := RoundFloat(aRect.Y + aRect.H) - Result.Y;
-end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free
   Software Foundation; either version 3 of the License, or (at your option)

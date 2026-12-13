@@ -24,12 +24,12 @@ const
   kLenStep = 0.25;
 
 type
-  TDrawModeEnum = (dmDefault, dmSubPixel, dmFullPixel, dmAll);
+  TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
   TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
 const
   kDrawNames: array[TDrawModeEnum] of String =
-    ('Default', 'SubPixel', 'Full Pixel', 'All');
+    ('Default', 'Full Pixel', 'All');
   kFillNames: array[TFillModeEnum] of String =
     ('Border', 'Filled', 'Border + Only Fill', 'All');
 
@@ -94,8 +94,8 @@ begin
   FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
-  aRect.W := RoundFloat(kRenderW * 0.8);
-  aRect.H := RoundFloat(kRenderH * 0.7);
+  aRect.W := RoundCFloat(kRenderW * 0.8);
+  aRect.H := RoundCFloat(kRenderH * 0.7);
 end;
 
 procedure cSDL3Eng.Finish;
@@ -118,10 +118,8 @@ begin
     Render.SetDrawColor(BorderColor);
     case DrawMode of
       dmDefault : Render.RectBorder(aRect);
-      dmSubPixel : Render.RectBorder(aRect);
       dmFullPixel : Render.FPRectBorder(aRect);
     otherwise
-      Render.RectBorder(aRect);
       Render.RectBorder(aRect);
       Render.FPRectBorder(aRect);
     end;
@@ -132,10 +130,8 @@ begin
     Render.SetDrawColor(FillColor);
     case DrawMode of
       dmDefault : Render.RectFilled(aRect);
-      dmSubPixel : Render.RectFilled(aRect);
       dmFullPixel : Render.FPRectFilled(aRect);
     otherwise
-      Render.RectFilled(aRect);
       Render.RectFilled(aRect);
       Render.FPRectFilled(aRect);
     end;
@@ -144,10 +140,8 @@ begin
   if (FillMode = fmBorFill) or (FillMode = fmAll) then
     case DrawMode of
       dmDefault : Render.Rect(aRect, BorderColor, FillColor);
-      dmSubPixel : Render.Rect(aRect, BorderColor, FillColor);
       dmFullPixel : Render.FPRect(aRect, BorderColor, FillColor);
     otherwise
-      Render.Rect(aRect, BorderColor, FillColor);
       Render.Rect(aRect, BorderColor, FillColor);
       Render.FPRect(aRect, BorderColor, FillColor);
     end;

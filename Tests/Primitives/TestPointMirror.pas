@@ -11,17 +11,24 @@ uses
 const
   kMoveStep = 0.2;
 
+  kProgVersion = '1.1';
   kRenderH = 20;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
   kRDriver = '';
-  kProgVersion = '1.0';
 
 type
+  TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
+  TStateEnum = (stPoint, stHMirror, stVMirror, stHVMirror, stHVMirrorF);
 
-  TState = (stPoint, stHMirror, stVMirror, stHVMirror, stHVMirrorF);
+const
+  kDrawNames: array[TDrawModeEnum] of String =
+    ('Default', 'Full Pixel', 'All');
+  kStateNames: array[TStateEnum] of String =
+    ('Point', 'H Mirror', 'V Mirror', 'HV Mirror (No Fill)', 'HV Mirror Filled');
 
+type
   { cSDL3Eng }
 
   cSDL3Eng = class(cCHXSDL3Engine)
@@ -34,40 +41,44 @@ type
       var ExitProg : Boolean); override; { It's virtual. }
 
   public
-    ShowHelp: Boolean;
-    State: TState; sState: String;
-    Color1, Color2: TSDL_FColor;
+    ShowHelp : Boolean;
+    DrawMode : TDrawModeEnum; sDrawMode : String;
+    State : TStateEnum; sState : String;
+    Color1, Color2 : TSDL_FColor;
 
     X, Y, X0, Y0, ProjX, ProjY: CFloat;
 
     DrawHLine, DrawVLine: Boolean;
 
     procedure ChangeState;
-    procedure InitColors;
+    procedure ChangeDrawMode;
+    procedure ChangeColors;
     procedure DrawHelp;
   end;
 
 { cSDL3Eng }
 
+procedure cSDL3Eng.ChangeDrawMode;
+begin
+  if DrawMode = High(TDrawModeEnum) then
+    DrawMode := Low(TDrawModeEnum)
+  else
+    Inc(DrawMode);
+
+  sDrawMode := kDrawNames[DrawMode];
+end;
+
 procedure cSDL3Eng.ChangeState;
 begin
-  if State = High(TState) then
-    State := Low(TState)
+  if State = High(TStateEnum) then
+    State := Low(TStateEnum)
   else
     Inc(State);
 
-  case State of
-  stPoint: sState := 'Point';
-  stHMirror: sState := 'H Mirror';
-  stVMirror: sState := 'V Mirror';
-  stHVMirror: sState := 'HV Mirror (No Fill)';
-  stHVMirrorF: sState := 'HV Mirror Filled';
-  otherwise
-    ;
-  end;
+  sState := kStateNames[State];
 end;
 
-procedure cSDL3Eng.InitColors;
+procedure cSDL3Eng.ChangeColors;
 begin
   Color1.Init(Random, Random, Random, Random);
   //Color2.Init(Random, Random, Random, Random);
@@ -76,11 +87,12 @@ end;
 procedure cSDL3Eng.Setup;
 begin
   ShowFrameRate := True; ShowHelp := True;
-  State := High(TState); ChangeState;
-  InitColors;
+  State := High(TStateEnum); ChangeState;
+  DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  ChangeColors;
 
-  X := kRenderW * 0.25; Y := kRenderH * 0.25;
-  X0 := kRenderW * 0.5; Y0 := kRenderH * 0.5;
+  X :=  RoundCFloat(kRenderW * 0.25); Y :=  RoundCFloat(kRenderH * 0.25);
+  X0 :=  RoundCFloat(kRenderW * 0.5); Y0 :=  RoundCFloat(kRenderH * 0.5);
   DrawHLine := False; DrawVLine := False;
 end;
 
@@ -104,26 +116,90 @@ begin
 
   Render.SetDrawColor(Color1);
   case State of
-    stPoint: Render.Point(ProjX, ProjY);
+  stPoint :
+    case DrawMode of
+      dmDefault : Render.Point(ProjX, ProjY);
+      dmFullPixel : Render.FPPoint(ProjX, ProjY);
+    otherwise
+      Render.Point(ProjX, ProjY);
+      Render.FPPoint(ProjX, ProjY);
+    end;
 
-    stHMirror:
+  stHMirror:
+    case DrawMode of
+      dmDefault :
+        if DrawHLine then
+          Render.PointMirrorHFilled(X, ProjY, X0)
+        else
+          Render.PointMirrorH(X, ProjY, X0);
+      dmFullPixel :
+        if DrawHLine then
+          Render.FPPointMirrorHFilled(X, ProjY, X0)
+        else
+          Render.FPPointMirrorH(X, ProjY, X0);
+
+    otherwise
       if DrawHLine then
-        Render.PointMirrorHFilled(X, ProjY, X0)
+      begin
+        Render.PointMirrorHFilled(X, ProjY, X0);
+        Render.FPPointMirrorHFilled(X, ProjY, X0);
+      end
       else
+      begin
         Render.PointMirrorH(X, ProjY, X0);
+        Render.FPPointMirrorH(X, ProjY, X0);
+      end;
+    end;
 
     stVMirror:
+    case DrawMode of
+      dmDefault :
+        if DrawVLine then
+          Render.PointMirrorVFilled(ProjX, Y, Y0)
+        else
+          Render.PointMirrorV(ProjX, Y, Y0);
+      dmFullPixel :
+        if DrawVLine then
+          Render.FPPointMirrorVFilled(ProjX, Y, Y0)
+        else
+          Render.FPPointMirrorV(ProjX, Y, Y0);
+
+    otherwise
       if DrawVLine then
-        Render.PointMirrorVFilled(ProjX, Y, Y0)
+      begin
+          Render.PointMirrorVFilled(ProjX, Y, Y0);
+          Render.FPPointMirrorVFilled(ProjX, Y, Y0);
+      end
       else
-        Render.PointMirrorV(ProjX, Y, Y0);
+      begin
+          Render.PointMirrorV(ProjX, Y, Y0);
+          Render.FPPointMirrorV(ProjX, Y, Y0);
+      end;
+    end;
 
-    stHVMirror: Render.PointMirrorHV(X, Y, X0, Y0);
+    stHVMirror:
+    case DrawMode of
+      dmDefault : Render.PointMirrorHV(X, Y, X0, Y0);
+      dmFullPixel : Render.FPPointMirrorHV(X, Y, X0, Y0);
 
-    stHVMirrorF: Render.PointMirrorHVFilled(X, Y,
-      DrawHLine, DrawVLine, X0, Y0);
+    otherwise
+      Render.PointMirrorHV(X, Y, X0, Y0);
+      Render.FPPointMirrorHV(X, Y, X0, Y0);
+    end;
 
-    otherwise ;
+    stHVMirrorF:
+    case DrawMode of
+      dmDefault :
+        Render.PointMirrorHVFilled(X, Y, DrawHLine, DrawVLine, X0, Y0);
+      dmFullPixel :
+        Render.FPPointMirrorHVFilled(X, Y, DrawHLine, DrawVLine, X0, Y0);
+
+    otherwise
+      Render.PointMirrorHVFilled(X, Y, DrawHLine, DrawVLine, X0, Y0);
+      Render.FPPointMirrorHVFilled(X, Y, DrawHLine, DrawVLine, X0, Y0);
+    end;
+
+  otherwise ;
   end;
 
   if ShowHelp then DrawHelp;
@@ -133,14 +209,15 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, '%s', [sState]);
-  Render.DebugTextF(0, 10, 'X: %g Y: %g', [X, Y]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Method: %s', [sDrawMode, sState]);
+  Render.DebugTextF(0, 10, 'X: %.4f Y: %.4f', [X, Y]);
   Render.DebugText(0, 20, '[F1] Toggle help');
-  Render.DebugText(0, 30, '[F] Change mode');
-  Render.DebugText(0, 40, '[C] Change colors');
-  Render.DebugText(0, 50, '[ARROWS] Move point');
-  Render.DebugText(0, 60, '[H] Horizontal lines');
-  Render.DebugText(0, 70, '[V] Vertical lines');
+  Render.DebugText(0, 30, '[F] Change mirror Mode');
+  Render.DebugText(0, 40, '[M] Change draw Mode');
+  Render.DebugText(0, 50, '[C] Change colors');
+  Render.DebugText(0, 60, '[ARROWS] Move point');
+  Render.DebugText(0, 70, '[H] Horizontal lines');
+  Render.DebugText(0, 80, '[V] Vertical lines');
   Render.PopDrawColor;
   Window.PopRenderSize;
 end;
@@ -162,7 +239,9 @@ begin
 
         SDLK_F: ChangeState;
 
-        SDLK_C: InitColors;
+        SDLK_M: ChangeDrawMode;
+
+        SDLK_C: ChangeColors;
 
         SDLK_UP: Y -= kMoveStep;
         SDLK_DOWN: Y += kMoveStep;

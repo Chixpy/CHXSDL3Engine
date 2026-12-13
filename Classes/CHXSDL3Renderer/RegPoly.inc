@@ -1,17 +1,13 @@
+{%MainUnit ../ucCHXSDL3Renderer.pas}
 { Regular Polygon methods.
 
   This file is part of ucCHXSDL3Renderer.
 
   (C) 2026 Chixpy https://github.com/Chixpy
-
-  ToDo:
-
-  - Maybe use general default PolygonFill when created (as it will not add
-    a center point)...
 }
 
 {
-  RegPolyCC[x]
+  RegPolyCC Auxiliar methods
 }
 
 function cCHXSDL3Renderer.RegPolyCCVertices(out PArr: TSDLFPointDynArray;
@@ -50,6 +46,10 @@ begin
 
   Result := True;
 end;
+
+{
+  RegPolyCC[x]
+}
 
 function cCHXSDL3Renderer.RegPolyCC(const X, Y, R: CFloat;
   const NSides : CInt; const BorderC, FillC: TSDL_FColor;
@@ -101,7 +101,7 @@ var
   FColor: TSDL_FColor;
   i, j: CInt;
 begin
-  // Raw geometry: border is centered by the line/polygon border path.
+  // SDL geometry: border is centered by the line/polygon border path.
   if not RegPolyCCVertices(PArr, X, Y, R, NSides, Angle) then Exit(False);
 
   SetLength(Indices, NSides * 3);

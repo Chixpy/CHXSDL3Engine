@@ -121,8 +121,7 @@ begin
   SetLength(ColorStack, Size);
 
   Result := SetDrawColor(ColorStack[High(ColorStack)]);
-  if not Result then
-    ColorStack := OldStack;
+  if not Result then ColorStack := OldStack;
 end;
 {< This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

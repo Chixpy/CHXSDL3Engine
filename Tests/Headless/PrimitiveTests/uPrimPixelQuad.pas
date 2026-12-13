@@ -84,9 +84,9 @@ begin
 
   // Same area as a fan from the first vertex.
   ClearBlack;
-  MustTrue(FRender.TriangleFilledRaw(100, 60, 160, 80, 150, 140),
+  MustTrue(FRender.SDLTriangleFilled(100, 60, 160, 80, 150, 140),
     'convex triangle 1');
-  MustTrue(FRender.TriangleFilledRaw(100, 60, 150, 140, 90, 120),
+  MustTrue(FRender.SDLTriangleFilled(100, 60, 150, 140, 90, 120),
     'convex triangle 2');
   MustTrue(Capture(B), 'capture expected convex');
   CheckFrameEqual(A, B, 'convex == triangle fan');
@@ -111,9 +111,9 @@ begin
 
   // Reflex vertex diagonal.
   ClearBlack;
-  MustTrue(FRender.TriangleFilledRaw(120, 110, 100, 170, 100, 70),
+  MustTrue(FRender.SDLTriangleFilled(120, 110, 100, 170, 100, 70),
     'reflex triangle 1');
-  MustTrue(FRender.TriangleFilledRaw(120, 110, 100, 70, 180, 70),
+  MustTrue(FRender.SDLTriangleFilled(120, 110, 100, 70, 180, 70),
     'reflex triangle 2');
   MustTrue(Capture(B), 'capture expected concave');
   CheckFrameEqual(A, B, 'concave == reflex diagonal');
@@ -138,9 +138,9 @@ begin
 
   // Even-odd is the two lobes around the crossing point.
   ClearBlack;
-  MustTrue(FRender.TriangleFilledRaw(140, 120, 180, 170, 100, 170),
+  MustTrue(FRender.SDLTriangleFilled(140, 120, 180, 170, 100, 170),
     'bowtie lobe 1');
-  MustTrue(FRender.TriangleFilledRaw(140, 120, 180, 70, 100, 70),
+  MustTrue(FRender.SDLTriangleFilled(140, 120, 180, 70, 100, 70),
     'bowtie lobe 2');
   MustTrue(Capture(B), 'capture expected crossed');
   CheckFrameEqual(A, B, 'crossed == two lobes');
@@ -204,9 +204,9 @@ begin
 
   // Same as the 0.5 inset square, boundary pixels included.
   ClearBlack;
-  MustTrue(FRender.TriangleFilledRaw(60.5, 60.5, 99.5, 60.5, 99.5, 99.5),
+  MustTrue(FRender.SDLTriangleFilled(60.5, 60.5, 99.5, 60.5, 99.5, 99.5),
     'inset square triangle 1');
-  MustTrue(FRender.TriangleFilledRaw(60.5, 60.5, 99.5, 99.5, 60.5, 99.5),
+  MustTrue(FRender.SDLTriangleFilled(60.5, 60.5, 99.5, 99.5, 60.5, 99.5),
     'inset square triangle 2');
   MustTrue(Capture(B), 'capture inset square');
   CheckFrameEqual(A, B, 'fill only == inset square');

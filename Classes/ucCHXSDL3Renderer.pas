@@ -26,21 +26,6 @@ unit ucCHXSDL3Renderer;
     @item(`SDL_RenderGeometry[Raw]`)
   )
 
-  Where:
-
-  @definitionList( @itemSpacing Compact
-    @itemLabel([Get/Set])
-    @item(Ability to retrieve the current color or blend mode.)
-    @itemLabel([Float])
-    @item(SDL3 can handle float point RGBA colors in range [0..1]. And actually
-      is the as internal format deprecating Byte ones.)
-    @itemLabel([s])
-    @item(Draw multiple points, lines, or rectangles stored in an
-      array of `TSDL_FPoint` or `TSDL_FRect`.)
-    @itemLabel([Fill])
-    @item(For filled (AABB) rectangles.)
-  )
-
   All drawing functions use float parameters `CFloat`, which is
   equivalent to `Single` in _FPC_.
 
@@ -51,7 +36,7 @@ unit ucCHXSDL3Renderer;
   As side note, SDL2 does the same with the addition of converting integer
   values to float.
 
-  **For colors, SDL3 uses floats** too, while SDL2 uses Byte.
+  **For colors, SDL3 uses floats** internally too, while SDL2 uses Byte.
 
   Additionally, there are the `SDL_RenderGeometry[Raw]` functions used
   to draw filled triangles, which are more advanced as they allow gradient and
@@ -65,8 +50,8 @@ unit ucCHXSDL3Renderer;
   before making anything with SDL3, so the rant will be in `ucCHXSDL2Renderer`
   if this algorithms are ported there. XD
 
-  Anyways, `SDL_gfx` (and SDL native functions) can be used to draw as
-  `PSDL_Renderer` is exposed with `SDLRenderer` property.
+  Anyways, `SDL_gfx`, other units and SDL native functions can be used to draw
+  as `PSDL_Renderer` is exposed with `SDLRenderer` property.
 
   ## cCHXSDL3Renderer:
 
@@ -75,53 +60,57 @@ unit ucCHXSDL3Renderer;
   - Encapsulate `TSDL_Renderer` drawing functions within a dedicated class.
   - Add significant primitive drawing functions.
   - Alternative methods to different kind of drawing:
-    - Default methods: centered-stroke/default primitive behavior (SDL geometry
+    - Default methods: Centered-stroke/default primitive behavior (SDL geometry
       or primitive-specific implementation).
-    - `*Raw` variants (where provided): direct SDL/primitive calls without the
-      centered-stroke offset.
-    - `FP[x]` methods (_Full Pixel_): integer rasterization algorithms that
-      round geometry to whole pixels.
+    - `SDL[x]` variants : Direct calls to equivalent SDL functions.
+    - `FP[x]` methods (_Full Pixel_): Integer rasterization algorithms that
+      draw on the whole-pixel grid. Parameters are expected pre-rounded,
+      except `FPLine`, which rounds its coordinates at entry.
   - Add some Quality of Life features:
     - Overloaded variants of functions for various parameter types:
-      - Point: `P: TSDL_FPoint` <=> `X, Y: CFloat`
-      - Rectangle: `R: TSDL_FRect` <=> `X, Y, W, H: CFloat`
-      - Color: `aColor: TSDL_FColor` <=> `R, G, B, A: CFloat` <=>
+      - Point: `P: TSDL_FPoint` ⇔ `X, Y: CFloat`
+      - Rectangle: `R: TSDL_FRect` ⇔ `X, Y, W, H: CFloat`
+      - Color: `aColor: TSDL_FColor` ⇔ `R, G, B, A: CFloat` ⇔
         `Grey, A: CFloat`
       - Point Array: `PArr: Array of TSDL_FPoint` (`TSDLFPointDynArray`)
       - Rect Array: `RArr: Array of TSDL_FRect` (`TSDLFRectDynArray`)
-    - Evaluate whether it is more efficient for these variants: to call
-          a common method or be implemented independently.
     - If a primitive method changes current draw color internally,
           it restores previous one.
   - Provide methods to draw primitives:
-    - Border/Edges/Perimeter only.
-    - Full filled with a color.
-    - Only fill without border.
-    - Border and Only Fill with different colors: Trying to ensure that
-      edges and fill do not overlap as alpha transparencies would accumulate.
+    - Default: Combined Border and Only Fill with different colors.
+    - `[x]Border`: Border/Edges/Perimeter only.
+    - `[x]Filled`:Full filled with a color.
+    - `[x]FillOnly`:Only fill without border.
 
   Separately in `uCHXSDL3TypeHelpers`, there are several useful types and
   helpers for SDL data structures.
 
-  ## Drawing families:
+  ### Drawing families:
 
-  Primitives that support the three families expose three method names:
+  Primitives have two main method names (some also expose `SDL[x]` direct
+  variants):
 
-  - `Ellipse`, `Line`, `Circle`, ...: default, geometry based. SDL draws them
-    with triangles, rects or lines, so they are smooth and follow the current
-    Logical Presentation. This is the recommended choice for normal use.
-  - (legacy `SP*` subpixel rasterization names being removed by phases).
-    classic integer algorithms are adapted to the fractional offset of the
-    current Logical Presentation, so each logical pixel keeps its size and the
-    shape stays aligned with the scaled output.
-  - `FPEllipse`, `FPLine`, `FPCircle`, ...: _Full Pixel_ rasterization. The
-    classic integer algorithms draw on whole pixels. They accept `CFloat`
-    parameters for API consistency, but coordinates and sizes are rounded
-    with `RoundFloat`/`CHXSDL3Round` before drawing.
+  - Default (`Ellipse`, `Line`, `Circle`, ...):
+    - Default name methods are geometry based. SDL draws them with triangles,
+      rects or lines, and they are smooth and follow the current Logical
+      Presentation.
+    - Points, Lines and Borders are drawn with the centered-stroke
+      convention (`-0.5` offset).
 
-  `FP` and `SP` are opt-in alternatives; methods without a prefix keep the
-  geometric/default behaviour. When the input coordinates are already
-  integers, `FP` and `SP` must produce the same pixels.
+  - FP (`FPEllipse`, `FPLine`, `FPCircle`, ...):
+    - They are _Full Pixel_ rasterizations. The classic integer algorithms
+      draw on the whole-pixel grid; some primitives use fractional values as
+      subpixel offsets.
+    - Use `CFloat` parameters, but coordinates and other parameters are
+      expected to be pre-rounded to reduce overhead.
+      - `RoundCFloat`: Rounds `CFloat`/`Single` without an intermediate
+        `Int64` and autocasting to `CFloat` again. As FPC's `Round`, it
+        rounds 0.5 to the nearest even number (0.5 becomes 0);
+        `SDL_round` rounds 0.5 away from 0.
+      - `RoundRect`: Rounds a TSDL_FRect, rounding its sides' position, not
+        its values.
+
+  ### Improvements
 
   More features can be added:
 
@@ -134,44 +123,15 @@ unit ucCHXSDL3Renderer;
 
   ## ToDo:
 
-  - Complete the alternative drawing methods:
-    - Draw all with Triangles, Rectangles or Lines (default methods).
-    - `FP[x]`: classic integer algorithms with rounded coords. `FPPoint[s]`
-      exist; the ellipse family is being completed first and the rest of the
-      primitives are still pending.
-    - `SP[x]`: classic integer algorithms with subpixel adaptation. `RegPoly`
-      still needs a real implementation; `Line`, `Rect` and `Frame` now use
-      pixelated SP rasterization.
-  - Logical Presentation quirks with _Integer Algorithms_:
-    - _Points_ are drawn at subpixel position with scaled size. Lines
-      (and Rects) are 1 scaled to point thick. Filled Rects are drawn at
-      subpixel coordinates too and their size can be less than a pixel.
-    - Drawing diagonal lines with native functions apply subpixel draw,
-      so they are _smooth_ and don't draw "big" points.
-    - Drawing lines with length < 2 with `SDL_RenderLine` overdraws partially
-      2 points (and adding alpha 2 times in intersection). For vertical and
-      horizontal lines this can be fixed with `SDL_DrawFilledRect` and a
-      width or height of 1.
-  - Drawing lines with `SDL_RenderLines` (used by Rects, Quads and
-      Polygons) apply alpha 2 times in the corner points...
-      `SDL_RenderRect[s]` don't have this problem.
-  - Remember: `T[F]Rect` doesn't include `X + W` row or `Y + H` column.
   - Use `SDL_SetError` and try not to halt execution and catch
     exceptions, except in constructors that will have Exceptions.
-  - ¿Use `procedure` instead `function`? Rarely, `Result` of the
-    functions will be checked in programs... and will simplify methods
-    not trying to keep track of it.
   - Support use a texture as a target.
 
   (C) 2026 Chixpy https://github.com/Chixpy
 *)
-{$MODE ObjFPC}{$H+}{$INLINE ON}{$WARN 6058 OFF}
-{$MACRO ON}
-{.$DEFINE InvertDraw }
-{< Crazy hack: In my tests, drawing right to left or down to up lines,
-  and rects with negative width and height is %50 faster than the
-  other way. This define will force "inverted" drawing of lines and rects.
-}
+
+{$MODE ObjFPC}{$H+}{$INLINE ON}
+{$MACRO ON}{$INCLUDEPATH CHXSDL3Renderer}
 
 interface
 
@@ -181,10 +141,10 @@ uses
   uCHXSDL3TypeHelpers; // CHXSDL3engine
 
 const
-  MaxRegPolySides = 65535;
+  MaxRegPolySides = 255;
   {< Safety limit for regular polygon vertex/index generation. }
 
-  MaxRasterIterations = 1000000;
+  MaxRasterIterations = 100000;
   {< Safety limit for software rasterization loops. }
 
   ksErrorFmt = '%s(%s) %s: ';
@@ -198,11 +158,11 @@ resourcestring
   rsArrayCountDivisorFmt = ksErrorFmt + 'Count(%d) is not a multiple of %d';
 
 type
-  TCHXQuadFillKind = (qfkConvex, qfkConcave, qfkCrossed, qfkDegenerate);
-  {< Classification of a quadrilateral by `QuadFillTriangles`. }
-
   TCHXTrianglePoints = array[0..2] of TSDL_FPoint;
   {< Three points forming a triangle. Fixed array to avoid allocations. }
+
+  TCHXQuadFillKind = (qfkConvex, qfkConcave, qfkCrossed, qfkDegenerate);
+  {< Classification of a quadrilateral by `QuadFillTriangles`. }
 
   { Wrapper of SDL_Renderer and expanded to draw more primitives.
 
@@ -255,15 +215,9 @@ type
       @param(LineNumber Use `{$I %LINE%}`.)
       @param(FuncName Use `{$I %CURRENTROUTINE%}`.)
 
-      @returns(@True on invalid range. Sets `SDL_SetError`and changes`Count`
-        with its maximum possible value or `-1` if `idxFirst` is out of range.)
+      @returns(@True on valid range. Sets `SDL_SetError` and changes `Count`
+        to its maximum possible value or `-1` if `idxFirst` is out of range.)
     *)
-
-  {
-    Rect auxiliar methods
-  }
-
-    function RoundRect(const aRect : TSDL_FRect) : TSDL_FRect; inline;
 
   {
     Quad auxiliar methods
@@ -502,8 +456,9 @@ type
     Point[s]
   }
 
-    function PointRaw(const X, Y : CFloat) : Boolean; overload; inline;
-    function PointRaw(const P : TSDL_FPoint) : Boolean; overload; inline;
+    function SDLPoint(const X, Y : CFloat) : Boolean; overload; inline;
+    function SDLPoint(const P : TSDL_FPoint) : Boolean; overload; inline;
+
     function Point(const X, Y : CFloat) : Boolean; overload; inline;
     function Point(const P : TSDL_FPoint) : Boolean; overload; inline;
 
@@ -511,9 +466,10 @@ type
     function FPPoint(const P : TSDL_FPoint) : Boolean; overload; inline;
     {<< Draw a point with current draw color.
 
-      `PointRaw` calls SDL directly. `Point` applies -0.5 offset
-      (stroke-centered experiment) and delegates to `PointRaw`.
-      `FPPoint` keeps old integer-rounded raw behavior for now.
+      - `SDLPoint`: Calls SDL_RenderPoint directly.
+      - `Point`: Applies -0.5 offset (stroke-centered).
+      - `FPPoint`: Draws a point on the FP grid; expects pre-rounded
+        coordinates.
 
       @note(Renderer If Logical Presentation is used, it will draw it as
         a rect with 1 logical pixel of size.)
@@ -524,10 +480,11 @@ type
       @param(P Point coordinates.)
     }
 
-    function PointsRawUnsafe(const PArr : TSDLFPointDynArray;
+    function SDLPointsUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
-    function PointsRaw(const PArr : TSDLFPointDynArray;
+    function SDLPoints(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
+
     function PointsUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
     function Points(const PArr : TSDLFPointDynArray;
@@ -626,7 +583,7 @@ type
       Do not confuse with reflection directly around `OffsetX` and `OffsetY`.
 
       Intended as an internal helper for complex primitive generation.
-      `FPPointMirrorHV` rounds its inputs and delegates to
+      `FPPointMirrorHV` expects pre-rounded inputs.
 
       @param(X Horizontal position of the point.)
       @param(Y Vertical position of the point.)
@@ -658,7 +615,7 @@ type
         @item(`F`, `F`: `PointMirrorHV`.)
       )
 
-      `FPPointMirrorHVFilled` rounds its inputs and delegates to
+      `FPPointMirrorHVFilled` expects pre-rounded inputs.
 
       @param(X Horizontal position of the point.)
       @param(Y Vertical position of the point.)
@@ -676,9 +633,10 @@ type
     Line[s]
   }
 
-    function LineRaw(const X1, Y1, X2, Y2 : CFloat) : Boolean; overload;
-    function LineRaw(const P1, P2 : TSDL_FPoint) : Boolean; overload; inline;
-    function LineRaw(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
+    function SDLLine(const X1, Y1, X2, Y2 : CFloat) : Boolean; overload;
+    function SDLLine(const P1, P2 : TSDL_FPoint) : Boolean; overload; inline;
+    function SDLLine(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
+
     function Line(const X1, Y1, X2, Y2 : CFloat) : Boolean; overload;
     function Line(const P1, P2 : TSDL_FPoint) : Boolean; overload; inline;
     function Line(const Seg : TCHXSDLFSegment) : Boolean; overload; inline;
@@ -691,18 +649,14 @@ type
       const SkipFirst : Boolean = False) : Boolean; overload; inline;
     {<< Draw a line with current draw color.
 
-      `LineRaw` uses SDL's geometric line directly. `Line` applies a -0.5
-      offset (stroke-centered experiment) and delegates to `LineRaw`.
-      `FPLine` rasterizes a 1px pixelated line (DDA),
-      no antialiasing. `FPLine` draws a point when the length is < 1, rejects
-      `NaN`/`Inf` and lengths above `MaxRasterIterations`, uses `CHXSDL3Round`,
-      returns without drawing for invisible segments checked with
-      `GetRenderBounds`, and keeps axis-aligned lines as filled rects.
-
-      `FPLine` is Full Pixel: finite coordinates are rounded to whole pixels
-      with `CHXSDL3Round` and rounds coordinates at entry. With integer inputs
-      it produces deterministic pixelated output; invalid values and visibility
-      are handled by `FPLine`.
+      `SDLLine` uses SDL's geometric line directly (axis-aligned lines are
+      drawn as filled rects to avoid overlapping points). `Line` applies a
+      -0.5 offset (stroke-centered) and delegates to `SDLLine`.
+      `FPLine` rasterizes a 1 px line with a Zingl/Bresenham variant using
+      float error terms: it rounds `X1`, `Y1`, `X2`, `Y2` with `RoundCFloat`
+      at entry, draws axis-aligned segments as filled rects and doesn't adapt
+      to subpixels (intentional, for polygon consistency). `SkipFirst` omits
+      the first point for complex primitives.
 
       @note(Renderer Logical Presentation draws default `Line` _smooth_, with
         1 logical pixel of width. If Length < 2, 2 logical pixels will overlap
@@ -722,10 +676,11 @@ type
         complex primitives.)
     }
 
-    function LinesRawUnsafe(const PArr : TSDLFPointDynArray;
+    function SDLLinesUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
-    function LinesRaw(const PArr : TSDLFPointDynArray;
+    function SDLLines(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
+
     function LinesUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
     function Lines(const PArr : TSDLFPointDynArray;
@@ -737,9 +692,9 @@ type
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
     {<< Draw an array of concatenated lines with current draw color.
 
-      `LinesRaw` uses SDL's geometric lines directly. `Lines` applies centered
-      -0.5 offset and delegates to raw. `FPLines` draws pixelated segments
-      with `FPLine` and does not draw shared polyline vertices twice.
+      `SDLLines` uses SDL's geometric lines directly. `Lines` applies centered
+      -0.5 offset and delegates to `SDLLines`. `FPLines` draws pixelated
+      segments with `FPLine` and does not draw shared polyline vertices twice.
 
       @note(Renderer Logical Presentation draws default `Lines` _smooth_, with
         1 logical pixel of width. If Length < 2, 2 logical pixels will overlap
@@ -754,8 +709,8 @@ type
   {
     LineMirror[X]
 
-    `FP*` variants round their inputs with `RoundFloat` and rasterize with
-    integer DDA.
+    `FP*` variants rasterize with `FPLine`, which rounds the final
+    coordinates.
   }
 
     function LineMirrorH(const X1, Y1, X2, Y2, OffsetX : CFloat) : Boolean;
@@ -883,14 +838,15 @@ type
       @param(Y3 Vertical coordinate of the third point.)
     }
 
-    function TriangleFilledRawUnsafe(const PArr : TSDLFPointDynArray;
+    function SDLTriangleFilledUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean;
-    function TriangleFilledRaw(const PArr : TSDLFPointDynArray;
+    function SDLTriangleFilled(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0) : Boolean; overload;
-    function TriangleFilledRaw(const P1, P2, P3 : TSDL_FPoint) : Boolean;
+    function SDLTriangleFilled(const P1, P2, P3 : TSDL_FPoint) : Boolean;
       overload; inline;
-    function TriangleFilledRaw(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
+    function SDLTriangleFilled(const X1, Y1, X2, Y2, X3, Y3 : CFloat) : Boolean;
       overload; inline;
+
     function TriangleFilledUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt) : Boolean;
     function TriangleFilled(const PArr : TSDLFPointDynArray;
@@ -986,7 +942,7 @@ type
        different colors.
 
       `Rect` applies centered-stroke border/fill composition. `FPRect*`
-      rounds inputs before delegating to `Rect*`.
+      composes the FP border/fill methods and expects pre-rounded inputs.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -997,22 +953,23 @@ type
       @param(FillC Color for fill.)
     }
 
-    function RectBorderRaw(const aRect : TSDL_FRect) : Boolean;  overload;
-    function RectBorderRaw(const X, Y, W, H : CFloat) : Boolean; overload;
+    function SDLRectBorder(const aRect : TSDL_FRect) : Boolean;  overload;
+    function SDLRectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
       inline;
+
     function RectBorder(const aRect : TSDL_FRect) : Boolean;  overload;
     function RectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
       inline;
-
 
     function FPRectBorder(const aRect : TSDL_FRect) : Boolean; overload;
     function FPRectBorder(const X, Y, W, H : CFloat) : Boolean; overload;
       inline;
     {<< Draw an Axis Aligned Rectangle border with current color.
 
-      `RectBorderRaw` calls SDL directly. `RectBorder` applies centered-stroke
-      offset (`X/Y - 0.5`, `W/H + 1`) and delegates to `RectBorderRaw`.
-      `FPRectBorder` rounds inputs before delegating to `RectBorder`.
+      `SDLRectBorder` calls SDL directly. `RectBorder` applies centered-stroke
+      offset (`X/Y - 0.5`, `W/H + 1`) and delegates to `SDLRectBorder`.
+      `FPRectBorder` calls `SDLRectBorder` directly and expects pre-rounded
+      inputs.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -1021,11 +978,11 @@ type
       @param(H Height of the rectangle.)
     }
 
-    function RectFilledRaw(const aRect : TSDL_FRect) : Boolean; overload; inline;
-    function RectFilledRaw(const X, Y, W, H : CFloat) : Boolean; overload; inline;
+    function SDLRectFilled(const aRect : TSDL_FRect) : Boolean; overload; inline;
+    function SDLRectFilled(const X, Y, W, H : CFloat) : Boolean; overload;
+
     function RectFilled(const aRect : TSDL_FRect) : Boolean; overload; inline;
     function RectFilled(const X, Y, W, H : CFloat) : Boolean; overload; inline;
-
 
     function FPRectFilled(const aRect : TSDL_FRect) : Boolean; overload;
       inline;
@@ -1033,9 +990,9 @@ type
       inline;
     {<< Draw a filled Axis Aligned Rectangle with current color.
 
-      `RectFilledRaw` calls SDL directly. `RectFilled` stays as raw fill area
-      (no centered-stroke offset). `FPRectFilled` rounds inputs before
-      delegating to `RectFilled`.
+      `SDLRectFilled` calls SDL directly. `RectFilled` stays as the direct fill
+      area (no centered-stroke offset). `FPRectFilled` expects pre-rounded
+      inputs and also calls `SDLRectFilled`.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -1049,7 +1006,7 @@ type
       inline;
 
 
-    function FPRectFillOnly(const aRect : TSDL_FRect) : Boolean; overload;
+    function FPRectFillOnly(aRect : TSDL_FRect) : Boolean; overload;
       inline;
     function FPRectFillOnly(const X, Y, W, H : CFloat) : Boolean; overload;
       inline;
@@ -1057,7 +1014,8 @@ type
 
       `RectFillOnly` applies centered-stroke inset (`X/Y + 0.5`, `W/H - 1`),
       excludes the 1 px border and returns True when there is no inner area.
-      `FPRectFillOnly` rounds inputs before delegating to `RectFillOnly`.
+      `FPRectFillOnly` insets by 1 px, calls `SDLRectFilled` and expects
+      pre-rounded inputs.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal coordinate of the top left corner.)
@@ -1066,10 +1024,11 @@ type
       @param(H Height of the rectangle.)
     }
 
-    function RectsBorderRawUnsafe(const RArr : TSDLFRectDynArray;
+    function SDLRectsBorderUnsafe(const RArr : TSDLFRectDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
-    function RectsBorderRaw(const RArr : TSDLFRectDynArray;
+    function SDLRectsBorder(const RArr : TSDLFRectDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
+
     function RectsBorderUnsafe(const RArr : TSDLFRectDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
     function RectsBorder(const RArr : TSDLFRectDynArray;
@@ -1082,10 +1041,11 @@ type
         the array.)
     }
 
-    function RectsFilledRawUnsafe(const RArr : TSDLFRectDynArray;
+    function SDLRectsFilledUnsafe(const RArr : TSDLFRectDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
-    function RectsFilledRaw(const RArr : TSDLFRectDynArray;
+    function SDLRectsFilled(const RArr : TSDLFRectDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
+
     function RectsFilledUnsafe(const RArr : TSDLFRectDynArray;
       const idxFirst, Count : CInt) : Boolean; inline;
     function RectsFilled(const RArr : TSDLFRectDynArray;
@@ -1259,8 +1219,8 @@ type
     {<< Draw the fill of an axis-aligned frame without its two 1px borders.
 
       `BorderW` is the total band width, so the fill uses `BorderW-2`. Sides
-      `<=2` draw nothing. `FPFrameFillOnly` rounds inputs before delegating
-      to `FrameFillOnly`.
+      `<=2` draw nothing. `FPFrameFillOnly` delegates to `FrameFillOnly`
+      without rounding; it expects pre-rounded inputs.
 
       @param(aRect Rectangle to draw.)
       @param(X Horizontal position of the top left corner.)
@@ -1407,7 +1367,7 @@ type
     }
 
     function QuadFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
-      const idxFirst : CInt) : Boolean; inline;
+      const idxFirst : CInt) : Boolean;
     function QuadFillOnly(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0) : Boolean; overload;
     function QuadFillOnly(const P1, P2, P3, P4 : TSDL_FPoint) : Boolean;
@@ -1505,6 +1465,8 @@ type
 
     function PolygonFilledUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
+    function PolygonFilledScanlines(const PArr : TSDLFPointDynArray;
+      const idxFirst, Count : CInt; const LineHeight : CFloat = 1) : Boolean;
     function PolygonFilled(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 
@@ -1525,6 +1487,8 @@ type
 
     function PolygonFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
       const idxFirst, Count : CInt) : Boolean;
+    function PolygonFillOnlyScanlines(const PArr : TSDLFPointDynArray;
+      const idxFirst, Count : CInt; const LineHeight : CFloat = 1) : Boolean;
     function PolygonFillOnly(const PArr : TSDLFPointDynArray;
       const idxFirst : CInt = 0; Count : CInt = 0) : Boolean;
 
@@ -1571,7 +1535,7 @@ type
 
       @warning(Vertices will acumulate border opacity because `Lines` is used.)
 
-      @param(X Horizontal position of the enter of the polygon and it's
+      @param(X Horizontal position of the center of the polygon and it's
         circumscribed circunference.)
       @param(Y Vertical position of the center of the polygon and it's
         circumscribed circunference.)
@@ -1589,7 +1553,7 @@ type
 
       @warning(Vertices will acumulate border opacity because `Lines` is used.)
 
-      @param(X Horizontal position of the enter of the polygon and it's
+      @param(X Horizontal position of the center of the polygon and it's
         circumscribed circunference.)
       @param(Y Vertical position of the center of the polygon and it's
         circumscribed circunference.)
@@ -1603,10 +1567,10 @@ type
     {< Draw a filled regular polygon with current draw color described by
       its circumscribed circunference.
 
-      Uses raw geometry (no border offset); the centered 1 px border is drawn
+      Uses SDL geometry (no border offset); the centered 1 px border is drawn
       by the border/line path.
 
-      @param(X Horizontal position of the enter of the polygon and it's
+      @param(X Horizontal position of the center of the polygon and it's
         circumscribed circunference.)
       @param(Y Vertical position of the center of the polygon and it's
         circumscribed circunference.)
@@ -1625,7 +1589,7 @@ type
       Returns True and draws nothing when there is no fill area
       (`NSides < 3` or inset radius <= 0).
 
-      @param(X Horizontal position of the enter of the polygon and it's
+      @param(X Horizontal position of the center of the polygon and it's
         circumscribed circunference.)
       @param(Y Vertical position of the center of the polygon and it's
         circumscribed circunference.)
@@ -1661,7 +1625,7 @@ type
 
       @warning(Vertices will acumulate border opacity because `Lines` is used.)
 
-      @param(X Horizontal position of the enter of the polygon.)
+      @param(X Horizontal position of the center of the polygon.)
       @param(Y Vertical position of the center of the polygon.)
       @param(SideSize Length of its sides.)
       @param(NSides Number of sides of the polygon.)
@@ -1677,7 +1641,7 @@ type
 
       @warning(Vertices will acumulate border opacity because `Lines` is used.)
 
-      @param(X Horizontal position of the enter of the polygon.)
+      @param(X Horizontal position of the center of the polygon.)
       @param(Y Vertical position of the center of the polygon.)
       @param(SideSize Length of its sides.)
       @param(NSides Number of sides of the polygon.)
@@ -1689,7 +1653,7 @@ type
     {< Draw a filled regular polygon with current color
       described by its center and side length.
 
-      @param(X Horizontal position of the enter of the polygon.)
+      @param(X Horizontal position of the center of the polygon.)
       @param(Y Vertical position of the center of the polygon.)
       @param(SideSize Length of its sides.)
       @param(NSides Number of sides of the polygon.)
@@ -1701,7 +1665,7 @@ type
     {< Draw the fill of a regular polygon with current color
       described by its center and side length.
 
-      @param(X Horizontal position of the enter of the polygon.)
+      @param(X Horizontal position of the center of the polygon.)
       @param(Y Vertical position of the center of the polygon.)
       @param(SideSize Length of its sides.)
       @param(NSides Number of sides of the polygon.)
@@ -1757,7 +1721,7 @@ type
       full pixel rasterizer. }
 
   {
-    [SP|FP]Circle[X]: Circle / Circunference.
+    [FP]Circle[X]: Circle / Circunference.
   }
 
     procedure CircleVertices(var PArr : TSDLFPointDynArray;
@@ -1774,12 +1738,13 @@ type
     function Circle(const X, Y, R : CFloat;
       const BorderC, FillC : TSDL_FColor; const OctPoints : CInt = -1)
       : Boolean;
-    function FPCircle(X, Y, R : CFloat;
+    function FPCircle(const X, Y, R : CFloat;
       const BorderC, FillC : TSDL_FColor) : Boolean;
     {< Draw a circle and a its circunference with different colors.
 
-      `FPCircle` rounds `X`, `Y` and `R` with `RoundFloat` and rasterizes
-      with the integer pixel-circle algorithm.
+      `FPCircle` expects pre-rounded coordinates and rasterizes with the
+      integer pixel-circle algorithm adapted to Logical Presentation subpixels
+      (the fractional part of `R` is used as a subpixel offset).
 
       @param(X Horizontal position of the center of the circunference.)
       @param(Y Vertical position of the center of the circunference.)
@@ -1793,11 +1758,12 @@ type
 
     function CircleBorder(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean;
-    function FPCircleBorder(X, Y, R : CFloat) : Boolean;
+    function FPCircleBorder(const X, Y, R : CFloat) : Boolean;
     {< Draw a circunference with current color.
 
-      `FPCircleBorder` rounds `X`, `Y` and `R` with `RoundFloat` and
-      rasterizes with the integer pixel-circle algorithm.
+      `FPCircleBorder` expects pre-rounded coordinates and rasterizes with the
+      integer pixel-circle algorithm adapted to Logical Presentation subpixels
+      (the fractional part of `R` is used as a subpixel offset).
 
       @param(X Horizontal position of the center of the circunference.)
       @param(Y Vertical position of the center of the circunference.)
@@ -1806,14 +1772,15 @@ type
 
     function CircleFilled(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean; inline;
-    function FPCircleFilled(X, Y, R : CFloat) : Boolean;
+    function FPCircleFilled(const X, Y, R : CFloat) : Boolean;
     {< Draw a circle with current color.
 
       `CircleFilled` uses raw geometry (no border offset); the centered 1 px
       border is drawn by the border/line path.
 
-      `FPCircleFilled` rounds `X`, `Y` and `R` with `RoundFloat` and
-      rasterizes with the integer pixel-circle algorithm.
+      `FPCircleFilled` expects pre-rounded coordinates and rasterizes with the
+      integer pixel-circle algorithm adapted to Logical Presentation subpixels
+      (the fractional part of `R` is used as a subpixel offset).
 
       @param(X Horizontal position of the center of the circle.)
       @param(Y Vertical position of the center of the circle.)
@@ -1822,14 +1789,15 @@ type
 
     function CircleFillOnly(const X, Y, R : CFloat;
       const OctPoints : CInt = -1) : Boolean; inline;
-    function FPCircleFillOnly(X, Y, R : CFloat) : Boolean;
+    function FPCircleFillOnly(const X, Y, R : CFloat) : Boolean;
     {< Draw the fill of a circle with current color.
 
       `CircleFillOnly` insets radius by 0.5 px for a centered 1 px border
       (`R - 0.5`) and draws nothing when `RInset <= 0`.
 
-      `FPCircleFillOnly` rounds `X`, `Y` and `R` with `RoundFloat` and
-      rasterizes with the integer pixel-circle algorithm.
+      `FPCircleFillOnly` expects pre-rounded coordinates and rasterizes with
+      the integer pixel-circle algorithm adapted to Logical Presentation
+      subpixels (the fractional part of `R` is used as a subpixel offset).
 
       @param(X Horizontal position of the center of the circle.)
       @param(Y Vertical position of the center of the circle.)
@@ -1871,7 +1839,7 @@ type
     function EllipseBorder(const X, Y, RX, RY : CFloat;
       const QuadPoints : CInt = -1) : Boolean; overload;
       overload;
-    function FPEllipseBorder(X, Y, RX, RY : CFloat) : Boolean;
+    function FPEllipseBorder(const X, Y : CFloat; RX, RY : CFloat) : Boolean;
     {< Draw an Axis Aligned Ellipse border with current draw color
       described by its center and radii.
 
@@ -1884,7 +1852,7 @@ type
     function EllipseFilled(const X, Y, RX, RY : CFloat;
       const QuadPoints : CInt = -1) : Boolean; overload;
       overload;
-    function FPEllipseFilled(X, Y, RX, RY : CFloat) : Boolean;
+    function FPEllipseFilled(const X, Y : CFloat; RX, RY : CFloat) : Boolean;
     {< Draw a filled Axis Aligned Ellipse with current draw color
       described by its center and radii.
 
@@ -1899,7 +1867,7 @@ type
 
     function EllipseFillOnly(const X, Y : CFloat; RX, RY : CFloat;
       const QuadPoints : CInt = -1) : Boolean;
-    function FPEllipseFillOnly(X, Y, RX, RY : CFloat) : Boolean;
+    function FPEllipseFillOnly(const X, Y : CFloat; RX, RY : CFloat) : Boolean;
     {< Draw the fill of an Axis Aligned Ellipse with current draw color
       described by its center and radii.
 

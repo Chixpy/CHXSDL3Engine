@@ -1,5 +1,49 @@
 # ChangeLog 2026
 
+## 2026-12-13 20:56
+
+Rework FP primitives, rename SDL methods and reorganize renderer includes
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Reorganize the method declarations and update their PasDoc comments.
+- Rename `[x]Raw` methods to `SDL[x]`: `SDLPoint[s]`, `SDLLine[s]`,
+  `SDLRect[Border|Filled]`, `SDLRects[Border|Filled]` and
+  `SDLTriangleFilled`.
+- Add `PolygonFilledScanlines` and `PolygonFillOnlyScanlines`.
+- Lower `MaxRegPolySides` to 255 and `MaxRasterIterations` to 100000.
+- Include the implementation files with `{$INCLUDEPATH CHXSDL3Renderer}`
+  and drop the unused `InvertDraw` hack.
+
+### `Classes/CHXSDL3Renderer/*.inc`
+- Reorder methods by primitive family and move helpers to their unit.
+- FP methods no longer round their parameters automatically: callers are
+  expected to pre-round them with `RoundCFloat`/`RoundRect`, except `FPLine`.
+  Some rasterizers keep partial subpixel support from fractional values.
+- `FPLine` now uses an Alois Zingl/Bresenham variant with float error terms.
+- Rework polygon filling:
+  - `PolygonFilledScanlines`: even-odd scanlines with configurable
+    `LineHeight`, fitted to the default draw mode.
+  - `PolygonFillOnlyScanlines`: less overdraw; it calls the filled version.
+  - `FPPolygon[Border|Filled|FillOnly]`: vertices and spans snapped to the
+    integer grid.
+- `FPPoint[s]` alias the SDL calls; `FPRect*`, `FPFrame*` and `FPRndRect*`
+  delegate without rounding.
+- `[x]Unsafe` methods handle fewer cases and may fail silently; safe methods
+  drop some redundant checks.
+
+### `Units/uCHXSDL3TypeHelpers.pas`
+- Rename `RoundFloat` to `RoundCFloat`.
+- Move `RoundRect` here from the renderer.
+- Rename `TSDLFPointH.TruncateFloat` to `TruncateF`.
+
+### `Tests/...`
+- Update the headless pixel suites (`uPrimPixelCircle/Frame/Line/Quad`) and
+  the visual primitive tests (`TestCircle`, `TestPointMirror`, `TestRect`)
+  for the renamed helpers and new FP behavior.
+
+### `README.md`, `CheatSheet.md`
+- Refresh the documented drawing families, method names and FP semantics.
+
 ## 2026-12-10 01:02
 
 Rework polygon fills and add FP regular polygon methods.

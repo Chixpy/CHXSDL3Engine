@@ -120,8 +120,8 @@ begin
   CheckFrameEqual(A, B, 'FPPointMirrorHVFilled == FPLine rect');
 
   // Fractional inputs are rounded before drawing.
-  Xr := RoundFloat(10.4); Yr := RoundFloat(20.6);
-  OXr := RoundFloat(100.4); OYr := RoundFloat(80.6);
+  Xr := RoundCFloat(10.4); Yr := RoundCFloat(20.6);
+  OXr := RoundCFloat(100.4); OYr := RoundCFloat(80.6);
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPPointMirrorH(10.4, 20.6, 100.4),
@@ -164,9 +164,9 @@ begin
   CheckFrameEqual(A, B, 'FPPointMirrorHVFilled fractional rounding');
 
   // Line mirrors: fractional inputs are rounded before drawing.
-  X1r := RoundFloat(5.4); Y1r := RoundFloat(5.6);
-  X2r := RoundFloat(10.4); Y2r := RoundFloat(10.6);
-  OYr := RoundFloat(100.6);
+  X1r := RoundCFloat(5.4); Y1r := RoundCFloat(5.6);
+  X2r := RoundCFloat(10.4); Y2r := RoundCFloat(10.6);
+  OYr := RoundCFloat(100.6);
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPLineMirrorH(5.4, 5.6, 10.4, 10.6, 100.4),
