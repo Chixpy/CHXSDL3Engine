@@ -223,7 +223,15 @@ end;
 function cCHXSDL3Renderer.FPPointsUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst, Count : CInt) : Boolean;
 begin
-  Result := SDLPointsUnsafe(PArr, idxFirst, Count);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := SDLPointsUnsafe(PArr, idxFirst, Count);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPPoints(const PArr : TSDLFPointDynArray;

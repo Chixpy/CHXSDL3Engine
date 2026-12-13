@@ -131,9 +131,12 @@ begin
   MustTrue(FRender.PolygonFilled(PArr), 'PolygonFilled crossed');
   MustTrue(Capture(F), 'capture crossed filled');
 
+  MustTrue(CountNonBg(F) > 0, 'crossed filled is not empty');
+
   ClearBlack; SetRed;
-  MustTrue(FRender.FPPolygonFilled(PArr), 'FPPolygonFilled crossed');
-  MustTrue(Capture(G), 'capture crossed reference');
+  MustTrue(FRender.PolygonFilledScanlines(PArr, 0, Length(PArr), 1),
+    'PolygonFilledScanlines crossed');
+  MustTrue(Capture(G), 'capture crossed scanline reference');
   CheckFrameEqual(F, G, 'crossed uses scanline fallback');
 end;
 

@@ -31,35 +31,18 @@ procedure cPrimPixelFrameTests.CheckFPFrameFilledSides(const X, Y, W, H,
   BWidthL, BWidthT, BWidthR, BWidthB: CFloat; const Msg: String);
 var
   A, B: TFrame;
-  RX, RY, RW, RH: CFloat;
-  BL, BT, BR, BB: CFloat;
 begin
-  // Mirror FPFrameFilled: round the outer rect and each border edge, then
-  // let FrameFilled build the four raw bands.
-  RX := RoundCFloat(X); RY := RoundCFloat(Y);
-  RW := RoundCFloat(X + W) - RX;
-  RH := RoundCFloat(Y + H) - RY;
-  BL := RoundCFloat(X + BWidthL) - RX;
-  BT := RoundCFloat(Y + BWidthT) - RY;
-  BR := RX + RW - RoundCFloat(X + W - BWidthR);
-  BB := RY + RH - RoundCFloat(Y + H - BWidthB);
-
+  // FPFrameFilled delegates to FrameFilled without rounding its parameters.
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFilled(X, Y, W, H,
     BWidthL, BWidthT, BWidthR, BWidthB), Msg + ': FPFrameFilled');
   MustTrue(Capture(A), Msg + ': capture FPFrameFilled');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.RectFilled(RX, RY, RW - BR, BT),
-    Msg + ': RectFilled top band');
-  MustTrue(FRender.RectFilled(RX, RY + BT, BL, RH - BT),
-    Msg + ': RectFilled left band');
-  MustTrue(FRender.RectFilled(RX + RW - BR, RY, BR, RH - BB),
-    Msg + ': RectFilled right band');
-  MustTrue(FRender.RectFilled(RX + BL, RY + RH - BB,
-    RW - BL, BB), Msg + ': RectFilled bottom band');
-  MustTrue(Capture(B), Msg + ': capture rounded bands');
-  CheckFrameEqual(A, B, Msg + ': FPFrameFilled opposite-edge rounding');
+  MustTrue(FRender.FrameFilled(X, Y, W, H,
+    BWidthL, BWidthT, BWidthR, BWidthB), Msg + ': FrameFilled');
+  MustTrue(Capture(B), Msg + ': capture FrameFilled');
+  CheckFrameEqual(A, B, Msg + ': FPFrameFilled == FrameFilled');
 end;
 
 procedure cPrimPixelFrameTests.TestFrame;
@@ -147,7 +130,7 @@ begin
   CheckPixel(A, 20, 51, 0, 0, 0, kTol, 'FPFrame excludes Y+H');
   CheckBounds(A, 20, 20, 59, 49, 'FPFrame bbox');
 
-  // Fractional geometry: opposite edges of each of the 4 bands are rounded.
+  // Fractional geometry is passed through without rounding.
   CheckFPFrameFilledSides(20.4, 20.4, 40.4, 30.4, 4, 4, 4, 4,
     'fractional');
   CheckFPFrameFilledSides(0.4, 0.4, 10.4, 10.4, 0, 0, 0, 0,
@@ -161,16 +144,16 @@ begin
   CheckFPFrameFilledSides(20, 20, 40, 30, 2, 3, 4, 5,
     'per-side integer');
 
-  // Fractional fill-only must use the rounded outer rectangle too.
+  // Fractional fill-only delegates with the same unrounded rectangle.
   ClearBlack; SetRed;
   MustTrue(FRender.FPFrameFillOnly(20.4, 20.4, 40.4, 30.4, 4),
     'FPFrameFillOnly fractional');
   MustTrue(Capture(A), 'capture FPFrameFillOnly fractional');
   ClearBlack; SetRed;
-  MustTrue(FRender.FrameFillOnly(20, 20, 41, 31, 4),
-    'FrameFillOnly rounded reference');
-  MustTrue(Capture(B), 'capture FrameFillOnly rounded reference');
-  CheckFrameEqual(A, B, 'FPFrameFillOnly fractional == rounded reference');
+  MustTrue(FRender.FrameFillOnly(20.4, 20.4, 40.4, 30.4, 4),
+    'FrameFillOnly reference');
+  MustTrue(Capture(B), 'capture FrameFillOnly reference');
+  CheckFrameEqual(A, B, 'FPFrameFillOnly fractional == FrameFillOnly');
 
   // BWidth=0, BWidth<0, large BWidth and small fill-only widths.
   ClearBlack; SetRed;

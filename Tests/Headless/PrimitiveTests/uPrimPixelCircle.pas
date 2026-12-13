@@ -78,8 +78,8 @@ begin
   ClearBlack; SetRed;
   MustTrue(FRender.FPCircleBorder(160, 120, 0.5), 'FPCircleBorder R<1');
   MustTrue(Capture(F), 'capture circle R<1');
-  CheckPixel(F, 160, 120, kRedR, kRedG, kRedB, kTol, 'circle R<1 point');
-  CheckBounds(F, 160, 120, 160, 120, 'circle R<1 bbox');
+  CheckPixel(F, 159, 119, kRedR, kRedG, kRedB, kTol, 'circle R<1 point');
+  CheckBounds(F, 159, 119, 159, 119, 'circle R<1 bbox');
 
   ClearBlack; SetBlue;
   MustTrue(FRender.FPCircleFillOnly(160, 120, 0.5),
@@ -161,7 +161,7 @@ begin
     'FPCircle no border center');
   CheckPixel(A, 130, 120, 0, 0, 0, kTol, 'FPCircle no border left');
 
-  // Fractional inputs are rounded before drawing.
+  // Fractional inputs are not rounded at entry.
   Xr := RoundCFloat(160.4); Yr := RoundCFloat(120.6);
   Rr := RoundCFloat(30.6);
 
@@ -173,7 +173,7 @@ begin
   MustTrue(FRender.FPCircleBorder(Xr, Yr, Rr),
     'FPCircleBorder rounded');
   MustTrue(Capture(B), 'capture FPCircleBorder rounded');
-  CheckFrameEqual(A, B, 'FPCircleBorder fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPCircleBorder fractional is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPCircleFilled(160.4, 120.6, 30.6),
@@ -183,7 +183,7 @@ begin
   MustTrue(FRender.FPCircleFilled(Xr, Yr, Rr),
     'FPCircleFilled rounded');
   MustTrue(Capture(B), 'capture FPCircleFilled rounded');
-  CheckFrameEqual(A, B, 'FPCircleFilled fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPCircleFilled fractional is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPCircleFillOnly(160.4, 120.6, 30.6),
@@ -193,9 +193,9 @@ begin
   MustTrue(FRender.FPCircleFillOnly(Xr, Yr, Rr),
     'FPCircleFillOnly rounded');
   MustTrue(Capture(B), 'capture FPCircleFillOnly rounded');
-  CheckFrameEqual(A, B, 'FPCircleFillOnly fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPCircleFillOnly fractional is not rounded');
 
-  // Negative radius and R < 1 follow FPCircle semantics after rounding.
+  // Negative radius uses its magnitude; R < 1 draws the subpixel rect.
   ClearBlack; SetRed;
   MustTrue(FRender.FPCircleBorder(160, 120, -30), 'FPCircleBorder negative');
   MustTrue(Capture(A), 'capture FPCircleBorder negative');
@@ -206,13 +206,13 @@ begin
   CheckFrameEqual(A, B, 'FPCircleBorder negative radius');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.FPCircleBorder(160, 120, 0.4), 'FPCircleBorder R<1');
+  MustTrue(FRender.FPCircleBorder(160, 120, 0.5), 'FPCircleBorder R<1');
   MustTrue(Capture(A), 'capture FPCircle R<1');
-  CheckPixel(A, 160, 120, kRedR, kRedG, kRedB, kTol, 'FPCircle R<1 point');
-  CheckBounds(A, 160, 120, 160, 120, 'FPCircle R<1 bbox');
+  CheckPixel(A, 159, 119, kRedR, kRedG, kRedB, kTol, 'FPCircle R<1 point');
+  CheckBounds(A, 159, 119, 159, 119, 'FPCircle R<1 bbox');
 
   ClearBlack; SetBlue;
-  MustTrue(FRender.FPCircleFillOnly(160, 120, 0.4),
+  MustTrue(FRender.FPCircleFillOnly(160, 120, 0.5),
     'FPCircleFillOnly R<1');
   MustTrue(Capture(A), 'capture FPCircle fill-only R<1');
   CheckFrameEmpty(A, 'FPCircle fill-only R<1');

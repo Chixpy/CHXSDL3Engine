@@ -203,6 +203,7 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
+  if R < 0 then Exit(FPCircleBorder(X, Y, -R));
   if R < 1 then Exit(FPRectFilled(X - R, Y - R, R + R, R + R));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -272,6 +273,7 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
+  if R < 0 then Exit(FPCircleFilled(X, Y, -R));
   if InRange(R, -1, 1) then Exit(FPRectFilled(X - R, Y - R, R + R, R + R));
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)
@@ -347,6 +349,7 @@ var
   FracR : CFloat; // Subpixel Radius Offset.
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
+  if R < 0 then Exit(FPCircleFillOnly(X, Y, -R));
   if R < 1 then Exit(True); // Nothing to fill
 
   if GetRenderBounds(MinX, MinY, MaxX, MaxY)

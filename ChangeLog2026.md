@@ -1,5 +1,41 @@
 # ChangeLog 2026
 
+## 2026-12-13 23:32
+
+Harden Unsafe methods and adapt headless tests
+
+### `Classes/CHXSDL3Renderer/*.inc`
+- Add RELEASE-only exception capture to every `*Unsafe` method, with basic
+  `Count` handling where it applies.
+- Restore the pushed draw color when an exception is captured after
+  `PushDrawColor`.
+- Normalize the pre-existing unconditional `try..except` in `FPLinesUnsafe`
+  and `SegmentsUnsafe` to RELEASE only; fix `FPLinesUnsafe` using an
+  uninitialized result.
+- Fix `FPCircle*` to use the radius magnitude for negative radii.
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Update existing documentation for `FPLine` limits and visibility,
+  `*Unsafe` behavior, `RoundCFloat`/`RoundRect` and the `SDL[x]` family.
+
+### `Tests/Headless/run_tests.sh`
+- Add `--no-fail-fast` to run every suite and report all failures; the
+  default remains fail-fast.
+
+### `Tests/Headless/PrimitiveTests/*.pas`
+- Adapt Line/Rect/Frame/Circle/Ellipse/Polygon expectations to FP methods no
+  longer rounding parameters, partial subpixel support and the reworked
+  polygon scanline fill.
+- Add `CheckFrameNotEqual`.
+- Fix `FPEllipseInRect` subpixel bounding boxes and the crossed-polygon
+  fallback reference.
+
+### `CheatSheet.md`
+- Remove the retired SP family, rename `Raw` methods to `SDL[x]`, refresh FP
+  semantics and type-helper entries.
+
+All headless suites pass and the visual test programs compile.
+
 ## 2026-12-13 20:56
 
 Rework FP primitives, rename SDL methods and reorganize renderer includes

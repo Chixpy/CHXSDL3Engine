@@ -119,7 +119,7 @@ begin
   MustTrue(Capture(B), 'capture HV filled reference');
   CheckFrameEqual(A, B, 'FPPointMirrorHVFilled == FPLine rect');
 
-  // Fractional inputs are rounded before drawing.
+  // Fractional inputs are not rounded at entry.
   Xr := RoundCFloat(10.4); Yr := RoundCFloat(20.6);
   OXr := RoundCFloat(100.4); OYr := RoundCFloat(80.6);
 
@@ -131,17 +131,17 @@ begin
   MustTrue(FRender.FPPointMirrorH(Xr, Yr, OXr),
     'FPPointMirrorH rounded');
   MustTrue(Capture(B), 'capture FPPointMirrorH rounded');
-  CheckFrameEqual(A, B, 'FPPointMirrorH fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPPointMirrorH fractional is not rounded');
 
   ClearBlack; SetRed;
-  MustTrue(FRender.FPPointMirrorV(10.4, 20.6, 100.4),
+  MustTrue(FRender.FPPointMirrorV(10.4, 20.4, 100.6),
     'FPPointMirrorV fractional');
   MustTrue(Capture(A), 'capture FPPointMirrorV fractional');
   ClearBlack; SetRed;
-  MustTrue(FRender.FPPointMirrorV(Xr, Yr, OXr),
-    'FPPointMirrorV rounded');
+  MustTrue(FRender.FPPointMirrorV(RoundCFloat(10.4), RoundCFloat(20.4),
+    RoundCFloat(100.6)), 'FPPointMirrorV rounded');
   MustTrue(Capture(B), 'capture FPPointMirrorV rounded');
-  CheckFrameEqual(A, B, 'FPPointMirrorV fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPPointMirrorV fractional is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPPointMirrorHV(10.4, 20.6, 100.4, 80.6),
@@ -151,7 +151,7 @@ begin
   MustTrue(FRender.FPPointMirrorHV(Xr, Yr, OXr, OYr),
     'FPPointMirrorHV rounded');
   MustTrue(Capture(B), 'capture FPPointMirrorHV rounded');
-  CheckFrameEqual(A, B, 'FPPointMirrorHV fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPPointMirrorHV fractional is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPPointMirrorHVFilled(10.4, 20.6, True, True, 100.4, 80.6),
@@ -161,7 +161,7 @@ begin
   MustTrue(FRender.FPPointMirrorHVFilled(Xr, Yr, True, True, OXr, OYr),
     'FPPointMirrorHVFilled rounded');
   MustTrue(Capture(B), 'capture FPPointMirrorHVFilled rounded');
-  CheckFrameEqual(A, B, 'FPPointMirrorHVFilled fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPPointMirrorHVFilled fractional is not rounded');
 
   // Line mirrors: fractional inputs are rounded before drawing.
   X1r := RoundCFloat(5.4); Y1r := RoundCFloat(5.6);
@@ -176,7 +176,7 @@ begin
   MustTrue(FRender.FPLineMirrorH(X1r, Y1r, X2r, Y2r, OXr),
     'FPLineMirrorH rounded');
   MustTrue(Capture(B), 'capture FPLineMirrorH rounded');
-  CheckFrameEqual(A, B, 'FPLineMirrorH fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPLineMirrorH fractional is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPLineMirrorV(5.4, 5.6, 10.4, 10.6, 100.4),
@@ -186,7 +186,7 @@ begin
   MustTrue(FRender.FPLineMirrorV(X1r, Y1r, X2r, Y2r, OXr),
     'FPLineMirrorV rounded');
   MustTrue(Capture(B), 'capture FPLineMirrorV rounded');
-  CheckFrameEqual(A, B, 'FPLineMirrorV fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPLineMirrorV fractional is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPLineMirrorHV(5.4, 5.6, 10.4, 10.6, 100.4, 100.6),
@@ -196,7 +196,7 @@ begin
   MustTrue(FRender.FPLineMirrorHV(X1r, Y1r, X2r, Y2r, OXr, OYr),
     'FPLineMirrorHV rounded');
   MustTrue(Capture(B), 'capture FPLineMirrorHV rounded');
-  CheckFrameEqual(A, B, 'FPLineMirrorHV fractional rounding');
+  CheckFrameNotEqual(A, B, 'FPLineMirrorHV fractional is not rounded');
 
   // Known pixels for the new point/line mirror variants.
   ClearBlack; SetRed;

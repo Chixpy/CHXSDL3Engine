@@ -54,7 +54,7 @@ begin
   MustTrue(FRender.FPEllipseBorder(Xr, Yr, RXr, RYr),
     Msg + ': FP border rounded');
   MustTrue(Capture(B), Msg + ': capture FP border rounded');
-  CheckFrameEqual(A, B, Msg + ': border rounding');
+  CheckFrameNotEqual(A, B, Msg + ': border is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseFilled(X, Y, RX, RY), Msg + ': FP filled');
@@ -63,7 +63,7 @@ begin
   MustTrue(FRender.FPEllipseFilled(Xr, Yr, RXr, RYr),
     Msg + ': FP filled rounded');
   MustTrue(Capture(B), Msg + ': capture FP filled rounded');
-  CheckFrameEqual(A, B, Msg + ': filled rounding');
+  CheckFrameNotEqual(A, B, Msg + ': filled is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseFillOnly(X, Y, RX, RY),
@@ -73,7 +73,7 @@ begin
   MustTrue(FRender.FPEllipseFillOnly(Xr, Yr, RXr, RYr),
     Msg + ': FP fill-only rounded');
   MustTrue(Capture(B), Msg + ': capture FP fill-only rounded');
-  CheckFrameEqual(A, B, Msg + ': fill-only rounding');
+  CheckFrameNotEqual(A, B, Msg + ': fill-only is not rounded');
 end;
 
 procedure cPrimPixelEllipseTests.CheckFPRoundingInRect(
@@ -93,7 +93,7 @@ begin
   MustTrue(FRender.FPEllipseInRectBorder(Xr, Yr, Wr, Hr),
     Msg + ': FP border rounded');
   MustTrue(Capture(B), Msg + ': capture FP border rounded');
-  CheckFrameEqual(A, B, Msg + ': border rounding');
+  CheckFrameNotEqual(A, B, Msg + ': border is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseInRectFilled(X, Y, W, H),
@@ -103,7 +103,7 @@ begin
   MustTrue(FRender.FPEllipseInRectFilled(Xr, Yr, Wr, Hr),
     Msg + ': FP filled rounded');
   MustTrue(Capture(B), Msg + ': capture FP filled rounded');
-  CheckFrameEqual(A, B, Msg + ': filled rounding');
+  CheckFrameNotEqual(A, B, Msg + ': filled is not rounded');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseInRectFillOnly(X, Y, W, H),
@@ -113,7 +113,7 @@ begin
   MustTrue(FRender.FPEllipseInRectFillOnly(Xr, Yr, Wr, Hr),
     Msg + ': FP fill-only rounded');
   MustTrue(Capture(B), Msg + ': capture FP fill-only rounded');
-  CheckFrameEqual(A, B, Msg + ': fill-only rounding');
+  CheckFrameNotEqual(A, B, Msg + ': fill-only is not rounded');
 end;
 
 {
@@ -391,10 +391,10 @@ begin
   MustTrue(Capture(F), 'capture in-rect border');
   CheckPixel(F, 130, 70, 0, 0, 0, kTol, 'in-rect center empty');
   CheckPixel(F, 100, 70, kRedR, kRedG, kRedB, kTol, 'in-rect left');
-  CheckPixel(F, 160, 70, kRedR, kRedG, kRedB, kTol, 'in-rect right');
+  CheckPixel(F, 161, 70, kRedR, kRedG, kRedB, kTol, 'in-rect right');
   CheckPixel(F, 130, 50, kRedR, kRedG, kRedB, kTol, 'in-rect top');
-  CheckPixel(F, 130, 90, kRedR, kRedG, kRedB, kTol, 'in-rect bottom');
-  CheckBounds(F, 100, 50, 160, 90, 'in-rect border bbox');
+  CheckPixel(F, 130, 91, kRedR, kRedG, kRedB, kTol, 'in-rect bottom');
+  CheckBounds(F, 100, 50, 161, 91, 'in-rect border bbox');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseInRectFilled(100, 50, 61, 41),
@@ -402,14 +402,14 @@ begin
   MustTrue(Capture(F), 'capture in-rect filled');
   CheckPixel(F, 130, 70, kRedR, kRedG, kRedB, kTol, 'in-rect center filled');
   CheckPixel(F, 100, 70, kRedR, kRedG, kRedB, kTol, 'in-rect filled left');
-  CheckPixel(F, 160, 70, kRedR, kRedG, kRedB, kTol, 'in-rect filled right');
+  CheckPixel(F, 161, 70, kRedR, kRedG, kRedB, kTol, 'in-rect filled right');
   CheckPixel(F, 130, 50, kRedR, kRedG, kRedB, kTol, 'in-rect filled top');
-  CheckPixel(F, 130, 90, kRedR, kRedG, kRedB, kTol, 'in-rect filled bottom');
+  CheckPixel(F, 130, 91, kRedR, kRedG, kRedB, kTol, 'in-rect filled bottom');
   CheckPixel(F, 99, 70, 0, 0, 0, kTol, 'in-rect outside left');
-  CheckPixel(F, 161, 70, 0, 0, 0, kTol, 'in-rect outside right');
+  CheckPixel(F, 162, 70, 0, 0, 0, kTol, 'in-rect outside right');
   CheckPixel(F, 130, 49, 0, 0, 0, kTol, 'in-rect outside top');
-  CheckPixel(F, 130, 91, 0, 0, 0, kTol, 'in-rect outside bottom');
-  CheckBounds(F, 100, 50, 160, 90, 'in-rect filled bbox');
+  CheckPixel(F, 130, 92, 0, 0, 0, kTol, 'in-rect outside bottom');
+  CheckBounds(F, 100, 50, 161, 91, 'in-rect filled bbox');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseInRectBorder(100, 50, 61, 41),
@@ -422,19 +422,18 @@ begin
     'in-rect fill-only center');
   CheckPixel(F, 100, 70, kRedR, kRedG, kRedB, kTol,
     'in-rect fill-only left border');
-  CheckPixel(F, 160, 70, kRedR, kRedG, kRedB, kTol,
+  CheckPixel(F, 161, 70, kRedR, kRedG, kRedB, kTol,
     'in-rect fill-only right border');
   CheckPixel(F, 130, 50, kRedR, kRedG, kRedB, kTol,
     'in-rect fill-only top border');
-  CheckPixel(F, 130, 90, kRedR, kRedG, kRedB, kTol,
+  CheckPixel(F, 130, 91, kRedR, kRedG, kRedB, kTol,
     'in-rect fill-only bottom border');
   CheckPixel(F, 130, 51, kBlueR, kBlueG, kBlueB, kTol,
     'in-rect fill-only inside top');
   CheckPixel(F, 130, 89, kBlueR, kBlueG, kBlueB, kTol,
     'in-rect fill-only inside bottom');
 
-  // Even diameter: center and radii are rounded to integers, so the
-  // ellipse spans one pixel more than the subpixel version.
+  // Even diameter: center and radii are integers.
   ClearBlack; SetRed;
   MustTrue(FRender.FPEllipseInRectBorder(100, 50, 60, 40),
     'even in-rect border');
@@ -457,13 +456,13 @@ begin
   MustTrue(Capture(F), 'capture negative in-rect border');
   CheckAnyPixel(F, 100, 69, 100, 70, kRedR, kRedG, kRedB, kTol,
     'negative in-rect left');
-  CheckAnyPixel(F, 160, 69, 160, 70, kRedR, kRedG, kRedB, kTol,
+  CheckAnyPixel(F, 161, 69, 161, 70, kRedR, kRedG, kRedB, kTol,
     'negative in-rect right');
   CheckAnyPixel(F, 129, 50, 130, 50, kRedR, kRedG, kRedB, kTol,
     'negative in-rect top');
-  CheckAnyPixel(F, 129, 90, 130, 90, kRedR, kRedG, kRedB, kTol,
+  CheckAnyPixel(F, 129, 91, 130, 91, kRedR, kRedG, kRedB, kTol,
     'negative in-rect bottom');
-  CheckBounds(F, 100, 50, 160, 90,
+  CheckBounds(F, 100, 50, 161, 91,
     'negative in-rect border bbox');
 end;
 

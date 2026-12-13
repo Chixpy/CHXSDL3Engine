@@ -212,7 +212,10 @@ Omitted:
      - `FPLine`: Zingl/Bresenham variant with float error terms; rounds
        `X1,Y1,X2,Y2` at entry with `RoundCFloat`; no subpixel adaptation
        (intentional, for polygon consistency); axis-aligned segments as
-       filled rects; `SkipFirst` omits the first point.
+       filled rects; rejects lengths above `MaxRasterIterations`; skips
+       segments outside `GetRenderBounds`; `SkipFirst` omits the first point.
+     - `*Unsafe`: skip most range validation; in RELEASE builds they capture
+       exceptions and return False (in DEBUG they propagate).
      - `SDLLines`: direct SDL polyline; `Lines` applies the -0.5 offset.
      - `FPLines`: draws with `FPLine` and does not draw shared vertices twice.
      - `FPPoint`/`FPPoints`: aliases of the SDL calls; expect pre-rounded

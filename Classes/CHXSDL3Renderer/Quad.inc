@@ -138,26 +138,43 @@ end;
 
 function cCHXSDL3Renderer.QuadUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
+var
+  Pushed : Boolean;
 begin
-  Result := PushDrawColor(FillC);
+  Pushed := False;
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := PushDrawColor(FillC);
+    if not Result then Exit(False);
+    Pushed := True;
 
-  if BorderC = FillC then
-  begin
-    Result := QuadFilledUnsafe(PArr, idxFirst)
-      and Result;
-    Exit(PopDrawColor and Result);
+    if BorderC = FillC then
+    begin
+      Result := QuadFilledUnsafe(PArr, idxFirst)
+        and Result;
+      Exit(PopDrawColor and Result);
+    end;
+
+    if FillC.A > 0 then
+      Result := QuadFillOnlyUnsafe(PArr, idxFirst)
+        and Result;
+
+    if BorderC.A > 0 then
+      Result := SetDrawColor(BorderC) // Don't Push
+        and QuadBorderUnsafe(PArr, idxFirst)
+        and Result;
+
+    Result := PopDrawColor and Result;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do
+    begin
+      if Pushed then PopDrawColor;
+      Result := False;
+    end;
   end;
-
-  if FillC.A > 0 then
-    Result := QuadFillOnlyUnsafe(PArr, idxFirst)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and QuadBorderUnsafe(PArr, idxFirst)
-      and Result;
-
-  Result := PopDrawColor and Result;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.Quad(const PArr : TSDLFPointDynArray;
@@ -210,7 +227,15 @@ end;
 function cCHXSDL3Renderer.QuadBorderUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
 begin
-  Result := PolygonBorderUnsafe(PArr, idxFirst, 4);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := PolygonBorderUnsafe(PArr, idxFirst, 4);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.QuadBorder(const PArr : TSDLFPointDynArray;
@@ -258,12 +283,20 @@ var
   Kind : TCHXQuadFillKind;
   TriCount : CInt;
 begin
-  TriCount := QuadFillTriangles(PArr, idxFirst, Tri1, Tri2, Kind);
-  if TriCount = 0 then Exit(True); // Degenerate quad: nothing to fill.
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    TriCount := QuadFillTriangles(PArr, idxFirst, Tri1, Tri2, Kind);
+    if TriCount = 0 then Exit(True); // Degenerate quad: nothing to fill.
 
-  Result := SDLTriangleFilled(Tri1[0], Tri1[1], Tri1[2]);
-  if TriCount > 1 then
-    Result := SDLTriangleFilled(Tri2[0], Tri2[1], Tri2[2]) and Result;
+    Result := SDLTriangleFilled(Tri1[0], Tri1[1], Tri1[2]);
+    if TriCount > 1 then
+      Result := SDLTriangleFilled(Tri2[0], Tri2[1], Tri2[2]) and Result;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.QuadFilled(const PArr : TSDLFPointDynArray;
@@ -334,6 +367,9 @@ var
   Area2, InArea2, Len, Den, T : CFloat;
   i, aPrev : CInt;
 begin
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
   TriCount := QuadFillTriangles(PArr, idxFirst, Tri1, Tri2, Kind);
 
   // Crossed quad: the two lobes only share the crossing point, so each
@@ -410,6 +446,11 @@ begin
   Result := SDLTriangleFilled(Tri1[0], Tri1[1], Tri1[2]);
   if TriCount > 1 then
     Result := SDLTriangleFilled(Tri2[0], Tri2[1], Tri2[2]) and Result;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.QuadFillOnly(const PArr : TSDLFPointDynArray;
@@ -453,26 +494,43 @@ end;
 
 function cCHXSDL3Renderer.FPQuadUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
+var
+  Pushed : Boolean;
 begin
-  Result := PushDrawColor(FillC);
+  Pushed := False;
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := PushDrawColor(FillC);
+    if not Result then Exit(False);
+    Pushed := True;
 
-  if BorderC = FillC then
-  begin
-    Result := FPQuadFilledUnsafe(PArr, idxFirst)
-      and Result;
-    Exit(PopDrawColor and Result);
+    if BorderC = FillC then
+    begin
+      Result := FPQuadFilledUnsafe(PArr, idxFirst)
+        and Result;
+      Exit(PopDrawColor and Result);
+    end;
+
+    if FillC.A > 0 then
+      Result := FPQuadFillOnlyUnsafe(PArr, idxFirst)
+        and Result;
+
+    if BorderC.A > 0 then
+      Result := SetDrawColor(BorderC) // Don't Push
+        and FPQuadBorderUnsafe(PArr, idxFirst)
+        and Result;
+
+    Result := PopDrawColor and Result;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do
+    begin
+      if Pushed then PopDrawColor;
+      Result := False;
+    end;
   end;
-
-  if FillC.A > 0 then
-    Result := FPQuadFillOnlyUnsafe(PArr, idxFirst)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and FPQuadBorderUnsafe(PArr, idxFirst)
-      and Result;
-
-  Result := PopDrawColor and Result;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPQuad(const PArr : TSDLFPointDynArray;
@@ -525,7 +583,15 @@ end;
 function cCHXSDL3Renderer.FPQuadBorderUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
 begin
-  Result := FPPolygonBorderUnsafe(PArr, idxFirst, 4);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := FPPolygonBorderUnsafe(PArr, idxFirst, 4);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPQuadBorder(const PArr : TSDLFPointDynArray;
@@ -569,7 +635,15 @@ end;
 function cCHXSDL3Renderer.FPQuadFilledUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
 begin
-  Result := FPPolygonFilledUnsafe(PArr, idxFirst, 4);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := FPPolygonFilledUnsafe(PArr, idxFirst, 4);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPQuadFilled(const PArr : TSDLFPointDynArray;
@@ -614,7 +688,15 @@ end;
 function cCHXSDL3Renderer.FPQuadFillOnlyUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
 begin
-  Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, 4);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, 4);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPQuadFillOnly(const PArr : TSDLFPointDynArray;

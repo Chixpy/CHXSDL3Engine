@@ -58,7 +58,18 @@ end;
 function cCHXSDL3Renderer.SDLLinesUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst, Count : CInt) : Boolean;
 begin
-  Result := SDL_RenderLines(SDLRenderer, @PArr[idxFirst], Count)
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    if Count < 0 then Exit(False);
+    if Count = 0 then Exit(True);
+
+    Result := SDL_RenderLines(SDLRenderer, @PArr[idxFirst], Count);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.SDLLines(const PArr : TSDLFPointDynArray;
@@ -102,14 +113,25 @@ var
   TmpArr : TSDLFPointDynArray;
   i : Integer;
 begin
-  SetLength(TmpArr, Count);
-  for i := 0 to High(TmpArr) do
-  begin
-    TmpArr[i].X := PArr[i + idxFirst].X - 0.5;
-    TmpArr[i].Y := PArr[i + idxFirst].Y - 0.5;
-  end;
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    if Count < 0 then Exit(False);
+    if Count = 0 then Exit(True);
 
-  Result := SDLLinesUnsafe(TmpArr, 0, Count)
+    SetLength(TmpArr, Count);
+    for i := 0 to High(TmpArr) do
+    begin
+      TmpArr[i].X := PArr[i + idxFirst].X - 0.5;
+      TmpArr[i].Y := PArr[i + idxFirst].Y - 0.5;
+    end;
+
+    Result := SDLLinesUnsafe(TmpArr, 0, Count);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.Lines(const PArr : TSDLFPointDynArray;
@@ -179,10 +201,28 @@ function cCHXSDL3Renderer.FPLine(const X1, Y1, X2, Y2 : CFloat;
 }
 var
   RX1, RY1, RX2, RY2, dX, dY, sX, sY, err, e2 : CFloat;
+  MinX, MinY, MaxX, MaxY : CFloat;
 begin
   // Note: Don't implement subpixel adaptation for polygon consistency.
   RX1:= RoundCFloat(X1); RY1:= RoundCFloat(Y1);
   RX2:= RoundCFloat(X2); RY2:= RoundCFloat(Y2);
+
+  // Check the length before initializing the Bresenham error terms.
+  dX := RX2 - RX1;
+  dY := RY2 - RY1;
+  if (Abs(dX) > MaxRasterIterations) or (Abs(dY) > MaxRasterIterations) then
+  begin
+    SDL_SetError('%s(%s) %s: Line size(%f, %f) > %d',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+      Abs(dX), Abs(dY), MaxRasterIterations]);
+    Exit(False);
+  end;
+
+  // Skip segments completely outside the visible area.
+  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
+    and ((Max(RX1, RX2) < MinX) or (Min(RX1, RX2) > MaxX)
+      or (Max(RY1, RY2) < MinY) or (Min(RY1, RY2) > MaxY)) then
+    Exit(True);
 
   // Vertical lines
   //
@@ -213,7 +253,7 @@ begin
 
   Result := True;
 
-  dX := Int(RX2 - RX1);  dY := Int(RY2 - RY1);
+  dX := Int(dX);  dY := Int(dY);
   sX := Sign(dX); sY := Sign(dY);
   dX := Abs(dX);  dY := -Abs(dY); err := dX + dY;
 
@@ -271,22 +311,24 @@ function cCHXSDL3Renderer.FPLinesUnsafe(const PArr : TSDLFPointDynArray;
 var
   i : Integer;
 begin
-  // Unsafe method, range errors will fail silently.
-
+{$IFDEF RELEASE}
   try
+{$ENDIF}
     // Handle Count in (-inf, 1] range
-    if Count <= 0 then Exit(True);
-    if Count = 1 then Exit(FPPoint(PArr[idxFirst]) and Result);
+    if Count < 0 then Exit(False);
+    if Count = 0 then Exit(True);
+    if Count = 1 then Exit(FPPoint(PArr[idxFirst]));
 
     Result := FPLine(PArr[idxFirst].X, PArr[idxFirst].Y,
       PArr[idxFirst + 1].X, PArr[idxFirst + 1].Y, False);
     for i := idxFirst + 1 to idxFirst + Count - 2 do
       Result := FPLine(PArr[i].X, PArr[i].Y,
         PArr[i + 1].X, PArr[i + 1].Y, True) and Result;
-
+{$IFDEF RELEASE}
   except
-    on E : Exception do ; // Don't halt the program
+    on E : Exception do Result := False; // Don't halt the program
   end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPLines(const PArr : TSDLFPointDynArray;
@@ -351,8 +393,9 @@ function cCHXSDL3Renderer.SegmentsUnsafe(const SegArr : TSDLFSegmentDynArray;
 var
   i : Integer;
 begin
-  // Unsafe method: It doesn't halt on errors.
+{$IFDEF RELEASE}
   try
+{$ENDIF}
     // Handle Count in (-inf, 0] range
     if Count < 0 then Exit(False);
     if Count = 0 then Exit(True);
@@ -360,9 +403,11 @@ begin
     Result := True;
     for i := idxFirst to (idxFirst + Count - 1) do
       Result := Line(SegArr[i]) and Result;
+{$IFDEF RELEASE}
   except
-    on E : Exception do Result := False;
+    on E : Exception do Result := False; // Don't halt the program
   end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.SegmentsUnsafe(const PArr : TSDLFPointDynArray;
@@ -370,8 +415,9 @@ function cCHXSDL3Renderer.SegmentsUnsafe(const PArr : TSDLFPointDynArray;
 var
   i, j : Integer;
 begin
-  // Unsafe method: It doesn't halt on errors.
+{$IFDEF RELEASE}
   try
+{$ENDIF}
     // Handle Count in (-inf, 1] range
     if PairCount < 0 then Exit(False);
     if PairCount = 0 then Exit(True);
@@ -382,9 +428,11 @@ begin
       j := i + i;
       Result := Line(PArr[j], PArr[j + 1]) and Result;
     end;
+{$IFDEF RELEASE}
   except
-    on E : Exception do Result := False;
+    on E : Exception do Result := False; // Don't halt the program
   end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.Segments(const SegArr : TSDLFSegmentDynArray;

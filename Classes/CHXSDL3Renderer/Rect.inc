@@ -47,7 +47,18 @@ end;
 function cCHXSDL3Renderer.SDLRectsBorderUnsafe(const RArr: TSDLFRectDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
-  Result := SDL_RenderRects(SDLRenderer, @RArr[idxFirst], Count)
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    if Count < 0 then Exit(False);
+    if Count = 0 then Exit(True);
+
+    Result := SDL_RenderRects(SDLRenderer, @RArr[idxFirst], Count);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.SDLRectsBorder(const RArr: TSDLFRectDynArray;
@@ -63,7 +74,18 @@ end;
 function cCHXSDL3Renderer.SDLRectsFilledUnsafe(const RArr: TSDLFRectDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
-  Result := SDL_RenderFillRects(SDLRenderer, @RArr[idxFirst], Count)
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    if Count < 0 then Exit(False);
+    if Count = 0 then Exit(True);
+
+    Result := SDL_RenderFillRects(SDLRenderer, @RArr[idxFirst], Count);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.SDLRectsFilled(const RArr: TSDLFRectDynArray;
@@ -154,7 +176,15 @@ end;
 function cCHXSDL3Renderer.RectsBorderUnsafe(const RArr: TSDLFRectDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
-  Result := SDLRectsBorderUnsafe(RArr, idxFirst, Count);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := SDLRectsBorderUnsafe(RArr, idxFirst, Count);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.RectsBorder(const RArr: TSDLFRectDynArray;
@@ -166,7 +196,15 @@ end;
 function cCHXSDL3Renderer.RectsFilledUnsafe(const RArr: TSDLFRectDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
-  Result := SDLRectsFilledUnsafe(RArr, idxFirst, Count);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := SDLRectsFilledUnsafe(RArr, idxFirst, Count);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.RectsFilled(const RArr: TSDLFRectDynArray;

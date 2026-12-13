@@ -210,6 +210,7 @@ var
   XList: Array of CFloat; // Intersection values
 begin
   if Count < 0 then Exit(False);
+  if LineHeight <= 0 then Exit(False);
 
   // ToDo: LineHeight...
   case Count of
@@ -251,12 +252,11 @@ begin
     begin
       // Removing last position, previous values are kept.
       SetLength(SegList, High(SegList));
-    end
-    else
-    begin
-      SegList[aIndex].P1 := P1;
-      SegList[aIndex].P2 := P2;
+      Continue;
     end;
+
+    SegList[aIndex].P1 := P1;
+    SegList[aIndex].P2 := P2;
     Inc(aIndex);
   end;
 
@@ -337,6 +337,10 @@ function cCHXSDL3Renderer.PolygonFillOnlyScanlines(
   const PArr: TSDLFPointDynArray; const idxFirst, Count : CInt;
   const LineHeight : CFloat) : Boolean;
 begin
+  if Count < 0 then Exit(False);
+  // Nothing to fill inside a point or a line.
+  if Count <= 2 then Exit(True);
+
   // Actually, PolygonFilledScanlines is good too.
   Result := PolygonFilledScanlines(PArr, idxFirst, Count, LineHeight);
 end;
@@ -347,26 +351,43 @@ end;
 
 function cCHXSDL3Renderer.PolygonUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt; const BorderC, FillC: TSDL_FColor): Boolean;
+var
+  Pushed : Boolean;
 begin
-  Result := PushDrawColor(FillC);
+  Pushed := False;
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := PushDrawColor(FillC);
+    if not Result then Exit(False);
+    Pushed := True;
 
-  if BorderC = FillC then
-  begin
-    Result := PolygonFilledUnsafe(PArr, idxFirst, Count)
-      and Result;
-    Exit(PopDrawColor and Result);
+    if BorderC = FillC then
+    begin
+      Result := PolygonFilledUnsafe(PArr, idxFirst, Count)
+        and Result;
+      Exit(PopDrawColor and Result);
+    end;
+
+    if FillC.A > 0 then
+      Result := PolygonFillOnlyUnsafe(PArr, idxFirst, Count)
+        and Result;
+
+    if BorderC.A > 0 then
+      Result := SetDrawColor(BorderC) // Don't Push
+        and PolygonBorderUnsafe(PArr, idxFirst, Count)
+        and Result;
+
+    Result := PopDrawColor and Result;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do
+    begin
+      if Pushed then PopDrawColor;
+      Result := False;
+    end;
   end;
-
-  if FillC.A > 0 then
-    Result := PolygonFillOnlyUnsafe(PArr, idxFirst, Count)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and PolygonBorderUnsafe(PArr, idxFirst, Count)
-      and Result;
-
-  Result := PopDrawColor and Result;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.Polygon(const PArr: TSDLFPointDynArray;
@@ -395,19 +416,27 @@ function cCHXSDL3Renderer.PolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
 var
   PArr2: TSDLFPointDynArray;
 begin
-  if Count < 0 then Exit(False);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    if Count < 0 then Exit(False);
 
-  case Count of
-  0: Exit(True);
-  1: Exit(Point(PArr[idxFirst]));
-  2: Exit(Lines(PArr, idxFirst, Count));
-  otherwise
-    // Closing the polygon
-    PArr2 := Copy(PArr, idxFirst, Count);
-    SetLength(PArr2, Length(PArr2) + 1);
-    PArr2[High(PArr2)] := PArr2[0];
-    Result := LinesUnsafe(PArr2, 0, Length(PArr2));
+    case Count of
+    0: Exit(True);
+    1: Exit(Point(PArr[idxFirst]));
+    2: Exit(Lines(PArr, idxFirst, Count));
+    otherwise
+      // Closing the polygon
+      PArr2 := Copy(PArr, idxFirst, Count);
+      SetLength(PArr2, Length(PArr2) + 1);
+      PArr2[High(PArr2)] := PArr2[0];
+      Result := LinesUnsafe(PArr2, 0, Length(PArr2));
+    end;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
   end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.PolygonBorder(const PArr: TSDLFPointDynArray;
@@ -431,29 +460,37 @@ var
   TriCount : CInt;
   FColor : TSDL_FColor;
 begin
-  if Count < 0 then Exit(False);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    if Count < 0 then Exit(False);
 
-  case Count of
-  0: Exit(True);
-  1: Exit(Point(PArr[idxFirst]));
-  2: Exit(LinesUnsafe(PArr, idxFirst, 2));
-  3: Exit(TriangleFilledUnsafe(PArr, idxFirst));
-  4: Exit(QuadFilledUnsafe(PArr, idxFirst));
+    case Count of
+    0: Exit(True);
+    1: Exit(Point(PArr[idxFirst]));
+    2: Exit(LinesUnsafe(PArr, idxFirst, 2));
+    3: Exit(TriangleFilledUnsafe(PArr, idxFirst));
+    4: Exit(QuadFilledUnsafe(PArr, idxFirst));
 
-  otherwise
-    TriCount := PolygonTriangulate(PArr, idxFirst, Count, TriArr);
-    if TriCount <= 0 then
-      // Self-intersecting or degenerate: general even-odd scanline.
-      Exit(PolygonFilledScanlines(PArr, idxFirst, Count));
+    otherwise
+      TriCount := PolygonTriangulate(PArr, idxFirst, Count, TriArr);
+      if TriCount <= 0 then
+        // Self-intersecting or degenerate: general even-odd scanline.
+        Exit(PolygonFilledScanlines(PArr, idxFirst, Count));
 
-    // One geometry call for the whole triangle list.
-    Result := GetDrawColor(FColor)
-      and SDL_RenderGeometryRaw(SDLRenderer, nil,
-        @TriArr[0], SizeOf(TSDL_FPoint), // Points
-        @FColor, 0, // Colors
-        nil, 0, // UV
-        CInt(Length(TriArr)), nil, 0, 0);
+      // One geometry call for the whole triangle list.
+      Result := GetDrawColor(FColor)
+        and SDL_RenderGeometryRaw(SDLRenderer, nil,
+          @TriArr[0], SizeOf(TSDL_FPoint), // Points
+          @FColor, 0, // Colors
+          nil, 0, // UV
+          CInt(Length(TriArr)), nil, 0, 0);
+    end;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
   end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.PolygonFilled(const PArr: TSDLFPointDynArray;
@@ -473,19 +510,27 @@ end;
 function cCHXSDL3Renderer.PolygonFillOnlyUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt): Boolean;
 begin
-  if Count < 0 then Exit(False);
-  if Count <= 2 then Exit(True);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    if Count < 0 then Exit(False);
+    if Count <= 2 then Exit(True);
 
-  case Count of
-  // 0, 1, 2 : Exit(True);
-  3 : Exit(TriangleFillOnlyUnsafe(PArr, idxFirst));
-  4 : Exit(QuadFillOnlyUnsafe(PArr, idxFirst));
+    case Count of
+    // 0, 1, 2 : Exit(True);
+    3 : Exit(TriangleFillOnlyUnsafe(PArr, idxFirst));
+    4 : Exit(QuadFillOnlyUnsafe(PArr, idxFirst));
 
-  otherwise
-    // ToDo: Make a proper Polygon Only Fill. A geometric inset is complex for
-    // concave polygons, so the float scanline (raw spans) is kept for now.
-    Result := PolygonFillOnlyScanlines(PArr, idxFirst, Count, 1);
+    otherwise
+      // ToDo: Make a proper Polygon Only Fill. A geometric inset is complex for
+      // concave polygons, so the float scanline (raw spans) is kept for now.
+      Result := PolygonFillOnlyScanlines(PArr, idxFirst, Count, 1);
+    end;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
   end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.PolygonFillOnly(const PArr: TSDLFPointDynArray;
@@ -504,26 +549,43 @@ end;
 
 function cCHXSDL3Renderer.FPPolygonUnsafe(const PArr: TSDLFPointDynArray;
   const idxFirst, Count : CInt; const BorderC, FillC: TSDL_FColor): Boolean;
+var
+  Pushed : Boolean;
 begin
-  Result := PushDrawColor(FillC);
+  Pushed := False;
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := PushDrawColor(FillC);
+    if not Result then Exit(False);
+    Pushed := True;
 
-  if BorderC = FillC then
-  begin
-    Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count)
-      and Result;
-    Exit(PopDrawColor and Result);
+    if BorderC = FillC then
+    begin
+      Result := FPPolygonFilledUnsafe(PArr, idxFirst, Count)
+        and Result;
+      Exit(PopDrawColor and Result);
+    end;
+
+    if FillC.A > 0 then
+      Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count)
+        and Result;
+
+    if BorderC.A > 0 then
+      Result := SetDrawColor(BorderC) // Don't Push
+        and FPPolygonBorderUnsafe(PArr, idxFirst, Count)
+        and Result;
+
+    Result := PopDrawColor and Result;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do
+    begin
+      if Pushed then PopDrawColor;
+      Result := False;
+    end;
   end;
-
-  if FillC.A > 0 then
-    Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, Count)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and FPPolygonBorderUnsafe(PArr, idxFirst, Count)
-      and Result;
-
-  Result := PopDrawColor and Result;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPPolygon(const PArr: TSDLFPointDynArray;
@@ -552,21 +614,29 @@ function cCHXSDL3Renderer.FPPolygonBorderUnsafe(const PArr: TSDLFPointDynArray;
 var
   i : CInt;
 begin
-  if Count < 0 then Exit(False);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    if Count < 0 then Exit(False);
 
-  case Count of
-  0 : Exit(True);
-  1 : Exit(FPPoint(PArr[idxFirst]));
-  2 : Exit(FPLinesUnsafe(PArr, idxFirst, Count));
+    case Count of
+    0 : Exit(True);
+    1 : Exit(FPPoint(PArr[idxFirst]));
+    2 : Exit(FPLinesUnsafe(PArr, idxFirst, Count));
 
-  otherwise
-    i := idxFirst + Count - 1;
-    Result := FPLine(PArr[i].X, PArr[i].Y, PArr[idxFirst].X, PArr[idxFirst].Y,
-      True);
-    for i := idxFirst to (i - 1) do // LOL
-      Result := FPLine(PArr[i].X, PArr[i].Y,
-        PArr[i + 1].X, PArr[i + 1].Y, True) and Result;
+    otherwise
+      i := idxFirst + Count - 1;
+      Result := FPLine(PArr[i].X, PArr[i].Y, PArr[idxFirst].X, PArr[idxFirst].Y,
+        True);
+      for i := idxFirst to (i - 1) do // LOL
+        Result := FPLine(PArr[i].X, PArr[i].Y,
+          PArr[i + 1].X, PArr[i + 1].Y, True) and Result;
+    end;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
   end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPPolygonBorder(const PArr: TSDLFPointDynArray;
@@ -641,6 +711,9 @@ var
   SegList: Array of TCHXSDLFSegment;
   XList: Array of CFloat; // Intersection values
 begin
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
   if Count < 0 then Exit(False);
   case Count of
   0 : Exit(True);
@@ -758,6 +831,11 @@ begin
     CurrY += 1;
   end;
   end; //case Count of
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPPolygonFilled(const PArr: TSDLFPointDynArray;
@@ -789,6 +867,9 @@ var
   SegList: Array of TCHXSDLFSegment;
   XList: Array of CFloat; // Intersection values
 begin
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
   if Count < 0 then Exit(False);
   if Count <= 2 then Exit(True);
 
@@ -906,6 +987,11 @@ begin
     CurrY += 1;
   end;
   //end; // case Count of
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPPolygonFillOnly(const PArr: TSDLFPointDynArray;

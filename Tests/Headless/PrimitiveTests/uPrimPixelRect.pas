@@ -30,22 +30,15 @@ procedure cPrimPixelRectTests.CheckFPRectFilled(const X, Y, W, H: CFloat;
   const Msg: String);
 var
   A, B: TFrame;
-  RoundedX, RoundedY, RoundedRight, RoundedBottom: CFloat;
 begin
-  RoundedX := Round(X);
-  RoundedY := Round(Y);
-  RoundedRight := Round(X + W);
-  RoundedBottom := Round(Y + H);
-
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFilled(X, Y, W, H), Msg + ': FPRectFilled');
   MustTrue(Capture(A), Msg + ': capture FPRectFilled');
   ClearBlack; SetRed;
-  MustTrue(FRender.RectFilled(RoundedX, RoundedY,
-    RoundedRight - RoundedX, RoundedBottom - RoundedY),
-    Msg + ': RectFilled rounded edges');
-  MustTrue(Capture(B), Msg + ': capture RectFilled rounded edges');
-  CheckFrameEqual(A, B, Msg + ': FPRectFilled opposite-edge rounding');
+  MustTrue(FRender.SDLRectFilled(X, Y, W, H),
+    Msg + ': SDLRectFilled');
+  MustTrue(Capture(B), Msg + ': capture SDLRectFilled');
+  CheckFrameEqual(A, B, Msg + ': FPRectFilled passes coordinates to SDL');
 end;
 
 procedure cPrimPixelRectTests.TestRect;
@@ -94,11 +87,10 @@ end;
 procedure cPrimPixelRectTests.TestFPRectRef;
 var
   A, B: TFrame;
-  RoundedX, RoundedY, RoundedRight, RoundedBottom: CFloat;
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
-  // Integer inputs: FP and SP produce identical frames for every rect kind.
+  // Integer inputs: FP methods pass them to the SDL primitives unchanged.
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFilled(10, 10, 20, 20), 'FPRectFilled int');
   MustTrue(Capture(A), 'capture FPRectFilled int');
@@ -111,27 +103,31 @@ begin
   MustTrue(FRender.FPRectBorder(10, 10, 20, 20), 'FPRectBorder int');
   MustTrue(Capture(A), 'capture FPRectBorder int');
   ClearBlack; SetRed;
-  MustTrue(FRender.RectBorder(10, 10, 20, 20), 'RectBorder int');
-  MustTrue(Capture(B), 'capture RectBorder int');
-  CheckFrameEqual(A, B, 'FPRectBorder integer == RectBorder');
+  MustTrue(FRender.SDLRectBorder(10, 10, 20, 20), 'SDLRectBorder int');
+  MustTrue(Capture(B), 'capture SDLRectBorder int');
+  CheckFrameEqual(A, B, 'FPRectBorder integer == SDLRectBorder');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFillOnly(10, 10, 20, 20), 'FPRectFillOnly int');
   MustTrue(Capture(A), 'capture FPRectFillOnly int');
   ClearBlack; SetRed;
-  MustTrue(FRender.RectFillOnly(10, 10, 20, 20), 'RectFillOnly int');
-  MustTrue(Capture(B), 'capture RectFillOnly int');
-  CheckFrameEqual(A, B, 'FPRectFillOnly integer == RectFillOnly');
+  MustTrue(FRender.SDLRectFilled(11, 11, 18, 18), 'SDLRectFilled inset int');
+  MustTrue(Capture(B), 'capture SDLRectFilled inset int');
+  CheckFrameEqual(A, B, 'FPRectFillOnly integer == SDL inset');
 
   ClearBlack;
   MustTrue(FRender.FPRect(10, 10, 20, 20,
     SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'FPRect int');
   MustTrue(Capture(A), 'capture FPRect int');
   ClearBlack;
-  MustTrue(FRender.Rect(10, 10, 20, 20,
-    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Rect int');
-  MustTrue(Capture(B), 'capture Rect int');
-  CheckFrameEqual(A, B, 'FPRect integer == Rect');
+  MustTrue(FRender.SetDrawColor(SDLFColor(0, 0, 1, 0.5)),
+    'set FPRect fill color');
+  MustTrue(FRender.FPRectFillOnly(10, 10, 20, 20), 'reference fill only');
+  MustTrue(FRender.SetDrawColor(SDLFColor(1, 0, 0, 0.5)),
+    'set FPRect border color');
+  MustTrue(FRender.FPRectBorder(10, 10, 20, 20), 'reference border');
+  MustTrue(Capture(B), 'capture FPRect reference');
+  CheckFrameEqual(A, B, 'FPRect integer == FP composition');
 
   // Full Pixel rounds X/Y/W/H; W/H use rounded opposite edges, not round(W/H).
   CheckFPRectFilled(10.4, 20.4, 10.4, 10.4, 'fractional');
@@ -146,60 +142,59 @@ begin
     2.99, 3.01, 'centered 2.99/3.01');
   CheckFPRectFilled(30, 30, -20, -20, 'negative W/H');
 
-  // Known Full Pixel output, including no X+W/Y+H pixel.
+  // Known subpixel output: SDL truncates the fractional edges.
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFilled(0, 0, 2.99, 3.01), 'FPRectFilled known');
   MustTrue(Capture(A), 'capture FPRectFilled known');
-  CheckBounds(A, 0, 0, 2, 2, 'FPRectFilled rounded size 3x3');
-  CheckPixel(A, 2, 2, kRedR, kRedG, kRedB, kTol, 'FPRectFilled inside');
-  CheckPixel(A, 3, 0, 0, 0, 0, kTol, 'FPRectFilled excludes X+W');
+  CheckBounds(A, 0, 0, 1, 2, 'FPRectFilled subpixel size 2x3');
+  CheckPixel(A, 1, 2, kRedR, kRedG, kRedB, kTol, 'FPRectFilled inside');
+  CheckPixel(A, 2, 0, 0, 0, 0, kTol, 'FPRectFilled excludes X+W');
   CheckPixel(A, 0, 3, 0, 0, 0, kTol, 'FPRectFilled excludes Y+H');
 
-  // Border and fill-only also round opposite edges before delegating.
-  RoundedX := Round(10.4);
-  RoundedY := Round(10.4);
-  RoundedRight := Round(10.4 + 10.4);
-  RoundedBottom := Round(10.4 + 10.4);
+  // Fractional values reach the SDL primitives unchanged.
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectBorder(10.4, 10.4, 10.4, 10.4),
     'FPRectBorder frac');
   MustTrue(Capture(A), 'capture FPRectBorder frac');
   ClearBlack; SetRed;
-  MustTrue(FRender.RectBorder(RoundedX, RoundedY,
-    RoundedRight - RoundedX, RoundedBottom - RoundedY),
-    'RectBorder rounded');
-  MustTrue(Capture(B), 'capture RectBorder rounded');
-  CheckFrameEqual(A, B, 'FPRectBorder rounded edges');
+  MustTrue(FRender.SDLRectBorder(10.4, 10.4, 10.4, 10.4),
+    'SDLRectBorder frac');
+  MustTrue(Capture(B), 'capture SDLRectBorder frac');
+  CheckFrameEqual(A, B, 'FPRectBorder frac == SDLRectBorder');
 
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFillOnly(10.4, 10.4, 10.4, 10.4),
     'FPRectFillOnly frac');
   MustTrue(Capture(A), 'capture FPRectFillOnly frac');
   ClearBlack; SetRed;
-  MustTrue(FRender.RectFillOnly(RoundedX, RoundedY,
-    RoundedRight - RoundedX, RoundedBottom - RoundedY),
-    'RectFillOnly rounded');
-  MustTrue(Capture(B), 'capture RectFillOnly rounded');
-  CheckFrameEqual(A, B, 'FPRectFillOnly rounded edges');
+  MustTrue(FRender.SDLRectFilled(11.4, 11.4, 8.4, 8.4),
+    'SDLRectFilled inset frac');
+  MustTrue(Capture(B), 'capture SDLRectFilled inset frac');
+  CheckFrameEqual(A, B, 'FPRectFillOnly frac == SDL inset');
 
   ClearBlack;
   MustTrue(FRender.FPRect(10.4, 10.4, 10.4, 10.4,
     SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'FPRect frac');
   MustTrue(Capture(A), 'capture FPRect frac');
   ClearBlack;
-  MustTrue(FRender.Rect(RoundedX, RoundedY,
-    RoundedRight - RoundedX, RoundedBottom - RoundedY,
-    SDLFColor(1, 0, 0, 0.5), SDLFColor(0, 0, 1, 0.5)), 'Rect rounded');
-  MustTrue(Capture(B), 'capture Rect rounded');
-  CheckFrameEqual(A, B, 'FPRect rounded edges');
+  MustTrue(FRender.SetDrawColor(SDLFColor(0, 0, 1, 0.5)),
+    'set FPRect fill color frac');
+  MustTrue(FRender.FPRectFillOnly(10.4, 10.4, 10.4, 10.4),
+    'reference fill only frac');
+  MustTrue(FRender.SetDrawColor(SDLFColor(1, 0, 0, 0.5)),
+    'set FPRect border color frac');
+  MustTrue(FRender.FPRectBorder(10.4, 10.4, 10.4, 10.4),
+    'reference border frac');
+  MustTrue(Capture(B), 'capture FPRect reference frac');
+  CheckFrameEqual(A, B, 'FPRect frac == FP composition');
 
   // No corner double-alpha, and no drawing outside render bounds.
   ClearBlack;
   MustTrue(FRender.SetDrawColor(1, 0, 0, 0.5), 'FPRect alpha');
   MustTrue(FRender.FPRectBorder(10, 10, 20, 20), 'FPRectBorder alpha');
   MustTrue(Capture(A), 'capture FPRectBorder alpha');
-  // Centered stroke: border corner is now at (9,9).
-  CheckPixel(A, 9, 9, 128, 0, 0, kAlphaTol, 'FPRect corner once');
+  // No centered stroke: border corner is at (10,10).
+  CheckPixel(A, 10, 10, 128, 0, 0, kAlphaTol, 'FPRect corner once');
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFilled(1000, 1000, 10, 10), 'FPRect invisible');
   MustTrue(Capture(A), 'capture FPRect invisible');
@@ -217,13 +212,13 @@ begin
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectBorder(10, 10, 2, 2), 'FPRectBorder 2x2');
   MustTrue(Capture(A), 'capture FPRectBorder 2x2');
-  // Centered stroke: raw (9.5,9.5,3,3) -> 3x3 outline = 8 pixels.
-  MustTrue(CountNonBg(A) = 8, 'FPRectBorder 2x2 count');
+  // W/H <= 2: SDLRectBorder draws it as a filled 2x2 rect.
+  MustTrue(CountNonBg(A) = 4, 'FPRectBorder 2x2 count');
   ClearBlack; SetRed;
   MustTrue(FRender.FPRectFillOnly(10, 10, 2, 2), 'FPRectFillOnly 2x2');
   MustTrue(Capture(A), 'capture FPRectFillOnly 2x2');
-  // Centered stroke: inset (10.5,10.5,1,1) -> 1px fill.
-  MustTrue(CountNonBg(A) = 1, 'FPRectFillOnly 2x2 one pixel');
+  // W/H <= 2: no inner area.
+  MustTrue(CountNonBg(A) = 0, 'FPRectFillOnly 2x2 empty');
 end;
 
 procedure cPrimPixelRectTests.TestRectRef;

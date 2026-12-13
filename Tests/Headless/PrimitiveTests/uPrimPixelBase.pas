@@ -69,6 +69,8 @@ type
       out Diff: Integer): Boolean;
     procedure CheckFrameEqual(const A, B: TFrame;
       const Msg: String);
+    procedure CheckFrameNotEqual(const A, B: TFrame;
+      const Msg: String);
     procedure CheckFrameEmpty(const Frame: TFrame;
       const Msg: String);
     function MirrorFrameH(const Src: TFrame;
@@ -317,6 +319,15 @@ begin
   Diff := 0;
   Equal := CompareFrames(A, B, Diff);
   MayTrue(Equal, Format('%s: %d pixels differ', [Msg, Diff]));
+end;
+
+procedure cPrimPixelTestBase.CheckFrameNotEqual(const A, B: TFrame;
+  const Msg: String);
+var
+  Diff: Integer;
+begin
+  Diff := 0;
+  MayTrue(not CompareFrames(A, B, Diff), Msg + ': frames should differ');
 end;
 
 procedure cPrimPixelTestBase.CheckFrameEmpty(const Frame: TFrame;

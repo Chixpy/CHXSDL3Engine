@@ -15,9 +15,17 @@ function cCHXSDL3Renderer.SDLTriangleFilledUnsafe(const PArr : TSDLFPointDynArra
 var
   FColor : TSDL_FColor;
 begin
-  Result := GetDrawColor(FColor)
-    and SDL_RenderGeometryRaw(SDLRenderer, nil, @PArr[idxFirst],
-      SizeOf(TSDL_FPoint), @FColor, 0, nil, 0, 3, nil, 0, 0);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := GetDrawColor(FColor)
+      and SDL_RenderGeometryRaw(SDLRenderer, nil, @PArr[idxFirst],
+        SizeOf(TSDL_FPoint), @FColor, 0, nil, 0, 3, nil, 0, 0);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.SDLTriangleFilled(const PArr : TSDLFPointDynArray;
@@ -62,26 +70,43 @@ end;
 
 function cCHXSDL3Renderer.TriangleUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
+var
+  Pushed : Boolean;
 begin
-  Result := PushDrawColor(FillC);
+  Pushed := False;
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := PushDrawColor(FillC);
+    if not Result then Exit(False);
+    Pushed := True;
 
-  if BorderC = FillC then
-  begin
-    Result := TriangleFilledUnsafe(PArr, idxFirst)
-      and Result;
-    Exit(PopDrawColor and Result);
+    if BorderC = FillC then
+    begin
+      Result := TriangleFilledUnsafe(PArr, idxFirst)
+        and Result;
+      Exit(PopDrawColor and Result);
+    end;
+
+    if FillC.A > 0 then
+      Result := TriangleFillOnlyUnsafe(PArr, idxFirst)
+        and Result;
+
+    if BorderC.A > 0 then
+      Result := SetDrawColor(BorderC) // Don't Push
+        and TriangleBorderUnsafe(PArr, idxFirst)
+        and Result;
+
+    Result := PopDrawColor and Result;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do
+    begin
+      if Pushed then PopDrawColor;
+      Result := False;
+    end;
   end;
-
-  if FillC.A > 0 then
-    Result := TriangleFillOnlyUnsafe(PArr, idxFirst)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and TriangleBorderUnsafe(PArr, idxFirst)
-      and Result;
-
-  Result := PopDrawColor and Result;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.Triangle(const PArr : TSDLFPointDynArray;
@@ -133,7 +158,15 @@ end;
 function cCHXSDL3Renderer.TriangleBorderUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
 begin
-  Result := PolygonBorderUnsafe(PArr, idxFirst, 3);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := PolygonBorderUnsafe(PArr, idxFirst, 3);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.TriangleBorder(const PArr : TSDLFPointDynArray;
@@ -179,8 +212,16 @@ end;
 function cCHXSDL3Renderer.TriangleFilledUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt) : Boolean;
 begin
-  // SDL fill (centered-stroke model): no +0.5 hack.
-  Result := SDLTriangleFilledUnsafe(PArr, idxFirst);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    // SDL fill (centered-stroke model): no +0.5 hack.
+    Result := SDLTriangleFilledUnsafe(PArr, idxFirst);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.TriangleFilled(const PArr : TSDLFPointDynArray;
@@ -262,6 +303,9 @@ var
   TempPArr : TSDLFPointDynArray;
   P0, P1, P2 : TSDL_FPoint;
 begin
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
   P0 := PArr[idxFirst];
   P1 := PArr[idxFirst + 1];
   P2 := PArr[idxFirst + 2];
@@ -280,6 +324,11 @@ begin
   Result := GetDrawColor(FColor)
     and SDL_RenderGeometryRaw(SDLRenderer, nil, @TempPArr[0],
       SizeOf(TSDL_FPoint), @FColor, 0, nil, 0, 3, nil, 0, 0);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.TriangleFillOnly(const PArr : TSDLFPointDynArray;
@@ -324,26 +373,43 @@ end;
 
 function cCHXSDL3Renderer.FPTriangleUnsafe(const PArr : TSDLFPointDynArray;
   const idxFirst : CInt; const BorderC, FillC : TSDL_FColor) : Boolean;
+var
+  Pushed : Boolean;
 begin
-  Result := PushDrawColor(FillC);
+  Pushed := False;
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := PushDrawColor(FillC);
+    if not Result then Exit(False);
+    Pushed := True;
 
-  if BorderC = FillC then
-  begin
-    Result := FPTriangleFilledUnsafe(PArr, idxFirst)
-      and Result;
-    Exit(PopDrawColor and Result);
+    if BorderC = FillC then
+    begin
+      Result := FPTriangleFilledUnsafe(PArr, idxFirst)
+        and Result;
+      Exit(PopDrawColor and Result);
+    end;
+
+    if FillC.A > 0 then
+      Result := FPTriangleFillOnlyUnsafe(PArr, idxFirst)
+        and Result;
+
+    if BorderC.A > 0 then
+      Result := SetDrawColor(BorderC) // Don't Push
+        and FPTriangleBorderUnsafe(PArr, idxFirst)
+        and Result;
+
+    Result := PopDrawColor and Result;
+{$IFDEF RELEASE}
+  except
+    on E : Exception do
+    begin
+      if Pushed then PopDrawColor;
+      Result := False;
+    end;
   end;
-
-  if FillC.A > 0 then
-    Result := FPTriangleFillOnlyUnsafe(PArr, idxFirst)
-      and Result;
-
-  if BorderC.A > 0 then
-    Result := SetDrawColor(BorderC) // Don't Push
-      and FPTriangleBorderUnsafe(PArr, idxFirst)
-      and Result;
-
-  Result := PopDrawColor and Result;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPTriangle(const PArr : TSDLFPointDynArray;
@@ -395,7 +461,15 @@ end;
 function cCHXSDL3Renderer.FPTriangleBorderUnsafe(
   const PArr : TSDLFPointDynArray; const idxFirst : CInt) : Boolean;
 begin
-  Result := FPPolygonBorderUnsafe(PArr, idxFirst, 3);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := FPPolygonBorderUnsafe(PArr, idxFirst, 3);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPTriangleBorder(const PArr : TSDLFPointDynArray;
@@ -448,7 +522,15 @@ begin
     points of two lines instead of three need to be found for each
     scanline.
   }
-  Result := FPPolygonFilled(PArr, idxFirst, 3);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := FPPolygonFilled(PArr, idxFirst, 3);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPTriangleFilled(const PArr : TSDLFPointDynArray;
@@ -501,7 +583,15 @@ begin
     points of two lines instead of three need to be found for each
     scanline.
   }
-  Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, 3);
+{$IFDEF RELEASE}
+  try
+{$ENDIF}
+    Result := FPPolygonFillOnlyUnsafe(PArr, idxFirst, 3);
+{$IFDEF RELEASE}
+  except
+    on E : Exception do Result := False;
+  end;
+{$ENDIF}
 end;
 
 function cCHXSDL3Renderer.FPTriangleFillOnly(const PArr : TSDLFPointDynArray;

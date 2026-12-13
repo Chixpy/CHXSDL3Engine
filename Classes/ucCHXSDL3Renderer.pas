@@ -174,6 +174,9 @@ type
     functions are. They return @False on error and `SDL_GetError` can give
     information, cCHXSDL3Renderer ones included. `cCHXSDL3Renderer`
     constructors throw an Exception instead.
+
+    `Unsafe` methods skip most range validation. In RELEASE builds they also
+    capture exceptions and return @False silently; in DEBUG they propagate.
   }
   cCHXSDL3Renderer = class (tObject) // Maybe (tPersistent)
   protected
@@ -655,8 +658,9 @@ type
       `FPLine` rasterizes a 1 px line with a Zingl/Bresenham variant using
       float error terms: it rounds `X1`, `Y1`, `X2`, `Y2` with `RoundCFloat`
       at entry, draws axis-aligned segments as filled rects and doesn't adapt
-      to subpixels (intentional, for polygon consistency). `SkipFirst` omits
-      the first point for complex primitives.
+      to subpixels (intentional, for polygon consistency). It rejects lengths
+      above `MaxRasterIterations` and skips segments completely outside the
+      render bounds. `SkipFirst` omits the first point for complex primitives.
 
       @note(Renderer Logical Presentation draws default `Line` _smooth_, with
         1 logical pixel of width. If Length < 2, 2 logical pixels will overlap
