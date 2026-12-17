@@ -8,8 +8,9 @@ program TestComponentsSetup;
 {$mode ObjFPC}{$H+}
 
 uses
-  SysUtils, CTypes, SDL3,
-  ucCHXSDL3Engine, ucCHXSDL3Renderer, ucaCHXSDL3Component,
+  SysUtils, CTypes, IniFiles, SDL3,
+  ucCHXSDL3Engine, ucCHXSDL3Config, ucCHXSDL3Renderer,
+  ucaCHXSDL3Component,
   ucCHXTestGroup, ucCHXTWConsole, ucCHXTWJSON, uCHXTestJSON;
 
 const
@@ -27,8 +28,9 @@ type
     FSetupBG, FSetupBD, FSetupHL : TSDL_FColor;
     FSetupLogPresW, FSetupLogPresH : CInt;
     FSetupLogPresMode : TSDL_RendererLogicalPresentation;
+    FFinishCounter : PInteger;
   public
-    constructor Create;
+    constructor Create(const aFinishCounter : PInteger = nil);
     procedure Setup; override;
     procedure Finish; override;
     procedure Compute(const FrameTime : CUInt32;
@@ -60,8 +62,13 @@ type
     procedure Draw; override;
   public
     constructor Create(const aAddInSetup : Boolean);
+    constructor CreateFromIni(const aIniFile : String;
+      const AutoInit : Boolean);
     function ExposeAddComponent(
       const aComp : caCHXSDL3Component) : caCHXSDL3Component;
+    function ExposeRemoveComponent(
+      const aComp : caCHXSDL3Component) : Boolean;
+    procedure ExposeClearComponents;
     property SetupCount : Integer read FSetupCount;
     property CreatedComp : cCountingComponent read FCreatedComp;
   end;
@@ -80,6 +87,11 @@ type
   published
     procedure TestAddBeforeRun;
     procedure TestAddFromEngineSetup;
+    procedure TestMouseFocusHandled;
+    procedure TestRemoveComponent;
+    procedure TestClearComponents;
+    procedure TestAutoInitFromIni;
+    procedure TestSaveConfigAndAutoSave;
   end;
   {$POP}
 
@@ -87,11 +99,12 @@ type
   cCountingComponent
 }
 
-constructor cCountingComponent.Create;
+constructor cCountingComponent.Create(const aFinishCounter : PInteger);
 begin
   inherited Create('Counter', 0, 0, 10, 10);
   FSetupCount := 0;
   FFinishCount := 0;
+  FFinishCounter := aFinishCounter;
 end;
 
 procedure cCountingComponent.Setup;
@@ -108,6 +121,8 @@ end;
 procedure cCountingComponent.Finish;
 begin
   Inc(FFinishCount);
+  if Assigned(FFinishCounter) then
+    Inc(FFinishCounter^);
 end;
 
 procedure cCountingComponent.Compute(const FrameTime : CUInt32;
@@ -128,6 +143,15 @@ begin
   inherited Create(False, 'ComponentSetup', kRenderW, kRenderH, 1, False,
     'software');
   FAddInSetup := aAddInSetup;
+  FSetupCount := 0;
+  FCreatedComp := nil;
+end;
+
+constructor cSetupTestEngine.CreateFromIni(const aIniFile : String;
+  const AutoInit : Boolean);
+begin
+  inherited Create('ComponentSetup', aIniFile, AutoInit);
+  FAddInSetup := False;
   FSetupCount := 0;
   FCreatedComp := nil;
 end;
@@ -159,6 +183,17 @@ function cSetupTestEngine.ExposeAddComponent(
   const aComp : caCHXSDL3Component) : caCHXSDL3Component;
 begin
   Result := AddComponent(aComp);
+end;
+
+function cSetupTestEngine.ExposeRemoveComponent(
+  const aComp : caCHXSDL3Component) : Boolean;
+begin
+  Result := RemoveComponent(aComp);
+end;
+
+procedure cSetupTestEngine.ExposeClearComponents;
+begin
+  ClearComponents;
 end;
 
 {
@@ -227,6 +262,206 @@ end;
 procedure cComponentSetupTests.TestAddFromEngineSetup;
 begin
   CheckSingleCase(True);
+end;
+
+procedure cComponentSetupTests.TestMouseFocusHandled;
+var
+  Comp : cCountingComponent;
+  Ev : TSDL_Event;
+  Handled, ExitProg : Boolean;
+begin
+  Comp := cCountingComponent.Create;
+  try
+    FillChar(Ev, SizeOf(Ev), 0);
+    Ev.type_ := SDL_EVENT_MOUSE_BUTTON_DOWN;
+    Ev.button.x := 5;
+    Ev.button.y := 5;
+
+    Handled := False;
+    ExitProg := False;
+    Comp.HandleEvent(Ev, Handled, ExitProg);
+    MustTrue(Comp.Focused, 'mouse click inside focuses component');
+    MustTrue(Handled, 'mouse click inside is handled');
+
+    Ev.button.x := 50;
+    Ev.button.y := 50;
+    Handled := False;
+    Comp.HandleEvent(Ev, Handled, ExitProg);
+    MustFalse(Comp.Focused, 'mouse click outside unfocuses component');
+    MustTrue(Handled, 'mouse click outside is handled');
+
+    Handled := False;
+    Comp.HandleEvent(Ev, Handled, ExitProg);
+    MustFalse(Comp.Focused, 'click outside keeps component unfocused');
+    MustFalse(Handled, 'unfocused outside click is not handled');
+  finally
+    Comp.Free;
+  end;
+end;
+
+procedure cComponentSetupTests.TestRemoveComponent;
+var
+  Engine : cSetupTestEngine;
+  Comp1, Comp2, Other : cCountingComponent;
+  FinishCount : Integer;
+begin
+  FinishCount := 0;
+  Engine := cSetupTestEngine.Create(False);
+  try
+    Engine.Init;
+    Comp1 := cCountingComponent.Create(@FinishCount);
+    Comp2 := cCountingComponent.Create(@FinishCount);
+    Other := cCountingComponent.Create(@FinishCount);
+    try
+      MustTrue(Engine.ExposeAddComponent(Comp1) = Comp1,
+        'RemoveComponent setup comp1');
+      MustTrue(Engine.ExposeAddComponent(Comp2) = Comp2,
+        'RemoveComponent setup comp2');
+
+      MustTrue(Engine.ExposeRemoveComponent(Comp1),
+        'RemoveComponent returns True for present component');
+      MustEqual(FinishCount, 1, 'RemoveComponent calls Finish');
+      MustFalse(Engine.ExposeRemoveComponent(Other),
+        'RemoveComponent returns False for missing component');
+      MustFalse(Engine.ExposeRemoveComponent(nil),
+        'RemoveComponent returns False for nil');
+
+      Engine.Run;
+      MustEqual(FinishCount, 2, 'remaining component finished on Run');
+      MustEqual(Comp2.FinishCount, 1, 'remaining component Finish calls');
+    finally
+      Other.Free;
+    end;
+  finally
+    Engine.Free;
+  end;
+end;
+
+procedure cComponentSetupTests.TestClearComponents;
+var
+  Engine : cSetupTestEngine;
+  Comp1, Comp2 : cCountingComponent;
+  FinishCount : Integer;
+begin
+  FinishCount := 0;
+  Engine := cSetupTestEngine.Create(False);
+  try
+    Engine.Init;
+    Comp1 := cCountingComponent.Create(@FinishCount);
+    Comp2 := cCountingComponent.Create(@FinishCount);
+    Engine.ExposeAddComponent(Comp1);
+    Engine.ExposeAddComponent(Comp2);
+
+    Engine.ExposeClearComponents;
+    MustEqual(FinishCount, 2, 'ClearComponents calls Finish on all components');
+
+    Engine.Run;
+    MustEqual(FinishCount, 2, 'ClearComponents leaves no component to finish');
+  finally
+    Engine.Free;
+  end;
+end;
+
+procedure cComponentSetupTests.TestAutoInitFromIni;
+const
+  kIniName = 'chxsdl3_test_engine_autoinit.ini';
+var
+  FileName : String;
+  C : cCHXSDL3Config;
+  Engine : cSetupTestEngine;
+begin
+  FileName := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) +
+    kIniName;
+  DeleteFile(FileName);
+
+  C := cCHXSDL3Config.Create;
+  try
+    C.Width := 160;
+    C.Height := 120;
+    C.Render := 'software';
+    C.FPS := 25;
+    C.SaveToFile(FileName, True);
+  finally
+    C.Free;
+  end;
+
+  try
+    Engine := cSetupTestEngine.CreateFromIni(FileName, False);
+    try
+      MustTrue(Engine.Window = nil, 'AutoInit False does not create window');
+      MustEqual(Int64(Engine.Config.Width), 160, 'AutoInit False loads Width');
+      MustEqual(Int64(Engine.Config.Height), 120,
+        'AutoInit False loads Height');
+      MustEqual(Int64(Engine.Config.FPS), 25, 'AutoInit False loads FPS');
+
+      Engine.Init;
+      MustTrue(Engine.Window <> nil, 'manual Init creates window');
+    finally
+      Engine.Free;
+    end;
+  finally
+    DeleteFile(FileName);
+  end;
+end;
+
+procedure cComponentSetupTests.TestSaveConfigAndAutoSave;
+const
+  kIniName = 'chxsdl3_test_engine_autosave.ini';
+var
+  FileName : String;
+  C : cCHXSDL3Config;
+  Engine : cSetupTestEngine;
+  Ini : TMemIniFile;
+begin
+  FileName := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) +
+    kIniName;
+  DeleteFile(FileName);
+
+  C := cCHXSDL3Config.Create;
+  try
+    C.Width := 160;
+    C.Height := 120;
+    C.Render := 'software';
+    C.FPS := 25;
+    C.SaveToFile(FileName, True);
+  finally
+    C.Free;
+  end;
+
+  try
+    Engine := cSetupTestEngine.CreateFromIni(FileName, False);
+    try
+      Engine.Config.FPS := 77;
+      Engine.SaveConfig;
+
+      Ini := TMemIniFile.Create(FileName);
+      try
+        MustEqual(Ini.ReadInteger(krsIniSectionSDL3Engine, krsIniKeyFPS, 0),
+          77, 'SaveConfig writes current config');
+      finally
+        Ini.Free;
+      end;
+
+      Engine.Config.FPS := 88;
+      Engine.Config.AutoSave := True;
+      Engine.Init;
+      Engine.Run;
+
+      Ini := TMemIniFile.Create(FileName);
+      try
+        MustEqual(Ini.ReadInteger(krsIniSectionSDL3Engine, krsIniKeyFPS, 0),
+          88, 'AutoSave writes config after Run');
+        MustTrue(Ini.ReadBool(krsIniSectionSDL3Engine, krsIniKeyAutoSave,
+          False), 'AutoSave key saved');
+      finally
+        Ini.Free;
+      end;
+    finally
+      Engine.Free;
+    end;
+  finally
+    DeleteFile(FileName);
+  end;
 end;
 
 var

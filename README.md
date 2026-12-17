@@ -223,8 +223,11 @@ already opened `TCustomIniFile`:
 // Values. AutoInit defaults to False, so Config can be adjusted before Init.
 Game := cMyGame.Create(False, 'My Game', 640, 480, 2);
 
-// File. The engine is initialized automatically.
+// File. AutoInit defaults to True, so the engine is initialized automatically.
 Game := cMyGame.Create('My Game', 'mygame.ini');
+
+// File without auto initialization; Config can be adjusted before Init.
+Game := cMyGame.Create('My Game', 'mygame.ini', False);
 
 // Already opened file. The caller keeps ownership of the IniFile.
 Game := cMyGame.Create('My Game', MyIniFile);
@@ -248,9 +251,12 @@ end;
 
 The INI file uses the `[SDL3Engine]` section with the keys `Width`, `Height`,
 `Scale`, `FullScreen`, `Render`, `FPS`, `LogicalPresentation`, `ShowFrameRate`,
-`VSync` and `ScreenshotDir`. `LogicalPresentation` accepts `Disabled`, `Stretch`,
-`Letterbox`, `Overscan` or `IntegerScale`. Pressing `PrintScreen` saves a BMP
-screenshot in `ScreenshotDir` (default `scrshots`, created if missing).
+`VSync`, `ScreenshotDir` and `AutoSave`. `LogicalPresentation` accepts
+`Disabled`, `Stretch`, `Letterbox`, `Overscan` or `IntegerScale`. Pressing
+`PrintScreen` saves a BMP screenshot in `ScreenshotDir` (default `scrshots`,
+created if missing). If `AutoSave` is enabled, the current configuration is
+saved to its INI file when the engine exits. `Game.SaveConfig` saves it
+manually (to `Config.DefaultFileName`, or to an explicit filename).
 
 ### Command line
 
@@ -279,6 +285,7 @@ Supported options:
 | `--show-fps` | Show frame rate information. |
 | `--vsync` | Enable vertical synchronization. |
 | `--screenshot-dir <dir>` | Directory for screenshots (default `scrshots`). |
+| `--autosave` | Save the configuration to its INI file when the engine exits. |
 
 Options with a value accept both `--name=value` and `--name value`. Boolean
 options accept `--no-<name>` and an explicit `--name=true|false`. Arguments

@@ -23,6 +23,7 @@ const
   krsIniKeyShowFrameRate = 'ShowFrameRate';
   krsIniKeyVSync = 'VSync';
   krsIniKeyScreenshotDir = 'ScreenshotDir';
+  krsIniKeyAutoSave = 'AutoSave';
 
   cCHXSDL3DefaultFPS = 30;
   cCHXSDL3MaxFPS = 1000;
@@ -48,6 +49,8 @@ type
     ShowFrameRate : Boolean;
     VSync : Boolean;
     ScreenshotDir : String;
+    AutoSave : Boolean;
+    {< Save configuration automatically when the engine exits. }
 
     procedure ResetDefaultConfig; virtual;
     {< Sets config properties to default values. }
@@ -201,7 +204,8 @@ begin
   Result := (aName = 'config') or (aName = 'width') or (aName = 'height')
     or (aName = 'scale') or (aName = 'fullscreen') or (aName = 'render')
     or (aName = 'fps') or (aName = 'logical') or (aName = 'show-fps')
-    or (aName = 'vsync') or (aName = 'screenshot-dir');
+    or (aName = 'vsync') or (aName = 'screenshot-dir')
+    or (aName = 'autosave');
 end;
 
 procedure cCHXSDL3Config.ApplyCommandLine;
@@ -252,7 +256,7 @@ begin
     begin
       aBase := Copy(aName, 4, MaxInt);
       if (aBase = 'fullscreen') or (aBase = 'show-fps')
-        or (aBase = 'vsync') then
+        or (aBase = 'vsync') or (aBase = 'autosave') then
       begin
         aName := aBase;
         aValue := 'false';
@@ -270,7 +274,7 @@ begin
 
     // Boolean options without an explicit value mean true.
     if (not aHasValue) and ((aName = 'fullscreen') or (aName = 'show-fps')
-      or (aName = 'vsync')) then
+      or (aName = 'vsync') or (aName = 'autosave')) then
     begin
       aValue := 'true';
       aHasValue := True;
@@ -278,7 +282,7 @@ begin
 
     // Options that require a value can use "--name value" too.
     if (not aHasValue) and (aName <> 'fullscreen') and (aName <> 'show-fps')
-      and (aName <> 'vsync') then
+      and (aName <> 'vsync') and (aName <> 'autosave') then
     begin
       if (i < High(Args)) and (Copy(Args[i + 1], 1, 2) <> '--') then
       begin
@@ -341,6 +345,9 @@ begin
       'screenshot-dir' :
         if aValue <> '' then
           ScreenshotDir := aValue;
+      'autosave' :
+        if TryStrToBool(aValue, aBool) then
+          AutoSave := aBool;
       otherwise
         AddUnhandled(Result, aArg);
     end;
@@ -386,6 +393,8 @@ begin
     krsIniKeyVSync, VSync);
   ScreenshotDir := aIniFile.ReadString(krsIniSectionSDL3Engine,
     krsIniKeyScreenshotDir, ScreenshotDir);
+  AutoSave := aIniFile.ReadBool(krsIniSectionSDL3Engine,
+    krsIniKeyAutoSave, AutoSave);
 end;
 
 procedure cCHXSDL3Config.ResetDefaultConfig;
@@ -400,6 +409,7 @@ begin
   ShowFrameRate := False;
   VSync := False;
   ScreenshotDir := 'scrshots';
+  AutoSave := False;
 end;
 
 procedure cCHXSDL3Config.Sanitize;
@@ -513,6 +523,7 @@ begin
   aIniFile.WriteBool(krsIniSectionSDL3Engine, krsIniKeyVSync, VSync);
   aIniFile.WriteString(krsIniSectionSDL3Engine, krsIniKeyScreenshotDir,
     ScreenshotDir);
+  aIniFile.WriteBool(krsIniSectionSDL3Engine, krsIniKeyAutoSave, AutoSave);
 end;
 
 end.

@@ -30,10 +30,11 @@ Omitted:
 - Methods:
   - **Create** (AutoInit, Title, Width, Height, Scale, FullScreen,
     RenderDrivers, FPS, LogicalPresentation, ShowFrameRate, VSync)
-  - **Create** (Title, IniFilename)
-  - **Create** (Title, IniFile)
+  - **Create** (Title, IniFilename, AutoInit)
+  - **Create** (Title, IniFile, AutoInit)
   - **Init**
   - **Run**
+  - **SaveConfig** (Filename)
   - **Setup**
   - **Compute** (_ExitProg_)
   - **Draw**
@@ -46,7 +47,7 @@ Omitted:
   - **krsIniSectionSDL3Engine**, **krsIniKeyWidth**, **krsIniKeyHeight**,
     **krsIniKeyScale**, **krsIniKeyFullScreen**, **krsIniKeyRender**,
     **krsIniKeyFPS**, **krsIniKeyLogicalPresentation**, **krsIniKeyShowFrameRate**,
-    **krsIniKeyVSync**, **krsIniKeyScreenshotDir**
+    **krsIniKeyVSync**, **krsIniKeyScreenshotDir**, **krsIniKeyAutoSave**
   - **cCHXSDL3DefaultFPS**, **cCHXSDL3MaxFPS**
 
 ### cCHXSDL3Config
@@ -64,6 +65,7 @@ Omitted:
   - **ShowFrameRate** : Boolean
   - **VSync** : Boolean
   - **ScreenshotDir** : String
+  - **AutoSave** : Boolean
 - Methods:
   - **ResetDefaultConfig**
   - **LoadFromFile** (Filename)

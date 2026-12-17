@@ -47,6 +47,7 @@ begin
       SDL_LOGICAL_PRESENTATION_LETTERBOX, 'default LogicalPresentation');
     MustFalse(C.ShowFrameRate, 'default ShowFrameRate');
     MustFalse(C.VSync, 'default VSync');
+    MustFalse(C.AutoSave, 'default AutoSave');
   finally
     C.Free;
   end;
@@ -69,6 +70,7 @@ begin
       'IntegerScale');
     Ini.WriteBool(krsIniSectionSDL3Engine, krsIniKeyShowFrameRate, True);
     Ini.WriteBool(krsIniSectionSDL3Engine, krsIniKeyVSync, True);
+    Ini.WriteBool(krsIniSectionSDL3Engine, krsIniKeyAutoSave, True);
 
     C := cCHXSDL3Config.Create;
     try
@@ -83,6 +85,7 @@ begin
         SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, 'ini LogicalPresentation');
       MustTrue(C.ShowFrameRate, 'ini ShowFrameRate');
       MustTrue(C.VSync, 'ini VSync');
+      MustTrue(C.AutoSave, 'ini AutoSave');
     finally
       C.Free;
     end;
@@ -100,12 +103,13 @@ begin
   try
     Unhandled := C.ApplyCommandLine(['--width=640', '--unknown',
       '--width=800', '--fps=60', '--logical=integer', '--fullscreen',
-      '--host-arg']);
+      '--autosave', '--host-arg']);
     MustEqual(Int64(C.Width), 800, 'cli repeated width');
     MustEqual(Int64(C.FPS), 60, 'cli fps');
     MustTrue(C.LogicalPresentation =
       SDL_LOGICAL_PRESENTATION_INTEGER_SCALE, 'cli logical');
     MustTrue(C.FullScreen, 'cli fullscreen');
+    MustTrue(C.AutoSave, 'cli autosave');
     MustEqual(Int64(Length(Unhandled)), 2, 'cli unhandled count');
     if Length(Unhandled) = 2 then
     begin
@@ -124,12 +128,15 @@ begin
   C := cCHXSDL3Config.Create;
   try
     C.FullScreen := True;
+    C.AutoSave := True;
     C.ApplyCommandLine(['--width', '1024', '--height', '768',
-      '--fps', '50', '--no-fullscreen', '--logical', 'overscan']);
+      '--fps', '50', '--no-fullscreen', '--no-autosave',
+      '--logical', 'overscan']);
     MustEqual(Int64(C.Width), 1024, 'cli space width');
     MustEqual(Int64(C.Height), 768, 'cli space height');
     MustEqual(Int64(C.FPS), 50, 'cli space fps');
     MustFalse(C.FullScreen, 'cli no-fullscreen');
+    MustFalse(C.AutoSave, 'cli no-autosave');
     MustTrue(C.LogicalPresentation =
       SDL_LOGICAL_PRESENTATION_OVERSCAN, 'cli logical overscan');
   finally
@@ -243,6 +250,7 @@ begin
       C.LogicalPresentation := SDL_LOGICAL_PRESENTATION_INTEGER_SCALE;
       C.ShowFrameRate := True;
       C.VSync := True;
+      C.AutoSave := True;
       C.SaveToIni(Ini);
     finally
       C.Free;
@@ -262,6 +270,7 @@ begin
         'roundtrip LogicalPresentation');
       MustTrue(D.ShowFrameRate, 'roundtrip ShowFrameRate');
       MustTrue(D.VSync, 'roundtrip VSync');
+      MustTrue(D.AutoSave, 'roundtrip AutoSave');
     finally
       D.Free;
     end;

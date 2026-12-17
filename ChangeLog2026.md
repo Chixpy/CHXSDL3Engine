@@ -1,5 +1,25 @@
 # ChangeLog 2026
 
+## 2026-12-17 21:41
+
+Add engine config persistence and component removal
+
+### `ucCHXSDL3Engine.pas`
+- Add `AutoInit` parameter to the INI file and `TCustomIniFile` constructors (default `True`).
+- Add `RemoveComponent` and `ClearComponents`; both call `Finish` and free the removed components.
+- Add `SaveConfig` to save the current configuration manually.
+- Save configuration on `Run` exit and destruction when `Config.AutoSave` is enabled.
+
+### `Classes/ucCHXSDL3Config.pas`
+- Add `AutoSave` option (INI key `AutoSave`, CLI `--autosave`/`--no-autosave`, default `False`).
+
+### `Abstracts/ucaCHXSDL3Component.pas`
+- Mark mouse clicks that focus or unfocus a component as `Handled`.
+
+### Tests and docs
+- Extend headless config and component tests for `AutoSave`, INI `AutoInit`, `SaveConfig`, component removal/clear and mouse focus handling.
+- Update `README.md` and `CheatSheet.md`.
+
 ## 2026-12-17 18:51
 
 Add SDL3_ttf font class and unify the font contract

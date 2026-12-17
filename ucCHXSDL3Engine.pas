@@ -82,6 +82,16 @@ type
       @returns(The same component, or @nil if aComp is not assigned.)
     }
 
+    function RemoveComponent(const aComp: caCHXSDL3Component): Boolean;
+    {< Remove a component from the engine, call `Finish` and free it.
+
+      @param(aComp Component to remove.)
+      @returns(@True if the component was in the engine, @False otherwise.)
+    }
+
+    procedure ClearComponents;
+    {< Remove all components, calling `Finish` on each one and freeing them. }
+
     procedure SetDefaultValues;
 
     // Abstract methods to implement in child classes.
@@ -134,28 +144,28 @@ type
       Command line arguments are applied by Init, after any manual changes
       to cCHXSDL3Engine.Config.
     }
-    constructor Create(const aTitle: String; const aIniFile: String); overload;
+    constructor Create(const aTitle: String; const aIniFile: String;
+      const AutoInit: Boolean = True); overload;
     {< Constructor reading an .ini file with the settings.
-
-       The engine is initialized automatically. Use the values constructor
-       with AutoInit = False if the configuration must be changed after
-       loading the file.
 
        @param(aTitle Title of the window.)
        @param(aIniFile File with engine settings.)
+       @param(AutoInit Init engine automatically. If @False, the
+         configuration can be changed after loading the file and then
+         `Init` must be called.)
     }
     constructor Create(const aTitle: String;
-      const aIniFile: TCustomIniFile); overload;
+      const aIniFile: TCustomIniFile;
+      const AutoInit: Boolean = True); overload;
     {< Constructor reading settings from an already opened .ini file.
 
        The caller keeps ownership of the TIniFile/TMemIniFile object.
 
-       The engine is initialized automatically. Use the values constructor
-       with AutoInit = False if the configuration must be changed after
-       loading the file.
-
        @param(aTitle Title of the window.)
        @param(aIniFile Already opened .ini file with engine settings.)
+       @param(AutoInit Init engine automatically. If @False, the
+         configuration can be changed after loading the file and then
+         `Init` must be called.)
     }
     procedure Init;
     {< Init the engine and window. }
@@ -168,6 +178,13 @@ type
 
     procedure TakeScreenshotNow;
     {< Take a screenshot immediately (for tests/tools). }
+
+    procedure SaveConfig(const aFilename: String = '');
+    {< Save the current configuration.
+
+      @param(aFilename File to write. If empty, `Config.DefaultFileName`
+        is used. If both are empty, nothing is saved.)
+    }
 
     destructor Destroy; override;
   end;
@@ -193,6 +210,37 @@ begin
   aComp.UnSetFocus;
 
   CompList.Add(aComp);
+end;
+
+function cCHXSDL3Engine.RemoveComponent(
+  const aComp: caCHXSDL3Component): Boolean;
+var
+  aIndex: Integer;
+begin
+  Result := False;
+  if (not Assigned(aComp)) or (not Assigned(CompList)) then Exit;
+
+  aIndex := CompList.IndexOf(aComp);
+  if aIndex < 0 then Exit;
+
+  if FocusedComp = aComp then
+    FocusedComp := nil;
+
+  aComp.Finish;
+  CompList.Remove(aComp); // The list owns and frees the component.
+  Result := True;
+end;
+
+procedure cCHXSDL3Engine.ClearComponents;
+var
+  i: Integer;
+begin
+  if not Assigned(CompList) then Exit;
+
+  FocusedComp := nil;
+  for i := 0 to CompList.Count - 1 do
+    CompList[i].Finish;
+  CompList.Clear;
 end;
 
 function cCHXSDL3Engine.GetFontDebug: caCHXSDL3Font;
@@ -348,6 +396,12 @@ begin
   DoTakeScreenshot;
 end;
 
+procedure cCHXSDL3Engine.SaveConfig(const aFilename: String);
+begin
+  if Assigned(Config) then
+    Config.SaveToFile(aFilename, False);
+end;
+
 procedure cCHXSDL3Engine.HandleEvent(const aEvent: TSDL_Event; var Handled,
   ExitProg: Boolean);
 {
@@ -472,7 +526,7 @@ begin
 end;
 
 constructor cCHXSDL3Engine.Create(const aTitle: String;
-  const aIniFile: String);
+  const aIniFile: String; const AutoInit: Boolean);
 begin
   inherited Create;
 
@@ -484,11 +538,12 @@ begin
   Config.DefaultFileName := aIniFile;
   Config.LoadFromFile(aIniFile);
 
-  Init;
+  if AutoInit then
+    Init;
 end;
 
 constructor cCHXSDL3Engine.Create(const aTitle: String;
-  const aIniFile: TCustomIniFile);
+  const aIniFile: TCustomIniFile; const AutoInit: Boolean);
 begin
   inherited Create;
 
@@ -500,7 +555,8 @@ begin
   if Assigned(aIniFile) then
     Config.LoadFromIni(aIniFile);
 
-  Init;
+  if AutoInit then
+    Init;
 end;
 
 procedure cCHXSDL3Engine.Init;
@@ -670,12 +726,19 @@ begin
     Finish;
     for aComp in CompList do
       aComp.Finish;
+
+    if Assigned(Config) and Config.AutoSave then
+      SaveConfig;
+
     FPSMng.Free;
   end;
 end;
 
 destructor cCHXSDL3Engine.Destroy;
 begin
+  if Assigned(Config) and Config.AutoSave then
+    SaveConfig;
+
   CompList.Free;
   FFontList.Free;
 

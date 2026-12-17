@@ -122,7 +122,7 @@ begin
         or (aEvent.Button.Y > Rect.Y + Rect.H) then
       begin
         UnsetFocus;
-        // Handled := True;
+        Handled := True;
       end;
     end
     else
@@ -134,7 +134,7 @@ begin
         and (aEvent.Button.Y < Rect.Y + Rect.H) then
       begin
         SetFocus;
-        // Handled := True;
+        Handled := True;
       end;
     end;
   end;
