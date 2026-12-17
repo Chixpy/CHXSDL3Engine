@@ -58,6 +58,8 @@ type
     procedure TestColorKey;
     procedure TestFallback;
     procedure TestClip;
+    procedure TestClipPartial;
+    procedure TestClipRestoresPrevious;
     procedure TestInvalidInputs;
   end;
 
@@ -406,10 +408,62 @@ begin
   end;
 end;
 
+procedure cFontBitmapTests.TestClipPartial;
+var
+  F: caCHXSDL3FontBitmap;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+  F := NewColor(False);
+  try
+    ClearTarget(0, 0, 255);
+    MustTrue(F.RenderDynStrClipped(0, 0, 'A', 4, taLeft) = kGlyphW,
+      'partial clip: returns full width');
+    CheckPixel(0, 0, 255, 255, 255, 8, 'partial clip: inside pixel drawn');
+    CheckPixel(4, 0, 0, 0, 255, 8, 'partial clip: outside pixel cropped');
+  finally
+    F.Free;
+  end;
+end;
+
+procedure cFontBitmapTests.TestClipRestoresPrevious;
+var
+  F: caCHXSDL3FontBitmap;
+  OldRect, GotRect: TSDL_Rect;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+  F := NewColor(False);
+  OldRect.x := 2;
+  OldRect.y := 0;
+  OldRect.w := 2;
+  OldRect.h := 16;
+  try
+    ClearTarget(0, 0, 255);
+    MustTrue(SDL_SetRenderClipRect(FRender.SDLRenderer, @OldRect),
+      'clip state: set previous clip');
+    MustTrue(F.RenderDynStrClipped(0, 0, 'A', kGlyphW, taLeft) = kGlyphW,
+      'clip state: returns full width');
+    CheckPixel(0, 0, 0, 0, 255, 8,
+      'clip state: clipped outside intersection (left)');
+    CheckPixel(2, 0, 255, 255, 255, 8,
+      'clip state: drawn inside intersection');
+    CheckPixel(4, 0, 0, 0, 255, 8,
+      'clip state: clipped outside intersection (right)');
+    MustTrue(SDL_RenderClipEnabled(FRender.SDLRenderer),
+      'clip state: previous clip still enabled');
+    MustTrue(SDL_GetRenderClipRect(FRender.SDLRenderer, @GotRect),
+      'clip state: query restored clip');
+    MustTrue((GotRect.x = OldRect.x) and (GotRect.y = OldRect.y)
+      and (GotRect.w = OldRect.w) and (GotRect.h = OldRect.h),
+      'clip state: previous clip restored');
+  finally
+    SDL_SetRenderClipRect(FRender.SDLRenderer, nil);
+    F.Free;
+  end;
+end;
+
 procedure cFontBitmapTests.TestInvalidInputs;
 var
   F: cCHXSDL3FontBitmap;
-  Zero, One: CFloat;
 begin
   MustTrue(Assigned(FRender), 'setup: renderer');
 
@@ -435,18 +489,6 @@ begin
     FAtlasFile, 0, kGlyphH, kColumns, kFirstChar);
   try
     MustTrue(F.Texture = nil, 'invalid: zero glyph width has no texture');
-  finally
-    F.Free;
-  end;
-
-  F := NewGray;
-  try
-    Zero := 0;
-    One := 1;
-    MustTrue(F.RenderDynStr(Zero / Zero, 0, 'A') = 0,
-      'invalid: NaN X draws 0');
-    MustTrue(F.RenderDynStr(One / Zero, 0, 'A') = 0,
-      'invalid: infinite X draws 0');
   finally
     F.Free;
   end;

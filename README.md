@@ -16,6 +16,9 @@ CHXSDL3Engine provides:
   (`caCHXSDL3Component`).
 - A simple FPS manager (`cCHXSDL3FPSManager`).
 - A small INI-based configuration class (`cCHXSDL3Config`).
+- Font abstraction (`caCHXSDL3Font`) with debug, bitmap and SDL3_ttf
+  TrueType/OpenType implementations (`cCHXSDL3FontDebug`,
+  `cCHXSDL3FontBitmap*`, `cCHXSDL3FontTTF`).
 
 ## Development
 
@@ -31,7 +34,13 @@ please open an issue.
 ## Requirements
 
 - Free Pascal Compiler 3.3.1 or newer.
-- SDL3 runtime library (3.x) installed on the system.
+- SDL3 runtime library (3.x) installed on the system. Programs that use
+  `cCHXSDL3FontTTF` also need the SDL3_ttf runtime library (3.x) available
+  at runtime; on Windows, `SDL3_ttf.dll` must be next to the executable.
+  The rest of the engine and the other font classes do not require it.
+  The test programs bundle the Windows x64 runtime DLLs (SDL3, SDL3_image,
+  SDL3_ttf and libpng) and the test font under `Tests/BinData/`; the test
+  build scripts copy them next to the executables in `Tests/bin/`.
 - [SDL3-for-Pascal](https://github.com/PascalGameDevelopment/SDL3-for-Pascal)
   units. This repository includes them as a submodule at `SDL3/`.
 - [CHXTests](https://github.com/Chixpy/CHXTests) units, included as a
@@ -91,7 +100,8 @@ On Termux, [Termux:X11](https://github.com/termux/termux-x11) can be used.
 ## Running headless tests
 
 The non-interactive suites use CHXTests: `TestConfig.pas`,
-`TestComponentsSetup.pas`, `TestScreenshot.pas`, `TestFontBitmap.pas` and the
+`TestComponentsSetup.pas`, `TestScreenshot.pas`, `TestFontBitmap.pas`,
+`TestFontDebug.pas`, `TestFontTTF.pas` and the
 per-family primitive suites `TestHeadlessLine.pas`, `TestHeadlessRect.pas`,
 `TestHeadlessFrame.pas`, `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`,
 `TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`,
@@ -281,7 +291,7 @@ array overload.
 ```
 ucCHXSDL3Engine.pas  Main engine class (root).
 Abstracts/           Component/font base classes (e.g. ucaCHXSDL3Component, ucaCHXSDL3Font).
-Classes/             Window, renderer, config, FPS manager, components (Button, Label, TextEdit), fonts (Debug, Bitmap).
+Classes/             Window, renderer, config, FPS manager, components (Button, Label, TextEdit), fonts (Debug, Bitmap, TTF).
 Units/               Type helpers and utility units.
 Tests/               Test programs; CHXTests submodule in Tests/Headless/CHXTests/.
 SDL3/                SDL3-for-Pascal submodule.
@@ -289,14 +299,15 @@ SDL3/                SDL3-for-Pascal submodule.
 
 ## Known limitations
 
-- **Fonts map bytes, not UTF-8 codepoints.** Bitmap fonts use a fixed grid:
-  one byte maps to one glyph through `FirstChar`/`Columns`, with no variable
-  width metadata. Non-ASCII bytes and codepoints outside the atlas draw a
-  visible fallback glyph (`'?'` when available, otherwise the first glyph)
-  instead of being silently skipped. TTF/UTF-8 rendering is not implemented.
-- **Alignment with long text.** `RenderDynStrClipped` clamps centered/right
-  start to `X` when the text is wider than `ClipWidth`, so the visible part is
-  the beginning of the text.
+- **Bitmap fonts map bytes to fixed glyphs.** Bitmap fonts use a fixed grid
+  through `FirstChar`/`Columns`, with no variable width metadata. Bytes
+  outside the atlas draw a visible fallback glyph (`'?'` when available,
+  otherwise the first glyph) instead of being silently skipped. For real
+  UTF-8 and variable widths use `cCHXSDL3FontTTF` (single line, no cache).
+- **Clipped text is cropped visually.** `RenderDynStrClipped` aligns using the
+  full measured width and crops the drawing to the clip box while preserving
+  the previous renderer clip; long centered/right-aligned text is not shifted
+  to the left edge.
 - **FP methods don't round automatically.** Except `FPLine`, the FP family
   expects pre-rounded parameters (`RoundCFloat`/`RoundRect`). Subpixel support
   is partial: circles and ellipses use fractional radii, while polygon

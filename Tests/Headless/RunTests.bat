@@ -17,6 +17,10 @@ CALL :RunStep "build TestScreenshot" CALL build.bat TestScreenshot.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestFontBitmap" CALL build.bat TestFontBitmap.pas
 IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestFontDebug" CALL build.bat TestFontDebug.pas
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestFontTTF" CALL build.bat TestFontTTF.pas
+IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestHeadlessLine" CALL build.bat TestHeadlessLine.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestHeadlessRect" CALL build.bat TestHeadlessRect.pas
@@ -46,6 +50,10 @@ IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestScreenshot" ..\bin\TestScreenshot.exe
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestFontBitmap" ..\bin\TestFontBitmap.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestFontDebug" ..\bin\TestFontDebug.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestFontTTF" ..\bin\TestFontTTF.exe
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestHeadlessLine" ..\bin\TestHeadlessLine.exe
 IF ERRORLEVEL 1 GOTO :Fail

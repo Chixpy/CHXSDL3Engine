@@ -527,21 +527,23 @@ Omitted:
 
 ### caCHXSDL3Font (abstract)
 - Fields/props:
-  - **Color** : TSDL_FColor
-  - **LineHeight** : Integer {R}
+  - **Color** : TSDL_FColor — read on every render call.
+  - **LineHeight** : Integer {R} — height in pixels of a single-line text box; render calls take `Y` as the top of that box.
   - **Render** : cCHXSDL3Renderer {R} — wrapper used for renderer calls.
   - **Renderer** : PSDL_Renderer {R} — read-only shortcut to `Render.SDLRenderer` (nil if none).
 - Methods:
   - **Create** (Renderer: cCHXSDL3Renderer, Color)
-  - **MeasureText** (Text) : Integer
-  - **RenderDynStr** (X, Y, Text) : Integer
-  - **RenderDynStrClipped** (X, Y, Text, ClipWidth, Align) : Integer
+  - **MeasureText** (Text) : Integer — single-line UTF-8 width; `0` for empty text or unavailable font.
+  - **RenderDynStr** (X, Y, Text) : Integer — draw at `(X, Y)` with current `Color`; returns the full measured width.
+  - **RenderDynStrClipped** (X, Y, Text, ClipWidth, Align) : Integer — align the full measured text inside `[X, X + ClipWidth)` and crop only the drawing to that box, preserving the previous renderer clip; returns the full measured width (or `0` when nothing is drawn, including `ClipWidth <= 0`).
+- Protected helpers: `ColorToByte`, `GetSDLColor`, `AlignedTextX`, `BeginClipBox`, `EndClipBox`.
 
 ## Classes/ucCHXSDL3FontDebug.pas
 
 ### cCHXSDL3FontDebug
 - Inherits: caCHXSDL3Font
 - Uses `FRender.SetDrawColor` + `FRender.DebugText` (`SDL_RenderDebugText`); `LineHeight` = 8. `MeasureText` approx 8*UTF-8 char count.
+- Shares the common alignment/clipping contract (preserves and restores the previous renderer clip).
 - **Create** (Renderer: cCHXSDL3Renderer, Color)
 
 ## Classes/ucCHXSDL3FontBitmap.pas
@@ -551,7 +553,7 @@ Omitted:
 - Grid bitmap font base (byte-per-glyph mapping). Props: **GlyphW, GlyphH, Columns, FirstChar, AtlasCols, AtlasRows, Texture** {R}.
 - Atlas: BMP grid, row-major, `Columns` glyphs per row; glyph index = `byte - FirstChar`, glyph size `GlyphW x GlyphH`. `AtlasCols`/`AtlasRows` are computed with `SDL_GetTextureSize` (0 if unknown) and indices outside the atlas are not drawn directly.
 - Missing characters: bytes >= `$80` (UTF-8 lead bytes) and indices outside the atlas draw `'?'` when it is in the atlas, otherwise the first glyph. Width is still advanced.
-- `RenderDynStrClipped` clamps centered/right start to `X` when the text is wider than `ClipWidth` (see `ToDo.md`).
+- Shares the common alignment/clipping contract: centers/right-aligns over the full measured width, crops the drawing to `[X, X + ClipWidth)` and restores the previous renderer clip.
 - Texture functions (color/alpha mod, blend mode, size) call SDL directly on purpose; renderer functions go through `cCHXSDL3Renderer`.
 
 ### cCHXSDL3FontBitmapGray
@@ -566,6 +568,15 @@ Omitted:
 
 ### cCHXSDL3FontBitmap (alias)
 - Alias of `cCHXSDL3FontBitmapGray` (compatibility).
+
+## Classes/ucCHXSDL3FontTTF.pas
+
+### cCHXSDL3FontTTF
+- Inherits: caCHXSDL3Font
+- TrueType/OpenType font via `SDL3_ttf` (`SDL3/units/SDL3_ttf.pas`). Requires `libSDL3_ttf` at runtime (on Windows, `SDL3_ttf.dll` next to the executable); other fonts do not link it.
+- Single-line UTF-8 text with variable widths and no text cache. `LineHeight` uses `TTF_GetFontLineSkip`; `MeasureText` uses `TTF_GetStringSize`; rendering uses `TTF_RenderText_Blended` → surface → texture → `RenderTexture`, converts `Color` RGBA with clamp/rounding on every call and frees temporary resources. Shares the common alignment/clipping contract.
+- Properties (read-only): **Font** : PTTF_Font (nil if not loaded); **FontFile** : string; **PointSize** : CFloat; **IsLoaded** : Boolean.
+- **Create** (Renderer: cCHXSDL3Renderer, Color, FontFile, PointSize) — logs a warning on failure and leaves a safe unloaded object; balances `TTF_Init`/`TTF_Quit` per instance and closes the font before `TTF_Quit` in `Destroy`.
 
 ## Classes/ucCHXSDL3Label.pas
 

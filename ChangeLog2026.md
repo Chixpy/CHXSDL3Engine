@@ -1,5 +1,46 @@
 # ChangeLog 2026
 
+## 2026-12-17 18:51
+
+Add SDL3_ttf font class and unify the font contract
+
+### `Abstracts/ucaCHXSDL3Font.pas`
+- Document the single-line font contract: `LineHeight` vertical box, measured width, alignment over full text width, real clipping preserving the previous renderer clip, and `Color` read on every render.
+- Add protected helpers `ColorToByte`, `GetSDLColor`, `AlignedTextX`, `BeginClipBox` and `EndClipBox`.
+
+### `Classes/ucCHXSDL3FontTTF.pas`
+- Add `cCHXSDL3FontTTF` (TTF/OTF via SDL3_ttf) with UTF-8 measurement, variable widths, RGBA color, alignment, clipping and safe failure handling.
+- Expose `Font`, `FontFile`, `PointSize` and `IsLoaded`; balance `TTF_Init`/`TTF_Quit` per instance and free surfaces, textures and fonts on every path.
+
+### `Classes/ucCHXSDL3FontBitmap.pas`
+- Apply the common clip contract: align over full measured width, crop drawing to the clip box and restore the previous renderer clip; use the shared color conversion and clip helpers.
+
+### `Classes/ucCHXSDL3FontDebug.pas`
+- Apply the common clip contract, alignment and shared helpers to the debug font.
+
+### `Tests/Headless/TestFontTTF.pas`
+- Add headless coverage for loading, scaling, lifecycle, UTF-8 measurement, color/alpha, alignment, clipping, previous-clip restore and invalid/empty cases.
+- Resolve the bundled test font from `Fonts/` next to the executable.
+
+### `Tests/BinData/`
+- Add tracked runtime data copied into the ignored `Tests/bin/` directory by build scripts: Windows x64 `SDL3.dll`, `SDL3_image.dll`, `SDL3_ttf.dll` and `libpng16-16.dll`, their licenses, the bundled DejaVu test font with its license, and readable 8x8 bitmap test atlases (`font8x8.bmp` and `font8x8_color.bmp`) replacing the placeholder file from `Tests/Components/`.
+- Add `Tests/copydata.sh` and `Tests/copydata.bat` and invoke them from every category `build.sh`/`Build.bat` so `Tests/bin/` remains self-contained after cleaning it.
+- Update `Tests/Components/TestComponents.pas` to load the copied `Fonts/font8x8.bmp` atlas.
+
+### `Tests/Headless/TestFontDebug.pas` and `Tests/Headless/TestFontBitmap.pas`
+- Add debug font tests and extend bitmap tests for partial clipping and renderer clip restoration.
+
+### `Tests/Components/TestFontTTFVisual.pas`, `TestFontDebugVisual.pas` and `TestFontBitmapVisual.pas`
+- Add interactive visual tests for `cCHXSDL3FontTTF`, `cCHXSDL3FontDebug`, `cCHXSDL3FontBitmapGray`/`cCHXSDL3FontBitmapColor` and `cCHXSDL3Label` covering sizes, UTF-8, variable widths, RGBA/alpha, fallback glyphs, color keys, alignment/clipping and label components.
+- Resolve the bundled TTF font and bitmap atlases from `Fonts/` next to the executable.
+- Support `--snapshot` for a one-frame BMP capture alongside the engine's `--screenshot-dir` and `--render` options.
+
+### `Tests/Headless/run_tests.sh` and `Tests/Headless/RunTests.bat`
+- Add `TestFontDebug` and `TestFontTTF` to the headless runners.
+
+### `README.md`, `CheatSheet.md` and `Tests/Readme.md`
+- Document `cCHXSDL3FontTTF`, the common font contract, the SDL3_ttf runtime requirement, the new headless suites, the visual font tests and the `Tests/BinData/` runtime data copy workflow.
+
 ## 2026-12-13 23:32
 
 Harden Unsafe methods and adapt headless tests

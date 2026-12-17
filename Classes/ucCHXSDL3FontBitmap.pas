@@ -24,7 +24,7 @@ unit ucCHXSDL3FontBitmap;
 interface
 
 uses
-  Classes, SysUtils, CTypes, Math,
+  Classes, SysUtils, CTypes,
   SDL3,
   uCHXSDL3TypeHelpers,
   ucaCHXSDL3Font,
@@ -227,90 +227,96 @@ function caCHXSDL3FontBitmap.RenderDynStrClipped(X, Y: CFloat;
 var
   i, CharIdx, Col, Row: Integer;
   SrcRect, DstRect: TSDL_FRect;
-  TotalW, DrawX: CFloat;
+  TotalW, DrawX, PenX: CFloat;
   b: Byte;
+  TintEnabled: Boolean;
+  SDLColor: TSDL_Color;
   OldBlend: TSDL_BlendMode;
   BlendChanged, ColorModSaved, AlphaModSaved: Boolean;
   OldR, OldG, OldB, OldA: Byte;
+  OldClipRect: TSDL_Rect;
+  OldClipEnabled: Boolean;
 begin
   Result := 0;
   if (FTexture = nil) or (FGlyphW <= 0) or (FGlyphH <= 0) or (FColumns <= 0)
     or (FRender = nil) then Exit;
   if (Text = '') or (ClipWidth <= 0) then Exit;
-  if IsNan(X) or IsInfinite(X) or IsNan(Y) or IsInfinite(Y) then Exit;
 
   TotalW := MeasureText(Text);
-  case Align of
-    taCenter: DrawX := X + (ClipWidth - TotalW) / 2;
-    taRight:  DrawX := X + ClipWidth - TotalW;
-  else
-    DrawX := X;
+  DrawX := AlignedTextX(X, Trunc(TotalW), ClipWidth, Align);
+  if not BeginClipBox(X, ClipWidth, OldClipRect, OldClipEnabled) then
+  begin
+    Result := Trunc(TotalW);
+    Exit;
   end;
 
+  TintEnabled := GetTintEnabled;
   OldBlend := SDL_BLENDMODE_NONE;
   BlendChanged := False;
-  if SDL_GetTextureBlendMode(FTexture, @OldBlend) then
-  begin
-    if OldBlend = SDL_BLENDMODE_NONE then
-      BlendChanged := SDL_SetTextureBlendMode(FTexture, SDL_BLENDMODE_BLEND);
-  end;
-
-  // Default values in case the queries fail; only restore what was saved.
   OldR := 255;
   OldG := 255;
   OldB := 255;
   OldA := 255;
   ColorModSaved := False;
   AlphaModSaved := False;
-  if GetTintEnabled then
-  begin
-    ColorModSaved := SDL_GetTextureColorMod(FTexture, @OldR, @OldG, @OldB);
-    AlphaModSaved := SDL_GetTextureAlphaMod(FTexture, @OldA);
-    SDL_SetTextureColorMod(FTexture,
-      Round(EnsureRange(Color.R, 0.0, 1.0) * 255),
-      Round(EnsureRange(Color.G, 0.0, 1.0) * 255),
-      Round(EnsureRange(Color.B, 0.0, 1.0) * 255));
-    SDL_SetTextureAlphaMod(FTexture, Round(EnsureRange(Color.A, 0.0, 1.0) * 255));
-  end;
-
-  i := 1;
-  while i <= Length(Text) do
-  begin
-    b := Ord(Text[i]);
-    if (b and $C0) = $80 then
+  try
+    if SDL_GetTextureBlendMode(FTexture, @OldBlend) then
     begin
-      Inc(i);
-      Continue;
+      if OldBlend = SDL_BLENDMODE_NONE then
+        BlendChanged := SDL_SetTextureBlendMode(FTexture, SDL_BLENDMODE_BLEND);
     end;
-    CharIdx := GetGlyphIndex(b);
-    if CharIdx >= 0 then
+
+    if TintEnabled then
     begin
-      Col := CharIdx mod FColumns;
-      Row := CharIdx div FColumns;
-      SrcRect := SDLFRect(Col * FGlyphW, Row * FGlyphH, FGlyphW, FGlyphH);
-      DstRect := SDLFRect(DrawX + Result, Y, FGlyphW, FGlyphH);
-      if (DstRect.X >= X) and (DstRect.X + DstRect.W <= X + ClipWidth) then
+      ColorModSaved := SDL_GetTextureColorMod(FTexture, @OldR, @OldG, @OldB);
+      AlphaModSaved := SDL_GetTextureAlphaMod(FTexture, @OldA);
+      SDLColor := GetSDLColor;
+      SDL_SetTextureColorMod(FTexture,
+        SDLColor.r, SDLColor.g, SDLColor.b);
+      SDL_SetTextureAlphaMod(FTexture, SDLColor.a);
+    end;
+
+    PenX := DrawX;
+    i := 1;
+    while i <= Length(Text) do
+    begin
+      b := Ord(Text[i]);
+      if (b and $C0) = $80 then
       begin
-        FRender.RenderTexture(FTexture, @SrcRect, @DstRect);
+        Inc(i);
+        Continue;
       end;
-    end;
-    Inc(Result, FGlyphW);
-    Inc(i);
-    while (i <= Length(Text)) and ((Ord(Text[i]) and $C0) = $80) do
+      CharIdx := GetGlyphIndex(b);
+      if CharIdx >= 0 then
+      begin
+        Col := CharIdx mod FColumns;
+        Row := CharIdx div FColumns;
+        SrcRect := SDLFRect(Col * FGlyphW, Row * FGlyphH, FGlyphW, FGlyphH);
+        DstRect := SDLFRect(PenX, Y, FGlyphW, FGlyphH);
+        if (DstRect.X + DstRect.W > X) and (DstRect.X < X + ClipWidth) then
+          FRender.RenderTexture(FTexture, @SrcRect, @DstRect);
+      end;
+      PenX := PenX + FGlyphW;
       Inc(i);
+      while (i <= Length(Text)) and ((Ord(Text[i]) and $C0) = $80) do
+        Inc(i);
+    end;
+  finally
+    if TintEnabled then
+    begin
+      if ColorModSaved then
+        SDL_SetTextureColorMod(FTexture, OldR, OldG, OldB);
+      if AlphaModSaved then
+        SDL_SetTextureAlphaMod(FTexture, OldA);
+    end;
+
+    if BlendChanged then
+      SDL_SetTextureBlendMode(FTexture, OldBlend);
+
+    EndClipBox(OldClipRect, OldClipEnabled);
   end;
+
   Result := Trunc(TotalW);
-
-  if GetTintEnabled then
-  begin
-    if ColorModSaved then
-      SDL_SetTextureColorMod(FTexture, OldR, OldG, OldB);
-    if AlphaModSaved then
-      SDL_SetTextureAlphaMod(FTexture, OldA);
-  end;
-
-  if BlendChanged then
-    SDL_SetTextureBlendMode(FTexture, OldBlend);
 end;
 
 { cCHXSDL3FontBitmapGray }
