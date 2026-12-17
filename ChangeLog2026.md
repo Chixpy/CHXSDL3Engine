@@ -1,5 +1,25 @@
 # ChangeLog 2026
 
+## 2026-12-17 22:45
+
+Stabilize engine and component lifecycle
+
+### `ucCHXSDL3Engine.pas`
+- Use `FreeAndNil(FPSMng)` when `Run` finishes.
+- Clear fonts and finalize/free components on repeated `Init`; reset window, renderer and SDL pointers before recreating them so a failed initialization leaves no dangling references.
+- Keep `AutoSave` saving only in `Destroy`, not at the end of `Run`.
+- Ignore reentrant `Run` calls with a warning; allow sequential `Run` calls to reactivate components finished by the previous cycle.
+- Defer component removal/free while `Compute`, `Draw` or event callbacks iterate over a snapshot; keep `FocusedComp` coherent when components are removed or cleared.
+- Finalize only active components in `RemoveComponent`, `ClearComponents` and `Run` teardown.
+
+### `Abstracts/ucaCHXSDL3Component.pas`
+- Add `Active`, `Activate` and `Deactivate` to balance `Setup`/`Finish` and prevent double finalization.
+- Add `TCHXSDL3ComponentDynArray` for component snapshots.
+
+### Tests and docs
+- Extend `TestComponentsSetup` with repeated/failed `Init`, repeated/reentrant `Run`, removal and clearing before/during/after `Run`, callback-time removals and `AutoSave` behavior.
+- Clarify `AutoSave` timing in `README.md`.
+
 ## 2026-12-17 21:41
 
 Add engine config persistence and component removal

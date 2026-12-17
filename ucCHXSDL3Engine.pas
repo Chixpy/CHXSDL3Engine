@@ -59,12 +59,21 @@ type
     DefCompBGColor, DefCompBDColor, DefCompHLColor: TSDL_FColor;
     {<< Default colors for background and border (Inactive and Active) components. }
     FFontList: cSDL3FontList;
+    FComponentIterations: Integer;
+    {<< Nesting level of component callbacks; removals are deferred while > 0. }
+    FPendingRemovals: TCHXSDL3ComponentDynArray;
+    FRunning: Boolean;
 
     procedure SetShowFrameRate(const aValue: Boolean);
     procedure SetWindow(const aValue: cCHXSDL3Window);
     procedure SetRender(const aValue: cCHXSDL3Renderer);
     procedure DoTakeScreenshot;
     function GetFontDebug: caCHXSDL3Font;
+    function GetComponentsSnapshot: TCHXSDL3ComponentDynArray;
+    procedure LockComponents;
+    procedure UnlockComponents;
+    procedure QueuePendingRemoval(const aComp: caCHXSDL3Component);
+    procedure FlushPendingRemovals;
 
     property FontDebug: caCHXSDL3Font read GetFontDebug;
     property FontList: cSDL3FontList read FFontList;
@@ -72,25 +81,30 @@ type
     function AddComponent(const aComp: caCHXSDL3Component): caCHXSDL3Component;
     {< Add a component to the engine and initialize it.
 
-      This is the only initialization point: `Run` does not call `Setup`
-      again. The renderer must be initialized before adding components,
-      either after `Init` or from `cCHXSDL3Engine.Setup`, so logical
-      presentation can be copied to the component. The engine owns the
-      component and frees it on destruction.
+      `AddComponent` calls `Setup` once through `Activate`. A later `Run`
+      re-activates only components finished by a previous `Run`. The renderer
+      must be initialized before adding components, either after `Init` or
+      from `cCHXSDL3Engine.Setup`, so logical presentation can be copied to
+      the component. The engine owns the component and frees it on
+      destruction or removal.
 
       @param(aComp Component to add.)
       @returns(The same component, or @nil if aComp is not assigned.)
     }
 
     function RemoveComponent(const aComp: caCHXSDL3Component): Boolean;
-    {< Remove a component from the engine, call `Finish` and free it.
+    {< Remove a component from the engine, call `Finish` if active and free it.
+
+      If called from a component callback, freeing is deferred until the
+      current iteration finishes.
 
       @param(aComp Component to remove.)
       @returns(@True if the component was in the engine, @False otherwise.)
     }
 
     procedure ClearComponents;
-    {< Remove all components, calling `Finish` on each one and freeing them. }
+    {< Remove all components, calling `Finish` on each active one and freeing
+      them. Freeing is deferred when called from a component callback. }
 
     procedure SetDefaultValues;
 
@@ -168,10 +182,18 @@ type
          `Init` must be called.)
     }
     procedure Init;
-    {< Init the engine and window. }
+    {< Init the engine and window.
+
+      Can be called repeatedly: existing components are finalized and freed,
+      fonts are cleared and the previous window/renderer are replaced.
+    }
 
     procedure Run;
-    {< Run the engine. }
+    {< Run the engine.
+
+      A reentrant call is ignored with a warning. Sequential calls are allowed:
+      components finished by the previous run are activated again.
+    }
 
     procedure RequestScreenshot;
     {< Request a screenshot to be taken before the next present. }
@@ -206,7 +228,7 @@ begin
   SDL_GetRenderLogicalPresentation(SDLRenderer, @aComp.LogPresW,
     @aComp.LogPresH, @aComp.LogPresMode);
 
-  aComp.Setup;
+  aComp.Activate;
   aComp.UnSetFocus;
 
   CompList.Add(aComp);
@@ -216,6 +238,7 @@ function cCHXSDL3Engine.RemoveComponent(
   const aComp: caCHXSDL3Component): Boolean;
 var
   aIndex: Integer;
+  aRemoved: caCHXSDL3Component;
 begin
   Result := False;
   if (not Assigned(aComp)) or (not Assigned(CompList)) then Exit;
@@ -226,21 +249,100 @@ begin
   if FocusedComp = aComp then
     FocusedComp := nil;
 
-  aComp.Finish;
-  CompList.Remove(aComp); // The list owns and frees the component.
+  if aComp.Focused then
+    aComp.UnSetFocus;
+  aComp.Deactivate;
+
+  aRemoved := CompList.Extract(aComp);
+  if Assigned(aRemoved) then
+  begin
+    if FComponentIterations > 0 then
+      QueuePendingRemoval(aRemoved)
+    else
+      aRemoved.Free;
+  end;
+
   Result := True;
 end;
 
 procedure cCHXSDL3Engine.ClearComponents;
 var
-  i: Integer;
+  aComp: caCHXSDL3Component;
 begin
   if not Assigned(CompList) then Exit;
 
   FocusedComp := nil;
+  while CompList.Count > 0 do
+  begin
+    aComp := CompList[0];
+    if aComp.Focused then
+      aComp.UnSetFocus;
+    aComp.Deactivate;
+
+    aComp := CompList.Extract(aComp);
+    if Assigned(aComp) then
+    begin
+      if FComponentIterations > 0 then
+        QueuePendingRemoval(aComp)
+      else
+        aComp.Free;
+    end;
+  end;
+end;
+
+function cCHXSDL3Engine.GetComponentsSnapshot: TCHXSDL3ComponentDynArray;
+var
+  i: Integer;
+begin
+  if not Assigned(CompList) then
+  begin
+    Result := nil;
+    Exit;
+  end;
+
+  SetLength(Result, CompList.Count);
   for i := 0 to CompList.Count - 1 do
-    CompList[i].Finish;
-  CompList.Clear;
+    Result[i] := CompList[i];
+end;
+
+procedure cCHXSDL3Engine.LockComponents;
+begin
+  Inc(FComponentIterations);
+end;
+
+procedure cCHXSDL3Engine.UnlockComponents;
+begin
+  if FComponentIterations > 0 then
+    Dec(FComponentIterations);
+  if FComponentIterations = 0 then
+    FlushPendingRemovals;
+end;
+
+procedure cCHXSDL3Engine.QueuePendingRemoval(
+  const aComp: caCHXSDL3Component);
+var
+  n: Integer;
+begin
+  n := Length(FPendingRemovals);
+  SetLength(FPendingRemovals, n + 1);
+  FPendingRemovals[n] := aComp;
+end;
+
+procedure cCHXSDL3Engine.FlushPendingRemovals;
+var
+  i: Integer;
+  aComp: caCHXSDL3Component;
+begin
+  if FComponentIterations > 0 then Exit;
+
+  for i := 0 to High(FPendingRemovals) do
+  begin
+    aComp := FPendingRemovals[i];
+    FPendingRemovals[i] := nil;
+    if Assigned(aComp) then
+      aComp.Free;
+  end;
+  SetLength(FPendingRemovals, 0);
 end;
 
 function cCHXSDL3Engine.GetFontDebug: caCHXSDL3Font;
@@ -254,6 +356,9 @@ procedure cCHXSDL3Engine.SetDefaultValues;
 begin
   FShowFrameRate := False;
   FScreenshotRequested := False;
+  FocusedComp := nil;
+  FComponentIterations := 0;
+  FRunning := False;
 
   CompList := cSDL3ComponentList.Create(True);
   DefCompBGColor := SDLFColor(0.5); //< Background color
@@ -280,9 +385,17 @@ begin
   if FWindow = aValue then Exit;
   FWindow := aValue;
 
-  SDLWindow := Window.PSDLWindow;
-  // SDLRenderer := Window.PSDLRenderer;
-  Render := Window.Renderer; // Sets SDLRender too.
+  if Assigned(FWindow) then
+  begin
+    SDLWindow := Window.PSDLWindow;
+    // SDLRenderer := Window.PSDLRenderer;
+    Render := Window.Renderer; // Sets SDLRender too.
+  end
+  else
+  begin
+    SDLWindow := nil;
+    Render := nil;
+  end;
 end;
 
 procedure cCHXSDL3Engine.SetRender(const aValue: cCHXSDL3Renderer);
@@ -290,7 +403,10 @@ begin
   if FRender = aValue then Exit;
   FRender := aValue;
 
-  SDLRenderer := Render.SDLRenderer;
+  if Assigned(FRender) then
+    SDLRenderer := Render.SDLRenderer
+  else
+    SDLRenderer := nil;
 end;
 
 procedure cCHXSDL3Engine.DoTakeScreenshot;
@@ -572,7 +688,14 @@ begin
 
   ShowFrameRate := Config.ShowFrameRate;
 
+  ClearComponents;
+  FocusedComp := nil;
+  FFontList.Clear;
+
   FreeAndNil(FWindow);
+  FRender := nil;
+  SDLRenderer := nil;
+  SDLWindow := nil;
 
   aWindow := cCHXSDL3Window.Create(Title, Config.Width,
     Config.Height, Config.Scale, Config.FullScreen, Config.Render,
@@ -592,150 +715,215 @@ var
   ComputeBegin: CUInt64; //< Actual Compute only time.
   i: Integer;
   aComp: caCHXSDL3Component;
+  aFocused: caCHXSDL3Component;
+  aComps: TCHXSDL3ComponentDynArray;
 begin
-  ProgExit := False;
-  FPSMng := cCHXSDL3FPSManager.Create(Config.FPS);
+  if FRunning then
+  begin
+    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+      'Run called while already running');
+    Exit;
+  end;
 
+  FRunning := True;
   try
-    // Components are initialized by AddComponent.
-    Self.Setup;
+    ProgExit := False;
+    FPSMng := cCHXSDL3FPSManager.Create(Config.FPS);
 
-    while (not ProgExit) do
-    begin
-      // COMPUTE
-      ComputeBegin := SDL_GetTicks;
-      Self.Compute(ProgExit);
-
-      for aComp in CompList do
-      begin
-        if ProgExit then Break;
-        aComp.Compute(FPSMng.LastFullTime, ProgExit);
+    try
+      // Components finished by a previous Run are prepared again.
+      LockComponents;
+      try
+        aComps := GetComponentsSnapshot;
+        for aComp in aComps do
+          if (CompList.IndexOf(aComp) >= 0) and (not aComp.Active) then
+            aComp.Activate;
+      finally
+        UnlockComponents;
       end;
 
-      LastComputeTime := SDL_GetTicks - ComputeBegin;
+      // Components are initialized by AddComponent.
+      Self.Setup;
 
-      // Wait to next frame.
-      LastIdleTime := FPSMng.Delay;
-
-      // Don't draw if minimized
-      if not Window.Minimized then
+      while (not ProgExit) do
       begin
-        // DRAW
-        Draw;
+        // COMPUTE
+        ComputeBegin := SDL_GetTicks;
+        Self.Compute(ProgExit);
 
-        for aComp in CompList do
-        begin
-          Window.PushRenderSize(aComp.LogPresW, aComp.LogPresH,
-            aComp.LogPresMode);
-          aComp.Draw(Render);
-          Window.PopRenderSize;
-        end;
-
-        if ShowFrameRate
-          // and ((FPSMng.FrameCount and 31) = 0)
-          then
-        begin
-          Window.PushRenderSize(Window.WindowWidth, Window.WindowHeight,
-            SDL_LOGICAL_PRESENTATION_DISABLED);
-          if Assigned(FontDebug) then
+        LockComponents;
+        try
+          aComps := GetComponentsSnapshot;
+          for aComp in aComps do
           begin
-            FontDebug.Color := SDLFColor(1, 0, 1, 1);
-            FontDebug.RenderDynStr(Window.WindowWidth - 144,
-              Window.WindowHeight - 8,
-              Format('%4d (%4d) / %4d', [FPSMng.LastFullTime, LastIdleTime, LastComputeTime]));
+            if ProgExit then Break;
+            if not aComp.Active then Continue;
+            aComp.Compute(FPSMng.LastFullTime, ProgExit);
           end;
-          Window.PopRenderSize;
-
-          // Window.Title := Format('%0:s: %1:d ms (%2:d ms)',
-          //   [Title, FPSMng.LastFrameTime, FPSMng.LastCompTime]);
+        finally
+          UnlockComponents;
         end;
 
+        LastComputeTime := SDL_GetTicks - ComputeBegin;
 
-        // Screenshot requested (before present)
-        if FScreenshotRequested then
+        // Wait to next frame.
+        LastIdleTime := FPSMng.Delay;
+
+        // Don't draw if minimized
+        if not Window.Minimized then
         begin
-          FScreenshotRequested := False;
-          DoTakeScreenshot;
+          // DRAW
+          Draw;
+
+          LockComponents;
+          try
+            aComps := GetComponentsSnapshot;
+            for aComp in aComps do
+            begin
+              if not aComp.Active then Continue;
+              Window.PushRenderSize(aComp.LogPresW, aComp.LogPresH,
+                aComp.LogPresMode);
+              aComp.Draw(Render);
+              Window.PopRenderSize;
+            end;
+          finally
+            UnlockComponents;
+          end;
+
+          if ShowFrameRate
+            // and ((FPSMng.FrameCount and 31) = 0)
+            then
+          begin
+            Window.PushRenderSize(Window.WindowWidth, Window.WindowHeight,
+              SDL_LOGICAL_PRESENTATION_DISABLED);
+            if Assigned(FontDebug) then
+            begin
+              FontDebug.Color := SDLFColor(1, 0, 1, 1);
+              FontDebug.RenderDynStr(Window.WindowWidth - 144,
+                Window.WindowHeight - 8,
+                Format('%4d (%4d) / %4d', [FPSMng.LastFullTime, LastIdleTime, LastComputeTime]));
+            end;
+            Window.PopRenderSize;
+
+            // Window.Title := Format('%0:s: %1:d ms (%2:d ms)',
+            //   [Title, FPSMng.LastFrameTime, FPSMng.LastCompTime]);
+          end;
+
+
+          // Screenshot requested (before present)
+          if FScreenshotRequested then
+          begin
+            FScreenshotRequested := False;
+            DoTakeScreenshot;
+          end;
+
+          // UPDATE RENDER
+          SDL_RenderPresent(SDLRenderer);
         end;
 
-        // UPDATE RENDER
-        SDL_RenderPresent(SDLRenderer);
-      end;
+        // EVENTS
+        // SDL_PumpEvents;
 
-      // EVENTS
-      // SDL_PumpEvents;
-
-      while SDL_PollEvent(@aEvent) do
-      begin
-        HandledEvent := False; // Used to see if a event is Handled
-
-        // First: Window events
-        case aEvent.type_ of
-          SDL_EVENT_WINDOW_EXPOSED, SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED,
-          SDL_EVENT_WINDOW_METAL_VIEW_RESIZED : HandledEvent := True;
-          //< Not needed in cCHXSDL3Engine context.
-        otherwise
-          Window.HandleEvent(aEvent, HandledEvent);
-        end;
-
-        // Second: Pass event to current component
-        if Assigned(FocusedComp) then
+        while SDL_PollEvent(@aEvent) do
         begin
-          Window.PushRenderSize(FocusedComp.LogPresW, FocusedComp.LogPresH,
-            FocusedComp.LogPresMode);
+          HandledEvent := False; // Used to see if a event is Handled
+
+          // First: Window events
+          case aEvent.type_ of
+            SDL_EVENT_WINDOW_EXPOSED, SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED,
+            SDL_EVENT_WINDOW_METAL_VIEW_RESIZED : HandledEvent := True;
+            //< Not needed in cCHXSDL3Engine context.
+          otherwise
+            Window.HandleEvent(aEvent, HandledEvent);
+          end;
+
+          aFocused := FocusedComp;
+
+          LockComponents;
+          try
+            // Second: Pass event to current component
+            if Assigned(aFocused) and aFocused.Active then
+            begin
+              Window.PushRenderSize(aFocused.LogPresW, aFocused.LogPresH,
+                aFocused.LogPresMode);
+              LPEvent := aEvent;
+              SDL_ConvertEventToRenderCoordinates(SDLRenderer, @LPEvent);
+              aFocused.HandleEvent(LPEvent, HandledEvent, ProgExit);
+              Window.PopRenderSize;
+            end;
+
+            // Third: Pass to all components
+            aComps := GetComponentsSnapshot;
+            for aComp in aComps do
+            begin
+              if aComp = aFocused then Continue;
+              if not aComp.Active then Continue;
+              Window.PushRenderSize(aComp.LogPresW, aComp.LogPresH,
+                aComp.LogPresMode);
+              LPEvent := aEvent;
+              SDL_ConvertEventToRenderCoordinates(SDLRenderer, @LPEvent);
+              aComp.HandleEvent(LPEvent, HandledEvent, ProgExit);
+              Window.PopRenderSize;
+            end;
+          finally
+            UnlockComponents;
+          end;
+
+          // Fourth: Fallback to engine
           LPEvent := aEvent;
           SDL_ConvertEventToRenderCoordinates(SDLRenderer, @LPEvent);
-          FocusedComp.HandleEvent(LPEvent, HandledEvent, ProgExit);
-          Window.PopRenderSize;
+          HandleEvent(LPEvent, HandledEvent, ProgExit);
         end;
 
-        // Third: Pass to all components
-        for aComp in CompList do
+        // Getting current focused component
+        FocusedComp := nil;
+        i := 0;
+        while (not assigned(FocusedComp)) and (i < CompList.Count) do
         begin
-          if aComp = FocusedComp then Continue;
-          Window.PushRenderSize(aComp.LogPresW, aComp.LogPresH,
-            aComp.LogPresMode);
-          LPEvent := aEvent;
-          SDL_ConvertEventToRenderCoordinates(SDLRenderer, @LPEvent);
-          aComp.HandleEvent(LPEvent, HandledEvent, ProgExit);
-          Window.PopRenderSize;
+          if CompList[i].Focused then
+            FocusedComp := CompList[i];
+          Inc(i);
         end;
 
-        // Fourth: Fallback to engine
-        LPEvent := aEvent;
-        SDL_ConvertEventToRenderCoordinates(SDLRenderer, @LPEvent);
-        HandleEvent(LPEvent, HandledEvent, ProgExit);
+        // Restoring to initial Logical Presentation
+        Window.PopRenderSize(-1);
       end;
 
-      // Getting current focused component
-      FocusedComp := nil;
-      i := 0;
-      while (not assigned(FocusedComp)) and (i < CompList.Count) do
-      begin
-        if CompList[i].Focused then
-          FocusedComp := CompList[i];
-        Inc(i);
+    finally
+      try
+        try
+          Finish;
+        finally
+          FocusedComp := nil;
+          LockComponents;
+          try
+            aComps := GetComponentsSnapshot;
+            for aComp in aComps do
+              if aComp.Active then
+              begin
+                if aComp.Focused then
+                  aComp.UnSetFocus;
+                aComp.Deactivate;
+              end;
+          finally
+            UnlockComponents;
+          end;
+        end;
+      finally
+        FreeAndNil(FPSMng);
       end;
-
-      // Restoring to initial Logical Presentation
-      Window.PopRenderSize(-1);
     end;
-
   finally
-
-    Finish;
-    for aComp in CompList do
-      aComp.Finish;
-
-    if Assigned(Config) and Config.AutoSave then
-      SaveConfig;
-
-    FPSMng.Free;
+    FRunning := False;
   end;
 end;
 
 destructor cCHXSDL3Engine.Destroy;
 begin
+  FComponentIterations := 0;
+  ClearComponents;
+  FlushPendingRemovals;
+
   if Assigned(Config) and Config.AutoSave then
     SaveConfig;
 

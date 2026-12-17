@@ -255,7 +255,7 @@ The INI file uses the `[SDL3Engine]` section with the keys `Width`, `Height`,
 `Disabled`, `Stretch`, `Letterbox`, `Overscan` or `IntegerScale`. Pressing
 `PrintScreen` saves a BMP screenshot in `ScreenshotDir` (default `scrshots`,
 created if missing). If `AutoSave` is enabled, the current configuration is
-saved to its INI file when the engine exits. `Game.SaveConfig` saves it
+saved to its INI file when the engine is destroyed. `Game.SaveConfig` saves it
 manually (to `Config.DefaultFileName`, or to an explicit filename).
 
 ### Command line
@@ -285,7 +285,7 @@ Supported options:
 | `--show-fps` | Show frame rate information. |
 | `--vsync` | Enable vertical synchronization. |
 | `--screenshot-dir <dir>` | Directory for screenshots (default `scrshots`). |
-| `--autosave` | Save the configuration to its INI file when the engine exits. |
+| `--autosave` | Save the configuration to its INI file when the engine is destroyed. |
 
 Options with a value accept both `--name=value` and `--name value`. Boolean
 options accept `--no-<name>` and an explicit `--name=true|false`. Arguments

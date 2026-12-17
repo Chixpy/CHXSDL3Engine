@@ -1,7 +1,8 @@
 program TestComponentsSetup;
 {<
-  Non-interactive tests for cCHXSDL3Engine component initialization, using
-  CHXTests. Components must be set up exactly once by AddComponent.
+  Non-interactive tests for cCHXSDL3Engine component initialization and
+  lifecycle, using CHXTests. Setup/Finish must be balanced for every
+  component cycle.
 
   (C) 2026 Chixpy https://github.com/Chixpy
 }
@@ -30,12 +31,17 @@ type
     FSetupLogPresMode : TSDL_RendererLogicalPresentation;
     FFinishCounter : PInteger;
   public
+    OnComputeCB : TComponentCB;
+    OnDrawCB : TComponentCB;
+    OnEventCB : TComponentCB;
     constructor Create(const aFinishCounter : PInteger = nil);
     procedure Setup; override;
     procedure Finish; override;
     procedure Compute(const FrameTime : CUInt32;
       var ExitProg : Boolean); override;
     procedure Draw(const Render : cCHXSDL3Renderer); override;
+    procedure HandleEvent(const aEvent : TSDL_Event;
+      var Handled, ExitProg : Boolean); override;
 
     property SetupCount : Integer read FSetupCount;
     property FinishCount : Integer read FFinishCount;
@@ -55,6 +61,8 @@ type
     FAddInSetup : Boolean;
     FSetupCount : Integer;
     FCreatedComp : cCountingComponent;
+    FReentrantRun : Boolean;
+    FComputeCalls : Integer;
   protected
     procedure Setup; override;
     procedure Finish; override;
@@ -69,8 +77,11 @@ type
     function ExposeRemoveComponent(
       const aComp : caCHXSDL3Component) : Boolean;
     procedure ExposeClearComponents;
+    function ExposeFontCount : Integer;
     property SetupCount : Integer read FSetupCount;
     property CreatedComp : cCountingComponent read FCreatedComp;
+    property ReentrantRun : Boolean read FReentrantRun write FReentrantRun;
+    property ComputeCalls : Integer read FComputeCalls;
   end;
 
   { cComponentSetupTests }
@@ -79,11 +90,14 @@ type
   {$M+}
   cComponentSetupTests = class(cCHXTestGroup)
   private
+    FCallbackEngine : cSetupTestEngine;
     procedure CheckColor(const aColor : TSDL_FColor;
       const aR, aG, aB, aA : Single; const aLabel : String);
     procedure CheckComponent(const aComp : cCountingComponent;
       const aLabel : String);
     procedure CheckSingleCase(const aAddInSetup : Boolean);
+    procedure RemoveOnCallback(const Sender : caCHXSDL3Component);
+    procedure ClearOnCallback(const Sender : caCHXSDL3Component);
   published
     procedure TestAddBeforeRun;
     procedure TestAddFromEngineSetup;
@@ -92,6 +106,14 @@ type
     procedure TestClearComponents;
     procedure TestAutoInitFromIni;
     procedure TestSaveConfigAndAutoSave;
+    procedure TestRepeatedInit;
+    procedure TestRepeatedRun;
+    procedure TestReentrantRun;
+    procedure TestRemoveDuringCompute;
+    procedure TestClearDuringDraw;
+    procedure TestRemoveDuringEvent;
+    procedure TestRemoveAfterRun;
+    procedure TestFailedInit;
   end;
   {$POP}
 
@@ -105,6 +127,9 @@ begin
   FSetupCount := 0;
   FFinishCount := 0;
   FFinishCounter := aFinishCounter;
+  OnComputeCB := nil;
+  OnDrawCB := nil;
+  OnEventCB := nil;
 end;
 
 procedure cCountingComponent.Setup;
@@ -128,10 +153,22 @@ end;
 procedure cCountingComponent.Compute(const FrameTime : CUInt32;
   var ExitProg : Boolean);
 begin
+  if Assigned(OnComputeCB) then
+    OnComputeCB(Self);
 end;
 
 procedure cCountingComponent.Draw(const Render : cCHXSDL3Renderer);
 begin
+  if Assigned(OnDrawCB) then
+    OnDrawCB(Self);
+end;
+
+procedure cCountingComponent.HandleEvent(const aEvent : TSDL_Event;
+  var Handled, ExitProg : Boolean);
+begin
+  inherited HandleEvent(aEvent, Handled, ExitProg);
+  if Assigned(OnEventCB) then
+    OnEventCB(Self);
 end;
 
 {
@@ -145,6 +182,8 @@ begin
   FAddInSetup := aAddInSetup;
   FSetupCount := 0;
   FCreatedComp := nil;
+  FReentrantRun := False;
+  FComputeCalls := 0;
 end;
 
 constructor cSetupTestEngine.CreateFromIni(const aIniFile : String;
@@ -154,6 +193,8 @@ begin
   FAddInSetup := False;
   FSetupCount := 0;
   FCreatedComp := nil;
+  FReentrantRun := False;
+  FComputeCalls := 0;
 end;
 
 procedure cSetupTestEngine.Setup;
@@ -172,6 +213,12 @@ end;
 
 procedure cSetupTestEngine.Compute(var ExitProg : Boolean);
 begin
+  Inc(FComputeCalls);
+  if FReentrantRun then
+  begin
+    FReentrantRun := False;
+    Self.Run;
+  end;
   ExitProg := True;
 end;
 
@@ -196,9 +243,26 @@ begin
   ClearComponents;
 end;
 
+function cSetupTestEngine.ExposeFontCount : Integer;
+begin
+  Result := FFontList.Count;
+end;
+
 {
   cComponentSetupTests
 }
+
+procedure cComponentSetupTests.RemoveOnCallback(
+  const Sender : caCHXSDL3Component);
+begin
+  FCallbackEngine.ExposeRemoveComponent(Sender);
+end;
+
+procedure cComponentSetupTests.ClearOnCallback(
+  const Sender : caCHXSDL3Component);
+begin
+  FCallbackEngine.ExposeClearComponents;
+end;
 
 procedure cComponentSetupTests.CheckColor(const aColor : TSDL_FColor;
   const aR, aG, aB, aA : Single; const aLabel : String);
@@ -450,17 +514,246 @@ begin
       Ini := TMemIniFile.Create(FileName);
       try
         MustEqual(Ini.ReadInteger(krsIniSectionSDL3Engine, krsIniKeyFPS, 0),
-          88, 'AutoSave writes config after Run');
-        MustTrue(Ini.ReadBool(krsIniSectionSDL3Engine, krsIniKeyAutoSave,
-          False), 'AutoSave key saved');
+          77, 'Run does not auto-save config');
+        MustFalse(Ini.ReadBool(krsIniSectionSDL3Engine, krsIniKeyAutoSave,
+          False), 'AutoSave key not saved during Run');
       finally
         Ini.Free;
       end;
     finally
       Engine.Free;
     end;
+
+    Ini := TMemIniFile.Create(FileName);
+    try
+      MustEqual(Ini.ReadInteger(krsIniSectionSDL3Engine, krsIniKeyFPS, 0),
+        88, 'AutoSave writes config on Destroy');
+      MustTrue(Ini.ReadBool(krsIniSectionSDL3Engine, krsIniKeyAutoSave,
+        False), 'AutoSave key saved on Destroy');
+    finally
+      Ini.Free;
+    end;
   finally
     DeleteFile(FileName);
+  end;
+end;
+
+procedure cComponentSetupTests.TestRepeatedInit;
+var
+  Engine : cSetupTestEngine;
+  Comp : cCountingComponent;
+  FinishCount : Integer;
+begin
+  FinishCount := 0;
+  Engine := cSetupTestEngine.Create(False);
+  try
+    Engine.Init;
+    MustEqual(Engine.ExposeFontCount, 1, 'first Init debug font count');
+
+    Comp := cCountingComponent.Create(@FinishCount);
+    Engine.ExposeAddComponent(Comp);
+
+    Engine.Init;
+    MustEqual(FinishCount, 1, 'repeated Init finishes existing components');
+    MustEqual(Engine.ExposeFontCount, 1, 'second Init debug font count');
+    MustTrue(Engine.Window <> nil, 'second Init creates window');
+
+    Engine.Init;
+    MustEqual(Engine.ExposeFontCount, 1, 'third Init debug font count');
+    MustEqual(FinishCount, 1, 'repeated Init does not finish old components');
+  finally
+    Engine.Free;
+  end;
+  MustEqual(FinishCount, 1, 'Destroy does not refinalize freed components');
+end;
+
+procedure cComponentSetupTests.TestRepeatedRun;
+var
+  Engine : cSetupTestEngine;
+  Comp : cCountingComponent;
+  FinishCount : Integer;
+begin
+  FinishCount := 0;
+  Engine := cSetupTestEngine.Create(False);
+  try
+    Engine.Init;
+    Comp := cCountingComponent.Create(@FinishCount);
+    Engine.ExposeAddComponent(Comp);
+
+    Engine.Run;
+    MustEqual(Engine.SetupCount, 1, 'first Run engine Setup');
+    MustEqual(Comp.SetupCount, 1, 'first Run component Setup');
+    MustEqual(Comp.FinishCount, 1, 'first Run component Finish');
+    MustEqual(FinishCount, 1, 'first Run finish count');
+
+    Engine.Run;
+    MustEqual(Engine.SetupCount, 2, 'second Run engine Setup');
+    MustEqual(Comp.SetupCount, 2, 'second Run reactivates component');
+    MustEqual(Comp.FinishCount, 2, 'second Run finishes component again');
+    MustEqual(FinishCount, 2, 'second Run finish count');
+  finally
+    Engine.Free;
+  end;
+  MustEqual(FinishCount, 2, 'Destroy does not finish component again');
+end;
+
+procedure cComponentSetupTests.TestReentrantRun;
+var
+  Engine : cSetupTestEngine;
+begin
+  Engine := cSetupTestEngine.Create(False);
+  try
+    Engine.Init;
+    Engine.ReentrantRun := True;
+    Engine.Run;
+    MustEqual(Engine.SetupCount, 1, 'reentrant Run does not rerun Setup');
+    MustEqual(Engine.ComputeCalls, 1, 'reentrant Run does not rerun Compute');
+  finally
+    Engine.Free;
+  end;
+end;
+
+procedure cComponentSetupTests.TestRemoveDuringCompute;
+var
+  Engine : cSetupTestEngine;
+  Comp1, Comp2 : cCountingComponent;
+  FinishCount : Integer;
+begin
+  FinishCount := 0;
+  Engine := cSetupTestEngine.Create(False);
+  FCallbackEngine := Engine;
+  try
+    Engine.Init;
+    Comp1 := cCountingComponent.Create(@FinishCount);
+    Comp2 := cCountingComponent.Create(@FinishCount);
+    Comp1.OnComputeCB := @RemoveOnCallback;
+    Engine.ExposeAddComponent(Comp1);
+    Engine.ExposeAddComponent(Comp2);
+
+    Engine.Run;
+    MustEqual(FinishCount, 2,
+      'removing during Compute finalizes removed and remaining components');
+  finally
+    FCallbackEngine := nil;
+    Engine.Free;
+  end;
+  MustEqual(FinishCount, 2, 'no double Finish after removing during Compute');
+end;
+
+procedure cComponentSetupTests.TestClearDuringDraw;
+var
+  Engine : cSetupTestEngine;
+  Comp1, Comp2 : cCountingComponent;
+  FinishCount : Integer;
+begin
+  FinishCount := 0;
+  Engine := cSetupTestEngine.Create(False);
+  FCallbackEngine := Engine;
+  try
+    Engine.Init;
+    Comp1 := cCountingComponent.Create(@FinishCount);
+    Comp2 := cCountingComponent.Create(@FinishCount);
+    Comp1.OnDrawCB := @ClearOnCallback;
+    Engine.ExposeAddComponent(Comp1);
+    Engine.ExposeAddComponent(Comp2);
+
+    Engine.Run;
+    MustEqual(FinishCount, 2, 'clearing during Draw finalizes all components');
+  finally
+    FCallbackEngine := nil;
+    Engine.Free;
+  end;
+  MustEqual(FinishCount, 2, 'no double Finish after clearing during Draw');
+end;
+
+procedure cComponentSetupTests.TestRemoveDuringEvent;
+var
+  Engine : cSetupTestEngine;
+  Comp1, Comp2 : cCountingComponent;
+  FinishCount : Integer;
+  Ev : TSDL_Event;
+begin
+  FinishCount := 0;
+  Engine := cSetupTestEngine.Create(False);
+  FCallbackEngine := Engine;
+  try
+    Engine.Init;
+    Comp1 := cCountingComponent.Create(@FinishCount);
+    Comp2 := cCountingComponent.Create(@FinishCount);
+    Comp1.OnEventCB := @RemoveOnCallback;
+    Engine.ExposeAddComponent(Comp1);
+    Engine.ExposeAddComponent(Comp2);
+
+    FillChar(Ev, SizeOf(Ev), 0);
+    Ev.type_ := SDL_EVENT_USER;
+    MustTrue(SDL_PushEvent(@Ev), 'push test event');
+
+    Engine.Run;
+    MustEqual(FinishCount, 2,
+      'removing during event finalizes removed and remaining components');
+  finally
+    FCallbackEngine := nil;
+    Engine.Free;
+  end;
+  MustEqual(FinishCount, 2, 'no double Finish after removing during event');
+end;
+
+procedure cComponentSetupTests.TestRemoveAfterRun;
+var
+  Engine : cSetupTestEngine;
+  Comp1, Comp2 : cCountingComponent;
+  FinishCount : Integer;
+begin
+  FinishCount := 0;
+  Engine := cSetupTestEngine.Create(False);
+  try
+    Engine.Init;
+    Comp1 := cCountingComponent.Create(@FinishCount);
+    Comp2 := cCountingComponent.Create(@FinishCount);
+    Engine.ExposeAddComponent(Comp1);
+    Engine.ExposeAddComponent(Comp2);
+
+    Engine.Run;
+    MustEqual(FinishCount, 2, 'Run finishes both components');
+
+    MustTrue(Engine.ExposeRemoveComponent(Comp1),
+      'removing finished component succeeds');
+    MustEqual(FinishCount, 2,
+      'removing finished component does not call Finish again');
+    Engine.ExposeClearComponents;
+    MustEqual(FinishCount, 2,
+      'clearing finished components does not call Finish again');
+  finally
+    Engine.Free;
+  end;
+  MustEqual(FinishCount, 2, 'Destroy does not finalize removed components');
+end;
+
+procedure cComponentSetupTests.TestFailedInit;
+var
+  Engine : cSetupTestEngine;
+  Failed : Boolean;
+begin
+  Engine := cSetupTestEngine.Create(False);
+  try
+    Engine.Config.Render := 'no_such_renderer_chxsdl3';
+    Failed := False;
+    try
+      Engine.Init;
+    except
+      Failed := True;
+    end;
+    MustTrue(Failed, 'invalid renderer makes Init fail');
+    MustTrue(Engine.Window = nil, 'failed Init clears Window');
+    MustTrue(Engine.Render = nil, 'failed Init clears Render');
+    MustEqual(Engine.ExposeFontCount, 0, 'failed Init leaves no debug fonts');
+
+    Engine.Config.Render := 'software';
+    Engine.Init;
+    MustTrue(Engine.Window <> nil, 'Init works after a failed Init');
+    MustEqual(Engine.ExposeFontCount, 1, 'debug font recreated after failure');
+  finally
+    Engine.Free;
   end;
 end;
 

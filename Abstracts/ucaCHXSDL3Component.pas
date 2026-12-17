@@ -19,6 +19,7 @@ type
   caCHXSDL3Component = class(TPersistent)
   private // Get / Set
     FFocused : Boolean;
+    FActive : Boolean;
     procedure SetFocused(const aValue : Boolean);
 
   protected
@@ -35,6 +36,8 @@ type
 
     property ID : String read FID;
     property Focused : Boolean read FFocused write SetFocused;
+    property Active : Boolean read FActive;
+    {< @True between a successful @Link(Setup) and its @Link(Finish). }
 
     constructor Create(const aID : String; const X, Y, W, H : CFloat);
     destructor Destroy; override;
@@ -43,6 +46,11 @@ type
     //< Childs may want to do something on Focus
     procedure UnsetFocus; virtual;
     //< Childs may want to do something on Unfocus
+
+    procedure Activate;
+    {< Call @Link(Setup) if the component is not active yet. }
+    procedure Deactivate;
+    {< Call @Link(Finish) if the component is currently active. }
 
     procedure Setup; virtual; abstract;
     procedure Finish; virtual; abstract;
@@ -55,6 +63,7 @@ type
 
   cSDL3GenCompList = specialize TFPGObjectList<caCHXSDL3Component>;
   cSDL3ComponentList = class(cSDL3GenCompList);
+  TCHXSDL3ComponentDynArray = array of caCHXSDL3Component;
 
   // Event Callbacks
   TComponentCB = procedure(const Sender : caCHXSDL3Component) of object;
@@ -82,6 +91,7 @@ begin
   //   [ID, Rect.X, Rect.Y, Rect.W, Rect.H]));
 
   FFocused := False;
+  FActive := False;
 
   BGColor := SDLFColor(0.25);    //< Background color
   BDColor := SDLFColor(0.5);     //< Border color if not focused
@@ -102,6 +112,20 @@ end;
 procedure caCHXSDL3Component.UnsetFocus;
 begin
   FFocused := False;
+end;
+
+procedure caCHXSDL3Component.Activate;
+begin
+  if FActive then Exit;
+  Setup;
+  FActive := True;
+end;
+
+procedure caCHXSDL3Component.Deactivate;
+begin
+  if not FActive then Exit;
+  FActive := False;
+  Finish;
 end;
 
 procedure caCHXSDL3Component.HandleEvent(const aEvent : TSDL_Event;
