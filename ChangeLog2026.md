@@ -1,5 +1,29 @@
 # ChangeLog 2026
 
+## 2026-12-19 00:46
+
+Complete TSDL_Rect helpers, integer lists and TypeHelpers tests
+
+### `Units/uCHXSDL3TypeHelpers.pas`
+- `TSDLRectH` now mirrors `TSDLFRectH` with `CInt`: `Normalize`,
+  `Normalized`, `Shrink`, `ToString`, `ToStringFmt` and `FromString`.
+- Add exact `operator =` for `TSDL_Rect`, the `SDLRect(X, Y, W, H)` creation
+  function and an implicit `TSDL_Rect` -> `TSDL_FRect` conversion (the reverse
+  float -> integer conversion is intentionally not provided).
+- Add `cSDLPointGenList`/`cSDLPointList` and `cSDLRectGenList`/`cSDLRectList`
+  with `IndexOf`/`LastIndexOf` using the unit equality operators.
+- Document that integer `div`/`mod` by zero keeps raising the runtime error
+  (plain Pascal behavior) while float division follows IEEE-754.
+
+### `Tests/Headless/TestTypeHelpers.pas`
+- Cover the new `TSDL_Rect` helpers, equality, `SDLRect`, implicit conversion,
+  integer point/rect lists and `InitRandom`/`InitRandomPolar` ranges with a
+  fixed seed.
+
+### `CheatSheet.md`, `Tests/Readme.md`
+- Document the new helpers, lists, operators and division-by-zero notes; add
+  the `TestTypeHelpers` suite description.
+
 ## 2026-12-19 00:02
 
 Complete cCHXSDL3Button with caption, glyph, states and tests

@@ -32,6 +32,8 @@ type
       const aR, aG, aB, aA : Byte; const aLabel : String);
     procedure CheckRect(const aRect : TSDL_FRect;
       const aX, aY, aW, aH : CFloat; const aLabel : String);
+    procedure CheckRectI(const aRect : TSDL_Rect;
+      const aX, aY, aW, aH : Int64; const aLabel : String);
   published
     procedure TestColorFloat;
     procedure TestColorFloatHUE;
@@ -93,6 +95,15 @@ begin
   MustEqual(aRect.Y, aY, kEps, aLabel + ' Y');
   MustEqual(aRect.W, aW, kEps, aLabel + ' W');
   MustEqual(aRect.H, aH, kEps, aLabel + ' H');
+end;
+
+procedure cTypeHelpersTests.CheckRectI(const aRect : TSDL_Rect;
+  const aX, aY, aW, aH : Int64; const aLabel : String);
+begin
+  MustEqual(Int64(aRect.X), aX, aLabel + ' X');
+  MustEqual(Int64(aRect.Y), aY, aLabel + ' Y');
+  MustEqual(Int64(aRect.W), aW, aLabel + ' W');
+  MustEqual(Int64(aRect.H), aH, aLabel + ' H');
 end;
 
 procedure cTypeHelpersTests.TestColorFloat;
@@ -265,6 +276,7 @@ end;
 procedure cTypeHelpersTests.TestPointFloatBasics;
 var
   P, Q : TSDL_FPoint;
+  I : Integer;
 begin
   P.Init(3, 4);
   CheckPoint(P, 3, 4, 'Init');
@@ -304,6 +316,22 @@ begin
   MustTrue(P.IsCoaligned(SDLFPoint(2, 0)), 'IsCoaligned');
   MustTrue(P.IsAntiParallel(SDLFPoint(-2, 0)), 'IsAntiParallel');
   MustTrue(P.IsPerpendicular(SDLFPoint(0, 5)), 'IsPerpendicular');
+
+  // Random helpers: fixed seed, ranges only (not concrete values).
+  RandSeed := 12345;
+  for I := 0 to 19 do
+  begin
+    P.InitRandom(-2, 3, 4, 10);
+    MustTrue((P.X >= -2) and (P.X < 3), 'InitRandom X range');
+    MustTrue((P.Y >= 4) and (P.Y < 10), 'InitRandom Y range');
+  end;
+  for I := 0 to 19 do
+  begin
+    P.InitRandomPolar(7);
+    MustEqual(P.GetMagnitude, 7, kEps, 'InitRandomPolar magnitude');
+    MustTrue((P.GetAngle >= -Pi) and (P.GetAngle <= Pi),
+      'InitRandomPolar angle range');
+  end;
 end;
 
 procedure cTypeHelpersTests.TestPointFloatOps;
@@ -543,6 +571,7 @@ end;
 procedure cTypeHelpersTests.TestRect;
 var
   R, R2 : TSDL_FRect;
+  IR, IR2 : TSDL_Rect;
 begin
   R.Init(10, 20, 30, 40);
   CheckRect(R, 10, 20, 30, 40, 'Init');
@@ -578,6 +607,33 @@ begin
 
   R2 := RoundRect(SDLFRect(10.4, 20.6, 30.2, 40.8));
   CheckRect(R2, 10, 21, 31, 40, 'RoundRect');
+
+  // TSDL_Rect helper.
+  IR := SDLRect(10, 20, -30, -40);
+  IR2 := IR.Normalized;
+  CheckRectI(IR, 10, 20, -30, -40, 'rect Normalized leaves source');
+  CheckRectI(IR2, -20, -20, 30, 40, 'rect Normalized result');
+  IR.Normalize;
+  CheckRectI(IR, -20, -20, 30, 40, 'rect Normalize');
+  IR := SDLRect(10, 20, 0, -5);
+  IR.Normalize;
+  CheckRectI(IR, 10, 15, 0, 5, 'rect Normalize zero width');
+  IR := SDLRect(0, 0, 10, 10);
+  IR.Shrink(2);
+  CheckRectI(IR, 2, 2, 6, 6, 'rect Shrink');
+  MustTrue(SDLRect(1, 2, 3, 4) = SDLRect(1, 2, 3, 4), 'rect equality');
+  MustFalse(SDLRect(1, 2, 3, 4) = SDLRect(1, 2, 3, 5), 'rect different');
+  IR := SDLRect(1, 2, 3, 4);
+  MustEqual(IR.ToString(';'), '1;2;3;4', 'rect ToString delimiter');
+  MustEqual(IR.ToStringFmt('%d-%d-%d-%d'), '1-2-3-4', 'rect ToStringFmt');
+  IR2.FromString(IR.ToString(';'), ';');
+  CheckRectI(IR2, 1, 2, 3, 4, 'rect FromString round trip');
+  IR2.FromString('7|8', '|');
+  CheckRectI(IR2, 7, 8, 0, 0, 'rect FromString partial');
+
+  // Implicit conversion Rect -> FRect only (the reverse is not provided).
+  R := SDLRect(1, 2, 3, 4);
+  CheckRect(R, 1, 2, 3, 4, 'rect to frect implicit');
 end;
 
 procedure cTypeHelpersTests.TestVertex;
@@ -637,11 +693,15 @@ var
   RL : cSDLFRectList;
   VL : cSDLVertexList;
   PL : cSDLFPointList;
+  IL : cSDLPointList;
+  IRL : cSDLRectList;
   C : TSDL_Color;
   FC : TSDL_FColor;
   R : TSDL_FRect;
+  IR : TSDL_Rect;
   V : TSDL_Vertex;
   P : TSDL_FPoint;
+  IP : TSDL_Point;
 begin
   CL := cSDLColorList.Create;
   try
@@ -699,6 +759,34 @@ begin
     MustEqual(Int64(PL.IndexOf(P)), 0, 'point list SameValue');
   finally
     PL.Free;
+  end;
+
+  IL := cSDLPointList.Create;
+  try
+    IL.Add(SDLPoint(1, 2));
+    IL.Add(SDLPoint(3, 4));
+    IP := SDLPoint(3, 4);
+    MustEqual(Int64(IL.IndexOf(IP)), 1, 'int point list IndexOf');
+    MustEqual(Int64(IL.LastIndexOf(IP)), 1, 'int point list LastIndexOf');
+    MustTrue(IL.Contains(IP), 'int point list Contains');
+    IP := SDLPoint(9, 9);
+    MustEqual(Int64(IL.IndexOf(IP)), -1, 'int point list not found');
+  finally
+    IL.Free;
+  end;
+
+  IRL := cSDLRectList.Create;
+  try
+    IRL.Add(SDLRect(1, 2, 3, 4));
+    IRL.Add(SDLRect(5, 6, 7, 8));
+    IR := SDLRect(5, 6, 7, 8);
+    MustEqual(Int64(IRL.IndexOf(IR)), 1, 'int rect list IndexOf');
+    MustEqual(Int64(IRL.LastIndexOf(IR)), 1, 'int rect list LastIndexOf');
+    MustTrue(IRL.Contains(IR), 'int rect list Contains');
+    IR := SDLRect(0, 0, 0, 0);
+    MustEqual(Int64(IRL.IndexOf(IR)), -1, 'int rect list not found');
+  finally
+    IRL.Free;
   end;
 end;
 

@@ -126,6 +126,10 @@ arguments take precedence over the variable.
   `AutoSize`, hover/pressed states from synthetic mouse and keyboard events,
   click/release/cancel semantics, disabled behavior, drawing into a target
   texture (background, border, glyph and caption) and font color restoration.
+- `TestTypeHelpers.pas` checks `uCHXSDL3TypeHelpers`: float/byte colors and
+  hue helpers, point operations, geometry and conversions, rect/vertex/segment
+  helpers, implicit conversions, operators, serialization, specialized lists
+  and their batch operations.
 - `Components/TestFontTTFVisual.pas` is an interactive visual test for
   `cCHXSDL3FontTTF` and `cCHXSDL3Label` (sizes, UTF-8, variable widths, RGBA
   colors, alpha, alignment, clipping and label components). It uses the

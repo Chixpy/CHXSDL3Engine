@@ -621,7 +621,9 @@ use the unit equality operators (also used by `Contains`, `Remove` and
   - **Translate** (dX, dY) : batch move (`Move` is inherited from `TList`)
   - **Scale** (sX, sY)
   - **Normalize**
+- **cSDLPointGenList** = `TList<TSDL_Point>`; **cSDLPointList**
 - **cSDLFRectGenList** = `TList<TSDL_FRect>`; **cSDLFRectList**
+- **cSDLRectGenList** = `TList<TSDL_Rect>`; **cSDLRectList**
 - **cSDLVertexGenList** = `TList<TSDL_Vertex>`; **cSDLVertexList**
 
 ### TSDL_FColor helper (TSDLFColorH)
@@ -762,7 +764,13 @@ use the unit equality operators (also used by `Contains`, `Remove` and
 
 ### TSDL_Rect helper (TSDLRectH)
 
-- **Init** (aX, aY, aW, aH: CInt)
+- **Init** (aX, aY, aW, aH)
+- **Normalize**
+- **Normalized** : TSDL_Rect
+- **Shrink** (aSize)
+- **ToString** (Delim) : String
+- **ToStringFmt** (aFmtStr) : String
+- **FromString** (aString, Delim)
 
 ### TSDL_Vertex helper (TSDLVertexH)
 
@@ -773,11 +781,16 @@ use the unit equality operators (also used by `Contains`, `Remove` and
 ### Operators
 
 - **=** : TSDL_Color, TSDL_FColor (both fully transparent colors are equal),
-  TSDL_FPoint, TSDL_Point, TSDL_FRect (`SameValue`) and TSDL_Vertex
+  TSDL_FPoint, TSDL_Point, TSDL_FRect (`SameValue`), TSDL_Rect (exact) and
+  TSDL_Vertex
 - `+`, `-` (binary and unary), `*`, `/` : TSDL_FPoint
 - `+`, `-`, `*`, `div`, `mod` : TSDL_Point
-- **:=** : TSDL_Point → TSDL_FPoint, TSDL_Color ↔ TSDL_FColor
-  (float → byte clamps to [0..1] and rounds)
+- **:=** : TSDL_Point → TSDL_FPoint, TSDL_Rect → TSDL_FRect,
+  TSDL_Color ↔ TSDL_FColor (float → byte clamps to [0..1] and rounds).
+  The reverse float → integer conversions are not provided; use
+  `Round`/`Truncate`/`Floor`/`Ceil` (or `RoundRect`).
+- Integer `div`/`mod` by zero raises the runtime error, as in plain Pascal.
+  Float `/` follows IEEE-754 (`Inf`/`NaN`) and is not checked.
 
 ### Type creation functions
 
@@ -789,6 +802,7 @@ use the unit equality operators (also used by `Contains`, `Remove` and
 - **SDLFPoint** (X, Y)
 - **SDLPoint** (X, Y)
 - **SDLFRect** (X, Y, W, H)
+- **SDLRect** (X, Y, W, H)
 - **SDLFSegment** (P1, P2) / (X1, Y1, X2, Y2)
 
 

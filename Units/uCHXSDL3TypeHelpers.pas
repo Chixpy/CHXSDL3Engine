@@ -143,6 +143,15 @@ type
   end;
   //< TSDL_FPoint list with batch operations.
 
+  cSDLPointGenList = specialize TList<TSDL_Point>;
+  //< Generic list of TSDL_Point.
+  cSDLPointList = class(cSDLPointGenList)
+  public
+    function IndexOf(constref AValue: TSDL_Point): SizeInt; override;
+    function LastIndexOf(constref AValue: TSDL_Point): SizeInt; override;
+  end;
+  //< TSDL_Point list with searches using TSDL_Point equality.
+
   cSDLFRectGenList = specialize TList<TSDL_FRect>;
   //< Generic list of TSDL_FRect.
   cSDLFRectList = class(cSDLFRectGenList)
@@ -151,6 +160,15 @@ type
     function LastIndexOf(constref AValue: TSDL_FRect): SizeInt; override;
   end;
   //< TSDL_FRect list with searches using TSDL_FRect equality.
+
+  cSDLRectGenList = specialize TList<TSDL_Rect>;
+  //< Generic list of TSDL_Rect.
+  cSDLRectList = class(cSDLRectGenList)
+  public
+    function IndexOf(constref AValue: TSDL_Rect): SizeInt; override;
+    function LastIndexOf(constref AValue: TSDL_Rect): SizeInt; override;
+  end;
+  //< TSDL_Rect list with searches using TSDL_Rect equality.
 
   cSDLVertexGenList = specialize TList<TSDL_Vertex>;
   //< Generic list of TSDL_Vertex.
@@ -484,10 +502,13 @@ type
     procedure DivInv(const aScale: CInt); inline; //< AScale div Self
     procedure Modulo(const aScale: CInt); inline; //< Self mod AScale
     procedure ModInv(const aScale: CInt); inline; //< AScale mod Self
+    //< Integer division/modulo by zero raises the runtime error, as in
+    //< plain Pascal; it is not guarded.
 
     procedure Move(const dX, dY: CInt); inline;
     procedure Scale(const sX, sY: CInt); inline;
     procedure ScaleDiv(const sX, sY: CInt); inline;
+    //< Divides by sX/sY; a zero divisor raises the runtime error.
     procedure Rotate90(const ClockWise: Boolean = True);
 
     function ScalProd(const P: TSDL_Point): CFloat; inline;
@@ -544,6 +565,25 @@ type
   TSDLRectH = record helper for TSDL_Rect
   public
     procedure Init(const aX, aY, aW, aH: CInt); overload; inline;
+
+    procedure Normalize;
+    {< Normalize the Rect to have non-negative Width and Height by moving
+      X/Y when a dimension is negative. Zero dimensions stay zero. }
+    function Normalized: TSDL_Rect;
+    {< Returns the Rect normalized to have non-negative Width and Height. }
+
+    procedure Shrink(const aSize: CInt);
+    {< Move X/Y inward by aSize and subtract 2 * aSize from Width/Height.
+      The resulting dimensions are not clamped, so they can become negative
+      if aSize exceeds half of a dimension. }
+
+  {
+    String
+  }
+
+    function ToString(const Delim : char = ','): String;
+    function ToStringFmt(const aFmtStr: String): String;
+    procedure FromString(const aString: String; const Delim : char = ',');
   end;
 
 {
@@ -594,6 +634,7 @@ operator * (const P1, P2: TSDL_FPoint): TSDL_FPoint; overload; inline;
 //< Component-wise scaling (Hadamard product)
 operator / (const P: TSDL_FPoint; const aFactor: CFloat): TSDL_FPoint; overload;
   inline;
+//< Float division by zero follows IEEE-754 (Inf/NaN); it is not checked.
 operator / (const aFactor: CFloat; const P: TSDL_FPoint): TSDL_FPoint; overload;
   inline;
 operator / (const P1, P2: TSDL_FPoint): TSDL_FPoint; overload; inline;
@@ -614,6 +655,7 @@ operator * (const P1, P2: TSDL_Point): TSDL_Point; overload; inline;
 //< Component-wise scaling (Hadamard product)
 operator div (const P: TSDL_Point; const aFactor: CInt): TSDL_Point; overload;
   inline;
+//< Integer div/mod by zero raises the runtime error, as in plain Pascal.
 operator div (const aFactor: CInt; const P: TSDL_Point): TSDL_Point; overload;
   inline;
 operator div (const P1, P2: TSDL_Point): TSDL_Point; overload; inline;
@@ -630,6 +672,12 @@ operator mod (const P1, P2: TSDL_Point): TSDL_Point; overload; inline;
 operator = (const R1, R2: TSDL_FRect): Boolean; overload; inline;
 
 {
+  #### TSDL_Rect operators.
+}
+
+operator = (const R1, R2: TSDL_Rect): Boolean; overload; inline;
+
+{
   #### TSDL_Vertex operators.
 }
 
@@ -640,6 +688,9 @@ operator = (const V1, V2: TSDL_Vertex): Boolean; overload; inline;
 }
 
 operator := (const Src: TSDL_Point): TSDL_FPoint; overload;
+//< Integer point to float point (implicit, like Integer to Single).
+operator := (const Src: TSDL_Rect): TSDL_FRect; overload;
+//< Integer rect to float rect (implicit). The reverse is not provided.
 operator := (const Src: TSDL_Color): TSDL_FColor; overload;
 //< Byte color to float color (each component / 255).
 operator := (const Src: TSDL_FColor): TSDL_Color; overload;
@@ -711,6 +762,9 @@ function SDLPoint(const X: CInt = 0; const Y: CInt = 0): TSDL_Point; inline;
 
 function SDLFRect(const X, Y, W, H: CFloat): TSDL_FRect; inline;
 {< Create a TSDL_FRect.}
+
+function SDLRect(const X, Y, W, H: CInt): TSDL_Rect; inline;
+{< Create a TSDL_Rect.}
 
 {
   #### TCHXSDLFSegment operators.
@@ -1561,6 +1615,55 @@ begin
   Self.X := aX; Self.Y := aY; Self.W := aW; Self.H := aH;
 end;
 
+procedure TSDLRectH.Normalize;
+begin
+  if Self.W < 0 then
+    begin Self.X += Self.W; Self.W := -Self.W end;
+  if Self.H < 0 then
+    begin Self.Y += Self.H; Self.H := -Self.H end;
+end;
+
+function TSDLRectH.Normalized: TSDL_Rect;
+begin
+  Result := Self;
+  Result.Normalize;
+end;
+
+procedure TSDLRectH.Shrink(const aSize: CInt);
+begin
+  Self.X += aSize; Self.Y += aSize;
+  Self.W -= (aSize + aSize); Self.H -= (aSize + aSize);
+end;
+
+function TSDLRectH.ToString(const Delim : Char): String;
+begin
+  Result := Format('%0:d%4:s%1:d%4:s%2:d%4:s%3:d',
+    [Self.X, Self.Y, Self.W, Self.H, Delim]);
+end;
+
+function TSDLRectH.ToStringFmt(const aFmtStr: String): String;
+begin
+  Result := Format(aFmtStr, [Self.X, Self.Y, Self.W, Self.H]);
+end;
+
+procedure TSDLRectH.FromString(const aString: String; const Delim : Char);
+var
+  Components: array of String;
+begin
+  Components := aString.Split(Delim);
+  Self.Init(0,0,0,0);
+
+  // Lazy read
+  if Length(Components) < 1 then Exit;
+  Self.X := StrToInt(Components[0]);
+  if Length(Components) < 2 then Exit;
+  Self.Y := StrToInt(Components[1]);
+  if Length(Components) < 3 then Exit;
+  Self.W := StrToInt(Components[2]);
+  if Length(Components) < 4 then Exit;
+  Self.H := StrToInt(Components[3]);
+end;
+
 {
   ##### TSDLVertexH
 }
@@ -1675,6 +1778,24 @@ begin
   Result := -1;
 end;
 
+function cSDLPointList.IndexOf(constref AValue: TSDL_Point): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := 0 to Pred(Self.Count) do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLPointList.LastIndexOf(constref AValue: TSDL_Point): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := Pred(Self.Count) downto 0 do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
 procedure cSDLFPointList.Rotate(const aAngle: CFloat);
 var
   I: SizeInt;
@@ -1742,6 +1863,24 @@ begin
 end;
 
 function cSDLFRectList.LastIndexOf(constref AValue: TSDL_FRect): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := Pred(Self.Count) downto 0 do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLRectList.IndexOf(constref AValue: TSDL_Rect): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := 0 to Pred(Self.Count) do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLRectList.LastIndexOf(constref AValue: TSDL_Rect): SizeInt;
 var
   I: SizeInt;
 begin
@@ -1943,6 +2082,17 @@ begin
 end;
 
 {
+  ##### TSDL_Rect
+}
+
+operator = (const R1, R2: TSDL_Rect): Boolean;
+begin
+  // Integer fields: exact comparison.
+  Result := (R1.X = R2.X) and (R1.Y = R2.Y)
+    and (R1.W = R2.W) and (R1.H = R2.H);
+end;
+
+{
   ##### TSDL_Vertex
 }
 
@@ -1960,6 +2110,12 @@ end;
 operator := (const Src: TSDL_Point): TSDL_FPoint;
 begin
   Result.X := Src.X; Result.Y := Src.Y;
+end;
+
+operator := (const Src: TSDL_Rect): TSDL_FRect;
+begin
+  Result.X := Src.X; Result.Y := Src.Y;
+  Result.W := Src.W; Result.H := Src.H;
 end;
 
 {
@@ -2032,6 +2188,11 @@ end;
 }
 
 function SDLFRect(const X, Y, W, H: CFloat): TSDL_FRect;
+begin
+  Result.X := X; Result.Y := Y; Result.W := W; Result.H := H;
+end;
+
+function SDLRect(const X, Y, W, H: CInt): TSDL_Rect;
 begin
   Result.X := X; Result.Y := Y; Result.W := W; Result.H := H;
 end;
