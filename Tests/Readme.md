@@ -52,8 +52,9 @@ restores the runtime files from `BinData/`.
 
 `TestConfig.pas`, `TestComponentsSetup.pas`, `TestScreenshot.pas`,
 `TestFontBitmap.pas`, `TestFontDebug.pas`, `TestFontTTF.pas`,
-`TestTypeHelpers.pas`, `TestSurface.pas`, `TestTexture.pas` and the per-family
-primitive suites `TestHeadlessLine.pas`, `TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
+`TestTypeHelpers.pas`, `TestSurface.pas`, `TestTexture.pas`, `TestButton.pas`
+and the per-family primitive suites `TestHeadlessLine.pas`,
+`TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
 `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`, `TestHeadlessTriangle.pas`,
 `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`, `TestHeadlessRegPoly.pas`,
 `TestHeadlessRndRect.pas` and `TestHeadlessMisc.pas` are non-interactive
@@ -121,6 +122,10 @@ arguments take precedence over the variable.
   drawing modes (`Draw`, `DrawRect`, `DrawEx`, `DrawPartEx`, `DrawTiled`),
   slow pixel access, offline transforms with pixel checks and unloaded-object
   safety, using a temporary directory next to the executable.
+- `TestButton.pas` checks `cCHXSDL3Button`: creation and minimum size,
+  `AutoSize`, hover/pressed states from synthetic mouse and keyboard events,
+  click/release/cancel semantics, disabled behavior, drawing into a target
+  texture (background, border, glyph and caption) and font color restoration.
 - `Components/TestFontTTFVisual.pas` is an interactive visual test for
   `cCHXSDL3FontTTF` and `cCHXSDL3Label` (sizes, UTF-8, variable widths, RGBA
   colors, alpha, alignment, clipping and label components). It uses the
@@ -132,6 +137,10 @@ arguments take precedence over the variable.
   `DrawEx` rotation/flipping, `DrawTiled`, `DrawRect` and offline transforms).
   It supports `--snapshot` (with `--screenshot-dir`/`--render software`) for a
   one-frame BMP capture.
+- `Components/TestButtonVisual.pas` is an interactive visual test for
+  `cCHXSDL3Button` (all visual states, caption alignment, glyph/caption
+  combinations, custom styles, padding/gap and `AutoSize`). It supports the
+  same `--snapshot` options.
 - `Components/TestFontDebugVisual.pas` and
   `Components/TestFontBitmapVisual.pas` are the visual tests for
   `cCHXSDL3FontDebug` and `cCHXSDL3FontBitmapGray`/`cCHXSDL3FontBitmapColor`

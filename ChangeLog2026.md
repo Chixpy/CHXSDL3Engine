@@ -1,5 +1,41 @@
 # ChangeLog 2026
 
+## 2026-12-19 00:02
+
+Complete cCHXSDL3Button with caption, glyph, states and tests
+
+### `Classes/ucCHXSDL3Button.pas`
+- Replace the minimal button with a complete one: caption through
+  `caCHXSDL3Font`, glyph through `cCHXSDL3Texture` (both referenced, not
+  owned), `Padding`, `Gap`, `CaptionAlign` and `AutoSize`.
+- Add `TCHXSDL3ButtonState` (`bsNormal`, `bsHover`, `bsPressed`, `bsDisabled`)
+  with a read-only `State`, `Enabled`, and per-state `Styles` initialized from
+  the component base colors; focused buttons keep using `HLColor` as border.
+- Track hover with mouse motion, press on left mouse down inside, click on
+  mouse up inside (release outside cancels), and Space/Return/keypad Enter with
+  key down (no repeats) and click on key up. Mouse and keyboard presses are
+  tracked separately. Disabled buttons ignore input and lose focus.
+- Draw background/border per state, the glyph fitted on the left, the caption
+  clipped to the remaining width and the disabled caption with half alpha,
+  restoring the font color afterwards.
+
+### `Tests/Headless/TestButton.pas`
+- New headless CHXTests suite with a software renderer covering creation and
+  minimum size, `AutoSize`, mouse/keyboard states, click and cancel semantics,
+  disabled behavior, drawing into a target texture (background, border, glyph
+  and caption) and font color restoration.
+
+### `Tests/Components/TestButtonVisual.pas`
+- New interactive visual test with `--snapshot` support showing every state,
+  caption alignment, glyph/caption combinations, custom styles, padding/gap
+  and `AutoSize`.
+
+### `Tests/Headless/run_tests.sh`, `Tests/Headless/RunTests.bat`
+- Register `TestButton`.
+
+### `README.md`, `Tests/Readme.md`, `CheatSheet.md`
+- Document the completed button and list the new headless and visual tests.
+
 ## 2026-12-18 23:21
 
 Add cCHXSDL3Texture wrapper with headless and visual tests

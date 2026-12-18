@@ -850,6 +850,50 @@ use the unit equality operators (also used by `Contains`, `Remove` and
 - Properties (read-only): **Font** : PTTF_Font (nil if not loaded); **FontFile** : string; **PointSize** : CFloat; **IsLoaded** : Boolean.
 - **Create** (Renderer: cCHXSDL3Renderer, Color, FontFile, PointSize) — logs a warning on failure and leaves a safe unloaded object; balances `TTF_Init`/`TTF_Quit` per instance and closes the font before `TTF_Quit` in `Destroy`.
 
+## Classes/ucCHXSDL3Button.pas
+
+### TCHXSDL3ButtonState
+
+- `bsNormal`, `bsHover`, `bsPressed`, `bsDisabled`. `bsDisabled` wins over the
+  rest and `bsPressed` wins over `bsHover`.
+
+### TCHXSDL3ButtonStyle / TCHXSDL3ButtonStyles
+
+- Record with **BGColor** and **BorderColor** : TSDL_FColor.
+- `TCHXSDL3ButtonStyles` is an array of the record indexed by
+  `TCHXSDL3ButtonState`.
+
+### cCHXSDL3Button
+
+- Inherits: caCHXSDL3Component
+- Push button with an optional font caption and an optional texture glyph.
+  `Font` and `Glyph` are referenced, not owned.
+- Properties and Fields:
+  - **OnClick** : TComponentCB
+  - **Styles** : TCHXSDL3ButtonStyles
+  - **Caption** : string
+  - **Font** : caCHXSDL3Font
+  - **Glyph** : cCHXSDL3Texture
+  - **Enabled** : Boolean
+  - **State** : TCHXSDL3ButtonState {R}
+  - **Padding**, **Gap** : CFloat
+  - **CaptionAlign** : TCHXSDL3TextAlign
+- Methods:
+  - **Create** (AID, X, Y, W, H, AFont = nil, ACaption = '',
+    AGlyph = nil)
+  - **AutoSize** — fit glyph + measured caption + padding, minimum
+    `MinSizeButton` (10).
+  - **Draw** (Render) / **HandleEvent** (aEvent, _Handled_, _ExitProg_)
+- Notes:
+  - Hover is tracked with `SDL_EVENT_MOUSE_MOTION` (half-open rectangle).
+    A left mouse down inside focuses and presses; the click fires on mouse up
+    inside (releasing outside cancels). Space, Return and keypad Enter press on
+    key down (no repeats) and click on key up. Disabled buttons ignore input
+    and lose focus.
+  - The glyph is drawn on the left, fitted to the content height, and the
+    caption is aligned in the remaining width. The font color is restored
+    after drawing; disabled captions use half alpha.
+
 ## Classes/ucCHXSDL3Label.pas
 
 ### cCHXSDL3Label
