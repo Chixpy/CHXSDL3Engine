@@ -358,7 +358,7 @@ Omitted:
 - Fields:
   - **P1**, **P2** : TSDL_FPoint
 - Methods:
-  - **Init** (P1, aP2)
+  - **Init** (aP1, aP2)
     - (X1, Y1, X2, Y2)
 
 ### TCHXSDLSegment
@@ -366,11 +366,12 @@ Omitted:
 - Fields:
   - **P1**, **P2** : TSDL_Point
 - Methods:
-  - **Init** (P1, aP2)
+  - **Init** (aP1, aP2)
     - (X1, Y1, X2, Y2)
 
 ### Dynamic Array types
 
+- **TSDLColorDynArray** = Array of TSDL_Color
 - **TSDLFColorDynArray** = Array of TSDL_FColor
 - **TSDLFPointDynArray** = Array of TSDL_FPoint
 - **TSDLPointDynArray** = Array of TSDL_Point
@@ -379,6 +380,22 @@ Omitted:
 - **TSDLVertexDynArray** = Array of TSDL_Vertex
 - **TSDLFSegmentDynArray** = Array of TCHXSDLFSegment
 - **TSDLSegmentDynArray** = Array of TCHXSDLSegment
+
+### Specialized list types
+
+Wrappers over `Generics.Collections.TList<T>`; their `IndexOf`/`LastIndexOf`
+use the unit equality operators (also used by `Contains`, `Remove` and
+`Extract`).
+
+- **cSDLColorGenList** = `TList<TSDL_Color>`; **cSDLColorList**
+- **cSDLFColorGenList** = `TList<TSDL_FColor>`; **cSDLFColorList**
+- **cSDLFPointGenList** = `TList<TSDL_FPoint>`; **cSDLFPointList**
+  - **Rotate** (aAngle) : rotates all points with a single `SinCos`
+  - **Translate** (dX, dY) : batch move (`Move` is inherited from `TList`)
+  - **Scale** (sX, sY)
+  - **Normalize**
+- **cSDLFRectGenList** = `TList<TSDL_FRect>`; **cSDLFRectList**
+- **cSDLVertexGenList** = `TList<TSDL_Vertex>`; **cSDLVertexList**
 
 ### TSDL_FColor helper (TSDLFColorH)
 
@@ -442,15 +459,17 @@ Omitted:
   - **VectProd** (P) : CFloat
   - **SqrDistance** (P) : CFloat
   - **Distance** (P) : CFloat
-  - **InDistance** (P, Distance, IncEqual) : Boolean;
+  - **InDistance** (P, aDistance, IncEqual) : Boolean;
   - **MidPoint** (P) : TSDL_FPoint
   - **Reflect** (aNormal) : TSDL_FPoint
   - **Refract** (aNormal, RefIdx) : TSDL_FPoint;
 - Conversion to integer coords and remainder.
   - **Ceil** : TSDL_Point
+  - **CeilF** : TSDL_FPoint
   - **Truncate** : TSDL_Point
   - **TruncateF** : TSDL_FPoint
   - **Floor** : TSDL_Point
+  - **FloorF** : TSDL_FPoint
   - **Round** : TSDL_Point
   - **RoundF** : TSDL_FPoint
   - **FracCeil** : TSDL_FPoint
@@ -506,20 +525,44 @@ Omitted:
 
 ### TSDL_FRect helper (TSDLFRectH)
 
-  - **Init** (aX, aY, aW, aH)
-  - **Normalize**
-  - **Normalized** : TSDL_FRect
-  - **Shrink** (aSize)
-  - **ToString** (Delim) : String
-  - **ToStringFmt** (aFmtStr) : String
-  - **FromString** (aString, Delim)
+- **Init** (aX, aY, aW, aH)
+- **Normalize**
+- **Normalized** : TSDL_FRect
+- **Shrink** (aSize)
+- **ToString** (Delim) : String
+- **ToStringFmt** (aFmtStr) : String
+- **FromString** (aString, Delim)
 
 ### TSDL_Rect helper (TSDLRectH)
 
-- **Init** (aX, aY, aW, aH: CFloat)
-  - (PosX, PosY, R, G, B, A, PosU, PosV)
+- **Init** (aX, aY, aW, aH: CInt)
+
+### TSDL_Vertex helper (TSDLVertexH)
+
+- **Init** (PosX, PosY, R, G, B, A, PosU, PosV)
   - (Pos, aColor, TexCoord)
-  - (Pos, aColor);
+  - (Pos, aColor)
+
+### Operators
+
+- **=** : TSDL_Color, TSDL_FColor (both fully transparent colors are equal),
+  TSDL_FPoint, TSDL_Point, TSDL_FRect (`SameValue`) and TSDL_Vertex
+- `+`, `-` (binary and unary), `*`, `/` : TSDL_FPoint
+- `+`, `-`, `*`, `div`, `mod` : TSDL_Point
+- **:=** : TSDL_Point → TSDL_FPoint, TSDL_Color ↔ TSDL_FColor
+  (float → byte clamps to [0..1] and rounds)
+
+### Type creation functions
+
+- **SDLFColor** (R, G, B, A) / (Grey, A)
+- **SDLFColorFastHUE** (Hue, Alpha)
+- **SDLFColorFastHUEByte** (Hue255, Alpha255)
+- **SDLColor** (R255, G255, B255, A255) / (Grey255, A255)
+- **SDLColorFastHUE** (Hue255, Alpha255)
+- **SDLFPoint** (X, Y)
+- **SDLPoint** (X, Y)
+- **SDLFRect** (X, Y, W, H)
+- **SDLFSegment** (P1, P2) / (X1, Y1, X2, Y2)
 
 
 ## Abstracts/ucaCHXSDL3Font.pas

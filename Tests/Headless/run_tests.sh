@@ -62,6 +62,7 @@ RunStep 'build TestScreenshot' ./build.sh TestScreenshot.pas
 RunStep 'build TestFontBitmap' ./build.sh TestFontBitmap.pas
 RunStep 'build TestFontDebug' ./build.sh TestFontDebug.pas
 RunStep 'build TestFontTTF' ./build.sh TestFontTTF.pas
+RunStep 'build TestTypeHelpers' ./build.sh TestTypeHelpers.pas
 
 for Suite in $PRIMITIVE_SUITES; do
   RunStep "build $Suite" ./build.sh "$Suite.pas"
@@ -73,6 +74,7 @@ RunStep 'TestScreenshot' ../bin/TestScreenshot
 RunStep 'TestFontBitmap' ../bin/TestFontBitmap
 RunStep 'TestFontDebug' ../bin/TestFontDebug
 RunStep 'TestFontTTF' ../bin/TestFontTTF
+RunStep 'TestTypeHelpers' ../bin/TestTypeHelpers
 
 for Suite in $PRIMITIVE_SUITES; do
   RunStep "$Suite" "../bin/$Suite"

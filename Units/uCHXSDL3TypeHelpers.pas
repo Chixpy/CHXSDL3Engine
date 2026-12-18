@@ -1,13 +1,13 @@
 unit uCHXSDL3TypeHelpers;
 {< Unit with helpers for SDL3 types, and some useful new types and methods:
 
-  - Dynamic arrays of `TSDL_FColor`, `TSDL_FPoint`, `TSDL_FRect`, etc.:
-      `TSDLFColorDynArray`, `TSDLFPointDynArray`, etc.
-  - ToDo: Specialized generic lists for those types, which can be
-    inherited to add custom methods: `cSDLFPointList`, `cSDLFRectList`, etc.
-    -`FGL` unit returns a not found operator overload error.
-    - Try with other container generics: `Generics.Collections` use an
-      actual array.
+  - Dynamic arrays of `TSDL_Color`, `TSDL_FColor`, `TSDL_FPoint`, `TSDL_FRect`,
+    etc.: `TSDLColorDynArray`, `TSDLFColorDynArray`, `TSDLFPointDynArray`,
+    etc.
+  - Specialized lists for those types, inherited from
+    `Generics.Collections.TList<T>` to add custom methods and searches that
+    use this unit's equality operators: `cSDLFPointList`, `cSDLFRectList`,
+    etc.
   - Type helpers for SDL types.
   - Global functions returning SDL types. Useful to be used directly
     as parameters without explicitly declaring a variable.
@@ -29,6 +29,7 @@ interface
 
 uses
   SysUtils, CTypes, Math, // FPC
+  Generics.Collections,
   SDL3;
 
 const
@@ -95,30 +96,77 @@ type
   end;
 
 {
-  ### Dynamic lists.
+  ### Specialized lists.
 
-  Useful for inheriting a create methods for batch operation.
+  Wrappers around `Generics.Collections.TList<T>` to add batch operations
+  and to make searches use this unit's equality operators.
 
-  For example, rotate all points in the list, calculating sin and cos only
-  one time for all.
+  `TList<T>.IndexOf` is virtual, so overriding it also makes `Contains`,
+  `Remove` and `Extract` use the same equality.
 
-  ToDo: Try Generics.Collections as FGL don't work and actually uses an array.
+  Note: `TList<T>.Move` reorders one item by index, so the batch move is
+  named `Translate` to avoid ambiguous calls with integer arguments.
 }
-(*
-  cSDLColorList = specialize TList<TSDL_FColor>;
-  //< List of TSDL_FColor.
-  cSDLFPointList = specialize TList<TSDL_FPoint>;
-  //< List of TSDL_FPoint.
-  cSDLFRectList = specialize TList<TSDL_FRect>;
-  //< List of TSDL_FRect.
-  cSDLVertexList = specialize TList<TSDL_Vertex>;
-  //< List of TSDL_Vertex.
-*)
+
+  cSDLColorGenList = specialize TList<TSDL_Color>;
+  //< Generic list of TSDL_Color.
+  cSDLColorList = class(cSDLColorGenList)
+  public
+    function IndexOf(constref AValue: TSDL_Color): SizeInt; override;
+    function LastIndexOf(constref AValue: TSDL_Color): SizeInt; override;
+  end;
+  //< TSDL_Color list with searches using TSDL_Color equality.
+
+  cSDLFColorGenList = specialize TList<TSDL_FColor>;
+  //< Generic list of TSDL_FColor.
+  cSDLFColorList = class(cSDLFColorGenList)
+  public
+    function IndexOf(constref AValue: TSDL_FColor): SizeInt; override;
+    function LastIndexOf(constref AValue: TSDL_FColor): SizeInt; override;
+  end;
+  //< TSDL_FColor list with searches using TSDL_FColor equality.
+
+  cSDLFPointGenList = specialize TList<TSDL_FPoint>;
+  //< Generic list of TSDL_FPoint.
+  cSDLFPointList = class(cSDLFPointGenList)
+  public
+    function IndexOf(constref AValue: TSDL_FPoint): SizeInt; override;
+    function LastIndexOf(constref AValue: TSDL_FPoint): SizeInt; override;
+    procedure Rotate(const aAngle: CFloat);
+    //< Rotate all points around the origin calculating SinCos only once.
+    procedure Translate(const dX, dY: CFloat);
+    //< Move all points by (dX, dY).
+    procedure Scale(const sX, sY: CFloat);
+    //< Scale all points by components.
+    procedure Normalize;
+    //< Normalize all points (zero points are kept at zero).
+  end;
+  //< TSDL_FPoint list with batch operations.
+
+  cSDLFRectGenList = specialize TList<TSDL_FRect>;
+  //< Generic list of TSDL_FRect.
+  cSDLFRectList = class(cSDLFRectGenList)
+  public
+    function IndexOf(constref AValue: TSDL_FRect): SizeInt; override;
+    function LastIndexOf(constref AValue: TSDL_FRect): SizeInt; override;
+  end;
+  //< TSDL_FRect list with searches using TSDL_FRect equality.
+
+  cSDLVertexGenList = specialize TList<TSDL_Vertex>;
+  //< Generic list of TSDL_Vertex.
+  cSDLVertexList = class(cSDLVertexGenList)
+  public
+    function IndexOf(constref AValue: TSDL_Vertex): SizeInt; override;
+    function LastIndexOf(constref AValue: TSDL_Vertex): SizeInt; override;
+  end;
+  //< TSDL_Vertex list with searches using TSDL_Vertex equality.
 
 {
   ### Dynamic Arrays.
 }
 
+  TSDLColorDynArray = Array of TSDL_Color;
+  //< Dynamic array of TSDL_Color.
   TSDLFColorDynArray = Array of TSDL_FColor;
   //< Dynamic array of TSDL_FColor.
   TSDLFPointDynArray = Array of TSDL_FPoint;
@@ -169,11 +217,11 @@ type
         use a rainbow one (red -> green -> violet).
       - Select random colors without worrying about dark colors.
 
-      @warning(It's a dirty fast imprecise algorithm addapted from
+      @warning(It's a dirty fast imprecise algorithm adapted from
         InitFastHUEByte.)
     }
     procedure InitFastHUEByte(const Hue: Byte; const Alpha: Byte = 255);
-    {< Init the colors from a HUE with 255 degrees at full brightness.
+    {< Init the colors from a HUE with 256 steps (Byte) at full brightness.
 
       It can be useful for:
 
@@ -221,7 +269,7 @@ type
     procedure Init(const Grey: Byte; const aA: Byte = 255); overload; inline;
 
     procedure InitFastHUE(const Hue: Byte; const Alpha: Byte = 255);
-    {< Init the colors from a HUE with 255 degrees at full brightness.
+    {< Init the colors from a HUE with 256 steps (Byte) at full brightness.
 
       It can be useful for:
 
@@ -244,7 +292,7 @@ type
     TSDLColorH Operators (They can't be in a helper as FPC 3.3.1)
   }
 
-    // operator = (const C1, C2: TSDL_FColor): Boolean; overload;
+    // operator = (const C1, C2: TSDL_Color): Boolean; overload;
 
   {
     Strings
@@ -332,6 +380,9 @@ type
     function Distance(const P: TSDL_FPoint): CFloat; inline;
     function InDistance(const P: TSDL_FPoint; const aDistance: CFloat;
       const IncEqual: Boolean = False): Boolean;
+    {< Check if the distance to P is less than aDistance, or equal when
+      IncEqual is True. The distance is compared squared and negative
+      aDistance values are treated as their absolute value. }
     function MidPoint(const P: TSDL_FPoint): TSDL_FPoint; inline;
 
 
@@ -342,19 +393,24 @@ type
   {
     Conversion to integer coords and remainder.
 
-    ToDo:
-      - Versions returning TSDL_FPoint.
-      - Info: Int(x) is like Trunc(x) but returning a float.
+    The *F variants keep returning TSDL_FPoint using SDL's float functions
+    (SDL_ceilf, SDL_truncf and SDL_floorf). RoundF uses RoundCFloat to keep
+    FPC's half-to-even rounding, since SDL_roundf rounds halfway away from
+    zero.
   }
 
     function Ceil: TSDL_Point;
     //< Ceil(-2.3, 1.3) = -2, 2 -> +inf
+    function CeilF: TSDL_FPoint;
+    //< As Ceil (Keep as TSDL_FPoint).
     function Truncate: TSDL_Point;
     //< Truncate(-2.3, 1.3) = -2, 1 -> 0 (Convert to TSDL_Point).
     function TruncateF: TSDL_FPoint;
     //< As Truncate (Keep as TSDL_FPoint).
     function Floor: TSDL_Point;
     //< Floor(-2.3, 1.3) = -3, 1 -> -inf
+    function FloorF: TSDL_FPoint;
+    //< As Floor (Keep as TSDL_FPoint).
     function Round: TSDL_Point;
     //< Round to nearest integer (Convert to TSDL_Point).
     function RoundF: TSDL_FPoint;
@@ -441,6 +497,9 @@ type
     function Distance(const P: TSDL_Point): CFloat; inline;
     function InDistance(const P: TSDL_Point; const aDistance: CFloat;
       const IncEqual: Boolean = False): Boolean;
+    {< Check if the distance to P is less than aDistance, or equal when
+      IncEqual is True. The distance is compared squared and negative
+      aDistance values are treated as their absolute value. }
     function MidPoint(const P: TSDL_Point): TSDL_Point; inline;
 
     function ToString(const Delim : char = ','): String;
@@ -457,11 +516,15 @@ type
     procedure Init(const aX, aY, aW, aH: CFloat); overload; inline;
 
     procedure Normalize;
-    {< Normalize the FRect to have positive Width and Height. }
+    {< Normalize the FRect to have non-negative Width and Height by moving
+      X/Y when a dimension is negative. Zero dimensions stay zero. }
     function Normalized: TSDL_FRect;
-    {< Returns the FRect normalized to have positive Width and Height. }
+    {< Returns the FRect normalized to have non-negative Width and Height. }
 
     procedure Shrink(const aSize: CFloat);
+    {< Move X/Y inward by aSize and subtract 2 * aSize from Width/Height.
+      The resulting dimensions are not clamped, so they can become negative
+      if aSize exceeds half of a dimension. }
 
     // operator = (const R1, R2: TSDL_FRect): Boolean; overload; inline;
 
@@ -502,6 +565,12 @@ type
 
   Ideally they would be in helpers as class operators...
 }
+
+{
+  #### TSDL_Color operators.
+}
+
+operator = (const C1, C2: TSDL_Color): Boolean; overload;
 
 {
   #### TSDL_FColor operators.
@@ -570,7 +639,11 @@ operator = (const V1, V2: TSDL_Vertex): Boolean; overload; inline;
   #### Misc operators.
 }
 
-operator := (const Src: TSDL_Point): TSDL_FPoint;
+operator := (const Src: TSDL_Point): TSDL_FPoint; overload;
+operator := (const Src: TSDL_Color): TSDL_FColor; overload;
+//< Byte color to float color (each component / 255).
+operator := (const Src: TSDL_FColor): TSDL_Color; overload;
+//< Float color to byte color (clamped to [0..1] and rounded).
 
 {
   ### Type creation functions.
@@ -606,15 +679,15 @@ function SDLFColorFastHUEByte(const Hue: Byte; const Alpha: Byte = 255)
 
 function SDLColor(const R, G, B: Byte; const A: Byte = 255): TSDL_Color;
   overload; inline;
-{< Create a TSDL_FColor from Red, Green, Blue and Alpha values.
+{< Create a TSDL_Color from Red, Green, Blue and Alpha values.
 }
 function SDLColor(const Grey: Byte; const A: Byte = 255): TSDL_Color;
   overload; inline;
-{< Create a TSDL_FColor with a Grey value.
+{< Create a TSDL_Color with a Grey value.
 }
 function SDLColorFastHUE(const Hue: Byte; const Alpha: Byte = 255)
   : TSDL_Color; inline;
-{< Create a TSDL_FColor using InitFastHUE.
+{< Create a TSDL_Color using InitFastHUE.
 }
 
 {
@@ -676,6 +749,20 @@ begin
   Result.Y := RoundCFloat(aRect.Y);
   Result.W := RoundCFloat(aRect.X + aRect.W) - Result.X;
   Result.H := RoundCFloat(aRect.Y + aRect.H) - Result.Y;
+end;
+
+function ColorToByte(const Value: CFloat): Byte;
+{< Clamp Value to [0..1] and scale it to 0..255 rounding to nearest.
+
+  Same semantics used by the font helpers when building a TSDL_Color.
+}
+begin
+  if Value <= 0 then
+    Result := 0
+  else if Value >= 1 then
+    Result := 255
+  else
+    Result := Round(Value * 255);
 end;
 
 {
@@ -769,8 +856,8 @@ begin
       // (Hue - 171) * 6 => 6 * Hue - 1026
       begin R := ((Hue - 171) * 6) * kInv255; G := 0; B := 1; end;
     214..255:
-      // 255 - ((Hue - 128) * 6) => 1278 - 6 * Hue
-      begin R := 1; G := 0; B := (1278 - 6 * Hue) * kInv255; end;
+      // 255 - ((Hue - 213) * 6) => 1533 - 6 * Hue
+      begin R := 1; G := 0; B := (1533 - 6 * Hue) * kInv255; end;
   end;
 
   A := Alpha * kInv255;
@@ -849,8 +936,8 @@ begin
       // (Hue - 171) * 6 => 6 * Hue - 1026
       begin R := (Hue - 171) * 6; G := 0; B := 255; end;
     214..255:
-      // 255 - ((Hue - 128) * 6) => 1278 - 6 * Hue
-      begin R := 255; G := 0; B := 1278 - 6 * Hue; end;
+      // 255 - ((Hue - 213) * 6) => 1533 - 6 * Hue
+      begin R := 255; G := 0; B := 1533 - 6 * Hue; end;
   end;
 
   A := Alpha;
@@ -858,11 +945,7 @@ end;
 
 function TSDLColorH.IsEqual(const aColor: TSDL_Color): Boolean;
 begin
-  // If both are totally transparent are considered the same always.
-  if (Self.A = 0) and (aColor.A = 0) then Exit(True);
-
-  Result := (Self.R = aColor.R) and (Self.G = aColor.G)
-    and (Self.B = aColor.B) and (Self.A = aColor.A);
+  Result := Self = aColor;
 end;
 
 
@@ -927,11 +1010,9 @@ end;
 
 procedure TSDLFPointH.SetAngle(const aAngle: CFloat);
 begin
-  // ToDo: Test which is more efficient:
-  //   aMag := GetMagnitude;
-  //   Self.InitPolar(aMag, aAngle);
-  // or:
-  Self.Rotate(aAngle - Self.GetAngle);
+  // Setting the polar components is cheaper than rotating by the angle
+  // difference, which needs an ArcTan2 first.
+  Self.InitPolar(Self.GetMagnitude, aAngle);
 end;
 
 function TSDLFPointH.GetSqrMag: CFloat;
@@ -1096,7 +1177,7 @@ begin
   if aDistSq < (aDistance * aDistance) then
     Exit(True);
 
-  Result := IncEqual and SameValue(SqRt(aDistSq), aDistance);
+  Result := IncEqual and SameValue(SqRt(aDistSq), Abs(aDistance));
 end;
 
 function TSDLFPointH.MidPoint(const P: TSDL_FPoint): TSDL_FPoint;
@@ -1133,6 +1214,11 @@ begin
   Result.X := Math.Ceil(Self.X); Result.Y := Math.Ceil(Self.Y);
 end;
 
+function TSDLFPointH.CeilF: TSDL_FPoint;
+begin
+  Result.X := SDL_ceilf(Self.X); Result.Y := SDL_ceilf(Self.Y);
+end;
+
 function TSDLFPointH.Truncate: TSDL_Point;
 begin
   Result.X := Trunc(Self.X); Result.Y := Trunc(Self.Y);
@@ -1140,12 +1226,17 @@ end;
 
 function TSDLFPointH.TruncateF: TSDL_FPoint;
 begin
-  Result.X := Int(Self.X); Result.Y := Int(Self.Y);
+  Result.X := SDL_truncf(Self.X); Result.Y := SDL_truncf(Self.Y);
 end;
 
 function TSDLFPointH.Floor: TSDL_Point;
 begin
   Result.X := Math.Floor(Self.X); Result.Y := Math.Floor(Self.Y);
+end;
+
+function TSDLFPointH.FloorF: TSDL_FPoint;
+begin
+  Result.X := SDL_floorf(Self.X); Result.Y := SDL_floorf(Self.Y);
 end;
 
 function TSDLFPointH.Round: TSDL_Point;
@@ -1160,19 +1251,20 @@ end;
 
 function TSDLFPointH.FracCeil: TSDL_FPoint;
 begin
-  Result.X := Self.X - Math.Ceil(Self.X);
-  Result.Y := Self.Y - Math.Ceil(Self.Y);
+  Result.X := Self.X - SDL_ceilf(Self.X);
+  Result.Y := Self.Y - SDL_ceilf(Self.Y);
 end;
 
 function TSDLFPointH.FracTrunc: TSDL_FPoint;
 begin
-  Result.X := Self.X - Trunc(Self.X); Result.Y := Self.Y - Trunc(Self.Y);
+  Result.X := Self.X - SDL_truncf(Self.X);
+  Result.Y := Self.Y - SDL_truncf(Self.Y);
 end;
 
 function TSDLFPointH.FracFloor: TSDL_FPoint;
 begin
-  Result.X := Self.X - Math.Floor(Self.X);
-  Result.Y := Self.Y - Math.Floor(Self.Y);
+  Result.X := Self.X - SDL_floorf(Self.X);
+  Result.Y := Self.Y - SDL_floorf(Self.Y);
 end;
 
 function TSDLFPointH.ToString(const Delim : Char): String;
@@ -1324,11 +1416,20 @@ begin
 end;
 
 procedure TSDLPointH.Rotate90(const Clockwise: Boolean);
+var
+  TempX: CInt;
 begin
+  TempX := Self.X;
   if Clockwise then
-    Self.Init(-Self.Y, -Self.X)
+  begin
+    Self.X := Self.Y;
+    Self.Y := -TempX;
+  end
   else
-    Self.Init(-Self.Y, Self.X)
+  begin
+    Self.X := -Self.Y;
+    Self.Y := TempX;
+  end;
 end;
 
 function TSDLPointH.ScalProd(const P: TSDL_Point): CFloat;
@@ -1361,7 +1462,7 @@ begin
   if aDistSq < (aDistance * aDistance) then
     Exit(True);
 
-  Result := IncEqual and SameValue(SqRt(aDistSq), aDistance);
+  Result := IncEqual and SameValue(SqRt(aDistSq), Abs(aDistance));
 end;
 
 function TSDLPointH.MidPoint(const P: TSDL_Point): TSDL_Point;
@@ -1424,7 +1525,8 @@ end;
 
 function TSDLFRectH.ToString(const Delim : Char): String;
 begin
-  Result := Format('%0:g,%1:g,%2:g,%3:g', [Self.X, Self.Y, Self.W, Self.H]);
+  Result := Format('%0:g%4:s%1:g%4:s%2:g%4:s%3:g',
+    [Self.X, Self.Y, Self.W, Self.H, Delim]);
 end;
 
 function TSDLFRectH.ToStringFmt(const aFmtStr: String): String;
@@ -1516,8 +1618,182 @@ begin
 end;
 
 {
+  ##### Specialized lists
+}
+
+function cSDLColorList.IndexOf(constref AValue: TSDL_Color): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := 0 to Pred(Self.Count) do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLColorList.LastIndexOf(constref AValue: TSDL_Color): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := Pred(Self.Count) downto 0 do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLFColorList.IndexOf(constref AValue: TSDL_FColor): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := 0 to Pred(Self.Count) do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLFColorList.LastIndexOf(constref AValue: TSDL_FColor): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := Pred(Self.Count) downto 0 do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLFPointList.IndexOf(constref AValue: TSDL_FPoint): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := 0 to Pred(Self.Count) do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLFPointList.LastIndexOf(constref AValue: TSDL_FPoint): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := Pred(Self.Count) downto 0 do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+procedure cSDLFPointList.Rotate(const aAngle: CFloat);
+var
+  I: SizeInt;
+  SinA, CosA, OldX: CFloat;
+  P: TSDL_FPoint;
+begin
+  SinCos(aAngle, SinA, CosA);
+
+  for I := 0 to Pred(Self.Count) do
+  begin
+    P := Self.Items[I];
+    OldX := P.X;
+    P.X := OldX * CosA - P.Y * SinA;
+    P.Y := OldX * SinA + P.Y * CosA;
+    Self.Items[I] := P;
+  end;
+end;
+
+procedure cSDLFPointList.Translate(const dX, dY: CFloat);
+var
+  I: SizeInt;
+  P: TSDL_FPoint;
+begin
+  for I := 0 to Pred(Self.Count) do
+  begin
+    P := Self.Items[I];
+    P.Move(dX, dY);
+    Self.Items[I] := P;
+  end;
+end;
+
+procedure cSDLFPointList.Scale(const sX, sY: CFloat);
+var
+  I: SizeInt;
+  P: TSDL_FPoint;
+begin
+  for I := 0 to Pred(Self.Count) do
+  begin
+    P := Self.Items[I];
+    P.Scale(sX, sY);
+    Self.Items[I] := P;
+  end;
+end;
+
+procedure cSDLFPointList.Normalize;
+var
+  I: SizeInt;
+  P: TSDL_FPoint;
+begin
+  for I := 0 to Pred(Self.Count) do
+  begin
+    P := Self.Items[I];
+    P.Normalize;
+    Self.Items[I] := P;
+  end;
+end;
+
+function cSDLFRectList.IndexOf(constref AValue: TSDL_FRect): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := 0 to Pred(Self.Count) do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLFRectList.LastIndexOf(constref AValue: TSDL_FRect): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := Pred(Self.Count) downto 0 do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLVertexList.IndexOf(constref AValue: TSDL_Vertex): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := 0 to Pred(Self.Count) do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+function cSDLVertexList.LastIndexOf(constref AValue: TSDL_Vertex): SizeInt;
+var
+  I: SizeInt;
+begin
+  for I := Pred(Self.Count) downto 0 do
+    if Self.Items[I] = AValue then Exit(I);
+  Result := -1;
+end;
+
+{
   #### Operators
 }
+
+{
+  ##### TSDL_Color
+}
+
+operator = (const C1, C2: TSDL_Color): Boolean;
+begin
+  // If both are totally transparent are considered the same always.
+  if (C1.A = 0) and (C2.A = 0) then Exit(True);
+  Result := (C1.R = C2.R) and (C1.G = C2.G)
+    and (C1.B = C2.B) and (C1.A = C2.A);
+end;
+
+operator := (const Src: TSDL_Color): TSDL_FColor;
+begin
+  Result.InitByte(Src.R, Src.G, Src.B, Src.A);
+end;
+
+operator := (const Src: TSDL_FColor): TSDL_Color;
+begin
+  Result.Init(ColorToByte(Src.R), ColorToByte(Src.G),
+    ColorToByte(Src.B), ColorToByte(Src.A));
+end;
 
 {
   ##### TSDL_FColor
@@ -1651,7 +1927,7 @@ end;
 
 operator mod (const P1, P2: TSDL_Point): TSDL_Point;
 begin
-  Result.X := P1.X div P2.X; Result.Y := P1.Y div P2.Y;
+  Result.X := P1.X mod P2.X; Result.Y := P1.Y mod P2.Y;
 end;
 
 {
@@ -1660,9 +1936,10 @@ end;
 
 operator = (const R1, R2: TSDL_FRect): Boolean;
 begin
-  // ToDo: ¿Make it strict?
+  // Fuzzy comparison: TSDL_FRect fields are CFloat, so exact equality is
+  // unsafe. SameValue keeps it coherent with TSDL_FPoint and TSDL_FColor.
   Result := SameValue(R1.X, R2.X) and SameValue(R1.Y, R2.Y)
-    and SameValue(R1.W, R2.W) and SameValue(R1.H, R2.H)
+    and SameValue(R1.W, R2.W) and SameValue(R1.H, R2.H);
 end;
 
 {
@@ -1671,6 +1948,8 @@ end;
 
 operator = (const V1, V2: TSDL_Vertex): Boolean;
 begin
+  // Color = considers two fully transparent colors equal regardless of RGB,
+  // so vertices that draw nothing are equal even if their colors differ.
   Result := (V1.Position = V2.Position) and (V1.Color = V2.Color)
     and (V1.Tex_Coord = V2.Tex_Coord);
 end;

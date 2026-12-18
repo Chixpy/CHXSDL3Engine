@@ -1,5 +1,43 @@
 # ChangeLog 2026
 
+## 2026-12-18 01:07
+
+Complete type helpers and add their test suite
+
+### `Units/uCHXSDL3TypeHelpers.pas`
+
+- Add `CeilF` and `FloorF`. The float variants use `SDL_ceilf`, `SDL_truncf`
+  and `SDL_floorf` without an intermediate integer, while `RoundF` keeps
+  `RoundCFloat` (half-to-even) instead of `SDL_roundf` (half away from zero).
+- Fix `TSDLFRectH.ToString` to use the requested delimiter, `operator mod`
+  for `TSDL_Point` to apply `mod` instead of `div`, and `TSDLPointH.Rotate90`
+  for both directions.
+- Compare `Abs(aDistance)` in `InDistance` when `IncEqual` is set.
+- Document `Normalize`/`Shrink` edge behavior. `SetAngle` now uses the polar
+  components, which measured faster than rotating by the angle difference.
+- Document `TSDL_FRect` equality (`SameValue`) and `TSDL_Vertex` equality
+  (fully transparent colors are equal regardless of RGB).
+- Add `Generics.Collections.TList<T>` wrappers for float/byte colors,
+  points, rectangles and vertices. Their `IndexOf`/`LastIndexOf` use the unit
+  equality operators (and therefore `Contains`, `Remove` and `Extract` too).
+  The point list also gets batch `Rotate` (one `SinCos` for the whole list),
+  `Translate`, `Scale` and `Normalize`.
+- Add `TSDL_Color` (Byte) support: equality operator with the same
+  transparency rule, conversions between `TSDL_Color` and `TSDL_FColor`
+  (float to byte clamps to [0..1] and rounds), `TSDLColorDynArray` and
+  `cSDLColorList`.
+- Fix the HUE range 214..255: the float helper produced negative components
+  and the byte helper relied on a Byte overflow.
+
+### Tests and docs
+
+- Add `Tests/Headless/TestTypeHelpers.pas` (15 cases, 509 assertions)
+  covering colors, conversions, points, operators, rectangles, vertices,
+  segments and lists, and register it in `run_tests.sh`.
+- Update `CheatSheet.md` with the current type helper API, including the
+  corrected `TSDL_Rect`/`TSDL_Vertex` sections, the specialized lists,
+  operators and creation functions.
+
 ## 2026-12-17 22:45
 
 Stabilize engine and component lifecycle
