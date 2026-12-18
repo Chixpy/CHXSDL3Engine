@@ -1,5 +1,40 @@
 # ChangeLog 2026
 
+## 2026-12-18 20:28
+
+Add cCHXSDL3Surface wrapper with headless tests
+
+### `Classes/ucCHXSDL3Surface.pas`
+- New RAII wrapper around `PSDL_Surface` that owns and frees the surface by
+  default; constructors never raise and log failures with `SDL_LogWarn` and
+  leave an unloaded safe object.
+- Constructors: `Create`, `CreateFromFile` (BMP/PNG via `SDL_LoadSurface`),
+  `CreateFromSDL` (owned or non-owned) and `CreateFromPixels` (caller-owned
+  pixel buffer). Non-positive dimensions are rejected.
+- Read-only properties for pointer, size, pitch, format, flags and pixels.
+- Pixels and state: `Lock`/`Unlock`/`MustLock`, `MapRGB`/`MapRGBA`,
+  `ReadPixel`/`WritePixel`, color and alpha mod, blend mode, color key, clip
+  rect, RLE and `PremultiplyAlpha`.
+- Operations: `Clear`, `Fill`/`FillRect`, `BlitTo`/`BlitScaledTo`, `SaveBMP`,
+  `Duplicate`, `Convert`, `Scale`, `Rotate` and in-place `Flip`.
+
+### `Tests/Headless/TestSurface.pas`
+- New headless CHXTests suite covering creation and validation, SDL wrapping
+  and ownership, pixel buffers, pixel and state access, copies and
+  transforms, flips, blits and clipping, BMP save/load and unloaded-object
+  safety.
+
+### `Tests/Headless/run_tests.sh`, `Tests/Headless/RunTests.bat`
+- Register `TestSurface`; also add the missing `TestTypeHelpers` steps to the
+  Windows runner.
+
+### `README.md`, `Tests/Readme.md`, `CheatSheet.md`
+- Document `cCHXSDL3Surface` and list the new headless suite.
+
+### `.gitignore`
+- Ignore local `.opencode/plan` and fix the stale `LastChanges.example.md`
+  comment.
+
 ## 2026-12-18 01:07
 
 Complete type helpers and add their test suite

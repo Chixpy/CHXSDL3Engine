@@ -19,6 +19,9 @@ CHXSDL3Engine provides:
 - Font abstraction (`caCHXSDL3Font`) with debug, bitmap and SDL3_ttf
   TrueType/OpenType implementations (`cCHXSDL3FontDebug`,
   `cCHXSDL3FontBitmap*`, `cCHXSDL3FontTTF`).
+- An RAII surface wrapper (`cCHXSDL3Surface`) for creating, inspecting,
+  transforming, blitting and saving `SDL_Surface` images (BMP/PNG loading
+  uses `SDL_LoadSurface`, available since SDL 3.4).
 
 ## Development
 
@@ -34,7 +37,8 @@ please open an issue.
 ## Requirements
 
 - Free Pascal Compiler 3.3.1 or newer.
-- SDL3 runtime library (3.x) installed on the system. Programs that use
+- SDL3 runtime library (3.x) installed on the system; `cCHXSDL3Surface.CreateFromFile`
+  requires SDL 3.4 or newer (`SDL_LoadSurface`). Programs that use
   `cCHXSDL3FontTTF` also need the SDL3_ttf runtime library (3.x) available
   at runtime; on Windows, `SDL3_ttf.dll` must be next to the executable.
   The rest of the engine and the other font classes do not require it.
@@ -101,7 +105,8 @@ On Termux, [Termux:X11](https://github.com/termux/termux-x11) can be used.
 
 The non-interactive suites use CHXTests: `TestConfig.pas`,
 `TestComponentsSetup.pas`, `TestScreenshot.pas`, `TestFontBitmap.pas`,
-`TestFontDebug.pas`, `TestFontTTF.pas` and the
+`TestFontDebug.pas`, `TestFontTTF.pas`, `TestTypeHelpers.pas`,
+`TestSurface.pas` and the
 per-family primitive suites `TestHeadlessLine.pas`, `TestHeadlessRect.pas`,
 `TestHeadlessFrame.pas`, `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`,
 `TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`,
@@ -298,7 +303,7 @@ array overload.
 ```
 ucCHXSDL3Engine.pas  Main engine class (root).
 Abstracts/           Component/font base classes (e.g. ucaCHXSDL3Component, ucaCHXSDL3Font).
-Classes/             Window, renderer, config, FPS manager, components (Button, Label, TextEdit), fonts (Debug, Bitmap, TTF).
+Classes/             Window, renderer, config, FPS manager, surface wrapper, components (Button, Label, TextEdit), fonts (Debug, Bitmap, TTF).
 Units/               Type helpers and utility units.
 Tests/               Test programs; CHXTests submodule in Tests/Headless/CHXTests/.
 SDL3/                SDL3-for-Pascal submodule.

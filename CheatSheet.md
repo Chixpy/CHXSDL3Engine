@@ -342,6 +342,87 @@ Omitted:
     - **PushRenderSize** (aWidth, aHeight, Mode)
     - **PopRenderSize** (PopCount)
 
+## Classes/ucCHXSDL3Surface.pas
+
+### cCHXSDL3Surface
+
+- RAII wrapper over `PSDL_Surface`; owns and frees the surface by default.
+  Constructors never raise: failures are logged with `SDL_LogWarn` and leave
+  an unloaded object (`IsLoaded = False`). Methods on an unloaded object fail
+  safely.
+- Properties and Fields:
+  - **SDLSurface** : PSDL_Surface {R}
+  - **IsLoaded** : Boolean {R}
+  - **Width**, **Height**, **Pitch** : CInt {R}
+  - **Format** : TSDL_PixelFormat {R}
+  - **SurfaceFlags** : TSDL_SurfaceFlags {R}
+  - **Pixels** : Pointer {R}
+- Constructors:
+  - **Create** (AWidth, AHeight, AFormat = SDL_PIXELFORMAT_RGBA32)
+  - **CreateFromFile** (AFileName)
+  - **CreateFromSDL** (ASurface, AOwnsSurface = True)
+  - **CreateFromPixels** (AWidth, AHeight, AFormat, APixels, APitch)
+- Methods:
+  - Lifecycle:
+    - **Release**
+  - Pixels:
+    - **Lock** : Boolean
+    - **Unlock**
+    - **MustLock** : Boolean
+    - **MapRGB** (R, G, B) : CUInt32
+      - (AColor) : CUInt32
+    - **MapRGBA** (R, G, B, A) : CUInt32
+      - (AColor) : CUInt32
+    - **ReadPixel** (X, Y, _R_, _G_, _B_, _A_) : Boolean
+      - (X, Y, _AColor_) : Boolean
+    - **WritePixel** (X, Y, R, G, B, A) : Boolean
+      - (X, Y, AColor) : Boolean
+  - Surface state:
+    - **SetColorMod** (R, G, B) : Boolean
+      - (AColor) : Boolean
+    - **GetColorMod** (_R_, _G_, _B_) : Boolean
+      - (_AColor_) : Boolean
+    - **SetAlphaMod** (AAlpha) : Boolean
+    - **GetAlphaMod** (_AAlpha_) : Boolean
+    - **SetBlendMode** (AMode) : Boolean
+    - **GetBlendMode** (_AMode_) : Boolean
+    - **SetColorKey** (AColor, AEnabled = True) : Boolean
+      - (AKey, AEnabled = True) : Boolean
+    - **GetColorKey** (_AKey_) : Boolean
+    - **HasColorKey** : Boolean
+    - **SetClipRect** (ARect) : Boolean
+      - (ARect: PSDL_Rect) : Boolean — `nil` disables clipping
+    - **GetClipRect** (_ARect_) : Boolean
+    - **SetRLE** (AEnabled) : Boolean
+    - **HasRLE** : Boolean
+    - **PremultiplyAlpha** (ALinear = False) : Boolean
+  - Drawing, copying and saving:
+    - **Clear** (AColor) : Boolean — float RGBA `TSDL_FColor`
+    - **Fill** (AColor) : Boolean — `TSDL_Color`
+    - **FillRect** (ARect, AColor) : Boolean
+    - **BlitTo** (ADest, ASrcRect = nil, ADstRect = nil) : Boolean
+    - **BlitScaledTo** (ADest, ASrcRect = nil, ADstRect = nil,
+      AMode = SDL_SCALEMODE_NEAREST) : Boolean
+    - **SaveBMP** (AFileName) : Boolean
+    - **Duplicate** : cCHXSDL3Surface
+    - **Convert** (AFormat) : cCHXSDL3Surface
+    - **Scale** (AWidth, AHeight, AMode = SDL_SCALEMODE_NEAREST) :
+      cCHXSDL3Surface
+    - **Rotate** (AAngle) : cCHXSDL3Surface
+    - **Flip** (AFlip) : Boolean
+- Notes:
+  - `CreateFromSDL` with `AOwnsSurface = False` wraps an external surface
+    without taking ownership; the caller keeps it alive and frees it.
+  - `CreateFromPixels` does not copy pixel data or free the caller's buffer;
+    `APitch` is the byte stride between rows. `Lock`/`Unlock` are required
+    when `MustLock` is True.
+  - `Create`, `CreateFromPixels` and `Scale` reject non-positive dimensions
+    with a warning and an unloaded object.
+  - `Duplicate`, `Convert`, `Scale` and `Rotate` always return a new wrapper,
+    unloaded on failure (never `nil`). `Flip` mutates in place; `Rotate`
+    returns a copy.
+  - `CreateFromFile` loads BMP and PNG via `SDL_LoadSurface` (SDL 3.4+).
+
 ## Units/uCHXSDL3TypeHelpers.pas
 
 ### Constants

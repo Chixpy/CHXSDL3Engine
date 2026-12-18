@@ -51,8 +51,8 @@ restores the runtime files from `BinData/`.
 ## Headless suites
 
 `TestConfig.pas`, `TestComponentsSetup.pas`, `TestScreenshot.pas`,
-`TestFontBitmap.pas`, `TestFontDebug.pas`, `TestFontTTF.pas` and the per-family
-primitive suites
+`TestFontBitmap.pas`, `TestFontDebug.pas`, `TestFontTTF.pas`,
+`TestTypeHelpers.pas`, `TestSurface.pas` and the per-family primitive suites
 `TestHeadlessLine.pas`, `TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
 `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`, `TestHeadlessTriangle.pas`,
 `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`, `TestHeadlessRegPoly.pas`,
@@ -112,6 +112,9 @@ arguments take precedence over the variable.
   clipping, lifecycle and error cases. It uses the bundled font in
   `BinData/Fonts/` (copied to `bin/Fonts/` with its license) and requires the
   SDL3_ttf runtime.
+- `TestSurface.pas` checks `cCHXSDL3Surface`: creation and ownership, pixel
+  access, surface state, copies/transforms, blits, BMP save/load and unloaded
+  object safety, using a temporary directory next to the executable.
 - `Components/TestFontTTFVisual.pas` is an interactive visual test for
   `cCHXSDL3FontTTF` and `cCHXSDL3Label` (sizes, UTF-8, variable widths, RGBA
   colors, alpha, alignment, clipping and label components). It uses the
