@@ -52,8 +52,8 @@ restores the runtime files from `BinData/`.
 
 `TestConfig.pas`, `TestComponentsSetup.pas`, `TestScreenshot.pas`,
 `TestFontBitmap.pas`, `TestFontDebug.pas`, `TestFontTTF.pas`,
-`TestTypeHelpers.pas`, `TestSurface.pas` and the per-family primitive suites
-`TestHeadlessLine.pas`, `TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
+`TestTypeHelpers.pas`, `TestSurface.pas`, `TestTexture.pas` and the per-family
+primitive suites `TestHeadlessLine.pas`, `TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
 `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`, `TestHeadlessTriangle.pas`,
 `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`, `TestHeadlessRegPoly.pas`,
 `TestHeadlessRndRect.pas` and `TestHeadlessMisc.pas` are non-interactive
@@ -115,11 +115,22 @@ arguments take precedence over the variable.
 - `TestSurface.pas` checks `cCHXSDL3Surface`: creation and ownership, pixel
   access, surface state, copies/transforms, blits, BMP save/load and unloaded
   object safety, using a temporary directory next to the executable.
+- `TestTexture.pas` checks `cCHXSDL3Texture`: creation and validation, SDL
+  wrapping with/without conversion and ownership, surfaces and files, texture
+  state, render-target stack and renderer state restoration, `TargetRect`,
+  drawing modes (`Draw`, `DrawRect`, `DrawEx`, `DrawPartEx`, `DrawTiled`),
+  slow pixel access, offline transforms with pixel checks and unloaded-object
+  safety, using a temporary directory next to the executable.
 - `Components/TestFontTTFVisual.pas` is an interactive visual test for
   `cCHXSDL3FontTTF` and `cCHXSDL3Label` (sizes, UTF-8, variable widths, RGBA
   colors, alpha, alignment, clipping and label components). It uses the
   bundled font copied to `bin/Fonts/`, requires SDL3_ttf and a display, and
   supports `--snapshot` (with `--screenshot-dir`/`--render software`) for a
+  one-frame BMP capture.
+- `Components/TestTextureVisual.pas` is an interactive visual test for
+  `cCHXSDL3Texture` (stretch modes and alignment, color/alpha modulation,
+  `DrawEx` rotation/flipping, `DrawTiled`, `DrawRect` and offline transforms).
+  It supports `--snapshot` (with `--screenshot-dir`/`--render software`) for a
   one-frame BMP capture.
 - `Components/TestFontDebugVisual.pas` and
   `Components/TestFontBitmapVisual.pas` are the visual tests for

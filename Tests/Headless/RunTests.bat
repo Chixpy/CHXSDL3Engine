@@ -25,6 +25,8 @@ CALL :RunStep "build TestTypeHelpers" CALL build.bat TestTypeHelpers.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestSurface" CALL build.bat TestSurface.pas
 IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestTexture" CALL build.bat TestTexture.pas
+IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestHeadlessLine" CALL build.bat TestHeadlessLine.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestHeadlessRect" CALL build.bat TestHeadlessRect.pas
@@ -62,6 +64,8 @@ IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestTypeHelpers" ..\bin\TestTypeHelpers.exe
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestSurface" ..\bin\TestSurface.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestTexture" ..\bin\TestTexture.exe
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestHeadlessLine" ..\bin\TestHeadlessLine.exe
 IF ERRORLEVEL 1 GOTO :Fail

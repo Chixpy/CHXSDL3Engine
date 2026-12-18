@@ -22,6 +22,11 @@ CHXSDL3Engine provides:
 - An RAII surface wrapper (`cCHXSDL3Surface`) for creating, inspecting,
   transforming, blitting and saving `SDL_Surface` images (BMP/PNG loading
   uses `SDL_LoadSurface`, available since SDL 3.4).
+- An RAII texture wrapper (`cCHXSDL3Texture`) over target `RGBA32` textures
+  with alignment/stretch/offset drawing, rotation/flipping, tiled drawing,
+  texture state, render-target push/pop, slow pixel access and offline
+  preparation transforms (`Flip*`, `Rotate*`, `Scale`, `Resize`, `Cut`,
+  `Crop`).
 
 ## Development
 
@@ -38,7 +43,8 @@ please open an issue.
 
 - Free Pascal Compiler 3.3.1 or newer.
 - SDL3 runtime library (3.x) installed on the system; `cCHXSDL3Surface.CreateFromFile`
-  requires SDL 3.4 or newer (`SDL_LoadSurface`). Programs that use
+  and `cCHXSDL3Texture.CreateFromFile` require SDL 3.4 or newer
+  (`SDL_LoadSurface`). Programs that use
   `cCHXSDL3FontTTF` also need the SDL3_ttf runtime library (3.x) available
   at runtime; on Windows, `SDL3_ttf.dll` must be next to the executable.
   The rest of the engine and the other font classes do not require it.
@@ -106,7 +112,7 @@ On Termux, [Termux:X11](https://github.com/termux/termux-x11) can be used.
 The non-interactive suites use CHXTests: `TestConfig.pas`,
 `TestComponentsSetup.pas`, `TestScreenshot.pas`, `TestFontBitmap.pas`,
 `TestFontDebug.pas`, `TestFontTTF.pas`, `TestTypeHelpers.pas`,
-`TestSurface.pas` and the
+`TestSurface.pas`, `TestTexture.pas` and the
 per-family primitive suites `TestHeadlessLine.pas`, `TestHeadlessRect.pas`,
 `TestHeadlessFrame.pas`, `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`,
 `TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`,
@@ -303,7 +309,7 @@ array overload.
 ```
 ucCHXSDL3Engine.pas  Main engine class (root).
 Abstracts/           Component/font base classes (e.g. ucaCHXSDL3Component, ucaCHXSDL3Font).
-Classes/             Window, renderer, config, FPS manager, surface wrapper, components (Button, Label, TextEdit), fonts (Debug, Bitmap, TTF).
+Classes/             Window, renderer, config, FPS manager, surface/texture wrappers, components (Button, Label, TextEdit), fonts (Debug, Bitmap, TTF).
 Units/               Type helpers and utility units.
 Tests/               Test programs; CHXTests submodule in Tests/Headless/CHXTests/.
 SDL3/                SDL3-for-Pascal submodule.
@@ -324,6 +330,11 @@ SDL3/                SDL3-for-Pascal submodule.
   expects pre-rounded parameters (`RoundCFloat`/`RoundRect`). Subpixel support
   is partial: circles and ellipses use fractional radii, while polygon
   scanline fills snap to the integer grid. See `RoadMap.md` and `ToDo.md`.
+- **Texture transforms are offline preparation.** `cCHXSDL3Texture.Flip*`,
+  `Rotate*`, `Scale`, `Resize`, `Cut` and `Crop` allocate and render a new
+  target texture, so they are intended for asset preparation, not per-frame
+  use. Slow pixel access goes through `ReadSurface`/`UpdateFromSurface`/
+  `UpdatePixels`; there is no streaming `Lock`/`Unlock` path.
 - **Components are minimal.** `cCHXSDL3Button` has caption/font/glyph code
   commented out and no hover/pressed/disabled states.
 

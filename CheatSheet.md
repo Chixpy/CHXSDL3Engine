@@ -423,6 +423,152 @@ Omitted:
     returns a copy.
   - `CreateFromFile` loads BMP and PNG via `SDL_LoadSurface` (SDL 3.4+).
 
+## Classes/ucCHXSDL3Texture.pas
+
+### TCHXSDL3StretchMode
+
+- `tsmStretchBoth`: stretch to the destination box.
+- `tsmKeepRatio`: largest uniform scale that fits inside the box.
+- `tsmKeepRatioMax`: largest uniform scale that covers the box.
+- `tsmStretchWidth` / `tsmStretchHeight`: stretch one dimension and keep the
+  other at its source size.
+- `tsmStretchWidthKR` / `tsmStretchHeightKR`: stretch one dimension and scale
+  the other proportionally.
+
+### TCHXSDL3HAlign / TCHXSDL3VAlign
+
+- `TCHXSDL3HAlign`: `haLeft`, `haCenter`, `haRight`.
+- `TCHXSDL3VAlign`: `vaTop`, `vaMiddle`, `vaBottom`.
+
+### cCHXSDL3Texture
+
+- RAII wrapper over `PSDL_Texture`, normally an `SDL_TEXTUREACCESS_TARGET`
+  texture with format `RGBA32`. Constructors and loaders never raise: failures
+  are logged with `SDL_LogWarn` and leave an unloaded safe object
+  (`IsLoaded = False`). Methods on an unloaded object fail safely.
+- Properties and Fields:
+  - **Texture**, **SDLTexture** : PSDL_Texture {R}
+  - **Renderer** : cCHXSDL3Renderer {R}
+  - **SDLRenderer** : PSDL_Renderer {R}
+  - **IsLoaded**, **IsTarget** : Boolean {R}
+  - **Width**, **Height** : CInt {R}
+  - **Format** : TSDL_PixelFormat {R}
+  - **Access** : TSDL_TextureAccess {R}
+  - **TexRect** : TSDL_FRect {R}
+  - **Offset** : TSDL_FPoint {R}
+  - **HAlign** : TCHXSDL3HAlign
+  - **VAlign** : TCHXSDL3VAlign
+  - **ScaleMode** : TSDL_ScaleMode
+- Constructors:
+  - **Create** (ARender)
+  - **Create** (ARender, AWidth, AHeight, AFormat = SDL_PIXELFORMAT_RGBA32,
+    AHAlign = haLeft, AVAlign = vaTop)
+  - **CreateFromSDL** (ARender, ATexture, AOwnsTexture = True,
+    AConvertToTarget = True, AHAlign = haLeft, AVAlign = vaTop)
+  - **CreateFromSurface** (ARender, ASurface, AOwnsSurface = False,
+    AHAlign = haLeft, AVAlign = vaTop)
+    - (ARender, ASurface: cCHXSDL3Surface, AHAlign, AVAlign)
+  - **CreateFromFile** (ARender, AFileName, AHAlign = haLeft,
+    AVAlign = vaTop)
+- Methods:
+  - Lifecycle:
+    - **Release**
+    - **LoadFromSDL** (ATexture, AOwnsTexture = True,
+      AConvertToTarget = True, AHAlign, AVAlign) : Boolean
+    - **LoadFromSurface** (ASurface, AOwnsSurface = False, AHAlign,
+      AVAlign) : Boolean
+      - (ASurface: cCHXSDL3Surface, AHAlign, AVAlign) : Boolean
+    - **LoadFromFile** (AFileName, AHAlign, AVAlign) : Boolean
+  - Anchor:
+    - **SetOffset** (X, Y)
+      - (APoint)
+  - Texture state:
+    - **SetColorMod** (R, G, B) : Boolean
+      - (AColor) : Boolean
+    - **SetColorModFloat** (R, G, B) : Boolean
+      - (AColor) : Boolean
+    - **GetColorMod** (_R_, _G_, _B_) : Boolean
+      - (_AColor_) : Boolean
+    - **GetColorModFloat** (_R_, _G_, _B_) : Boolean
+      - (_AColor_) : Boolean
+    - **SetAlphaMod** (AAlpha) : Boolean
+    - **SetAlphaModFloat** (AAlpha) : Boolean
+    - **GetAlphaMod** (_AAlpha_) : Boolean
+    - **GetAlphaModFloat** (_AAlpha_) : Boolean
+    - **SetBlendMode** (AMode) : Boolean
+    - **GetBlendMode** (_AMode_) : Boolean
+    - **SetScaleMode** (AMode) : Boolean
+    - **GetScaleMode** (_AMode_) : Boolean
+  - Render target:
+    - **SetAsRenderTarget** : Boolean — pushes the previous target.
+    - **RestoreRenderTarget** : Boolean — pops the target pushed by the
+      matching call.
+    - **Clear** (AColor) : Boolean — float RGBA `TSDL_FColor`.
+  - Geometry and drawing:
+    - **TargetRect** (ASrc, ADst, AStretchMode = tsmStretchBoth,
+      AHAlign = haCenter, AVAlign = vaMiddle, AOffsetVal = 0) : TSDL_FRect
+    - **Draw** (X, Y) : Boolean
+    - **Draw** (X, Y, W, H, AStretchMode, AHAlign, AVAlign, AOffsetVal) :
+      Boolean
+    - **DrawRect** (ASrcRect, X, Y) : Boolean
+    - **DrawRect** (ASrcRect, X, Y, W, H, AStretchMode, AHAlign, AVAlign,
+      AOffsetVal) : Boolean
+    - **DrawEx** (X, Y, AAngle = 0, ARotCenter = True,
+      AFlip = SDL_FLIP_NONE) : Boolean
+    - **DrawEx** (X, Y, W, H, AAngle, ARotCenter, AFlip, AStretchMode,
+      AHAlign, AVAlign, AOffsetVal) : Boolean
+    - **DrawPartEx** (ASrcRect, X, Y, AAngle = 0, ARotCenter = True,
+      AFlip = SDL_FLIP_NONE) : Boolean
+    - **DrawPartEx** (ASrcRect, X, Y, W, H, AAngle, ARotCenter, AFlip,
+      AStretchMode, AHAlign, AVAlign, AOffsetVal) : Boolean
+    - **DrawTiled** (X, Y, W, H, AScale = 1) : Boolean
+    - **DrawTiled** (ASrcRect, X, Y, W, H, AScale = 1) : Boolean
+  - Slow pixel access:
+    - **ReadSurface** : cCHXSDL3Surface — target textures only.
+    - **UpdateFromSurface** (ASurface) : Boolean
+      - (ASurface: cCHXSDL3Surface) : Boolean
+    - **UpdatePixels** (APixels, APitch) : Boolean — buffer in texture format.
+  - Offline in-place transformations (preparation, not per frame):
+    - **Flip** (AFlip) : Boolean
+    - **FlipH**, **FlipV**, **Rotate90**, **Rotate180**, **Rotate270** :
+      Boolean
+    - **Rotate** (AAngle, ADoCrop = True, AThreshold = 0) : Boolean
+    - **Scale** (AFactor) : Boolean
+      - (AFactorX, AFactorY) : Boolean
+    - **Resize** (AWidth, AHeight) : Boolean
+    - **Cut** (X, Y, W, H) : Boolean
+      - (ARect: TSDL_Rect) : Boolean
+    - **Crop** (AThreshold = 0) : Boolean
+- Notes:
+  - `CreateFromSDL` with `AConvertToTarget = True` copies into a new internal
+    `RGBA32` target texture and keeps the source visual state out of the new
+    wrapper. With `AConvertToTarget = False` it wraps the texture directly, so
+    `IsTarget` reflects its real access mode and target-only methods
+    (`SetAsRenderTarget`, `Clear`, `ReadSurface` and transformations) fail
+    safely when it is not a target.
+  - With `AOwnsTexture = True` the wrapper destroys the source texture,
+    whether converted or wrapped; with `AOwnsSurface = True` it destroys the
+    surface after creation. `CreateFromSurface` never retains the surface.
+  - `HAlign`/`VAlign` define the anchor used by simple draw methods and are
+    reflected in `Offset`. `SetOffset` sets a custom anchor until an alignment
+    property is changed again. For point overloads `(X, Y)` is the anchor
+    position; for box overloads `(X, Y)` is the box corner and alignment
+    places the result inside.
+  - `LoadFrom*` methods return `False` and leave the object unloaded when the
+    source is nil/empty or loading fails. Constructors also leave an unloaded
+    object without raising.
+  - `CreateFromFile` loads BMP and PNG via `SDL_LoadSurface` (SDL 3.4+).
+  - Internal target switches, `Clear`, pixel reads/updates and transformations
+    save and restore renderer target, color, blend mode, scale, logical
+    presentation, viewport and clip rect. `Release` restores the previous
+    renderer target if the texture was active.
+  - The in-place transformations allocate a new target texture and destroy the
+    old one; they leave the original texture untouched on failure. Use them to
+    prepare assets, not every frame. `Rotate` renders centered on a square
+    canvas with the texture diagonal as side and optionally crops transparent
+    borders before and after. `UpdateFromSurface` converts to the texture
+    format and scales with nearest sampling if sizes differ.
+
 ## Units/uCHXSDL3TypeHelpers.pas
 
 ### Constants

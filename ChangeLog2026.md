@@ -1,5 +1,49 @@
 # ChangeLog 2026
 
+## 2026-12-18 23:21
+
+Add cCHXSDL3Texture wrapper with headless and visual tests
+
+### `Classes/ucCHXSDL3Texture.pas`
+- New RAII wrapper around `PSDL_Texture`, normally an internal `RGBA32`
+  target texture; constructors and loaders never raise and log failures with
+  `SDL_LogWarn` and leave an unloaded safe object.
+- Constructors and loaders: empty wrapper, target creation, `CreateFromSDL`
+  (owned/non-owned, optional conversion to target), `CreateFromSurface`
+  (raw pointer or `cCHXSDL3Surface`), `CreateFromFile` (BMP/PNG via
+  `SDL_LoadSurface`) and `LoadFrom*` equivalents returning `False` on failure.
+- Properties for pointer, renderer, loaded/target state, size, format,
+  access, texture rect, anchor offset, alignment and scale mode.
+- Texture state: byte/float color mod, alpha mod, blend mode and scale mode
+  with `Set`/`Get` helpers.
+- Render-target stack (`SetAsRenderTarget`/`RestoreRenderTarget`), `Clear`,
+  safe `Release` that restores the previous target when needed, and renderer
+  state save/restore around internal target switches.
+- Drawing: `TargetRect` with stretch modes/alignment/offset, `Draw`,
+  `DrawRect`, `DrawEx`, `DrawPartEx` (rotation and flipping) and `DrawTiled`.
+- Slow pixel access: `ReadSurface`, `UpdateFromSurface` and `UpdatePixels`.
+- Offline in-place preparation transforms (documented as not for per-frame
+  use): `Flip`/`FlipH`/`FlipV`, `Rotate90`/`Rotate180`/`Rotate270`, `Rotate`,
+  `Scale`, `Resize`, `Cut` and `Crop`; failures leave the texture untouched.
+
+### `Tests/Headless/TestTexture.pas`
+- New headless CHXTests suite with a software renderer covering creation and
+  validation, SDL wrapping with/without conversion and ownership, surfaces,
+  files and reloading, texture state, render-target stack and renderer state
+  restoration, `TargetRect`, all drawing helpers, slow pixel access, offline
+  transforms with pixel checks and unloaded-object safety.
+
+### `Tests/Components/TestTextureVisual.pas`
+- New interactive visual test with `--snapshot` support showing stretch
+  modes and alignment, color/alpha modulation, `DrawEx` rotation/flipping,
+  `DrawTiled`, `DrawRect` and offline transforms.
+
+### `Tests/Headless/run_tests.sh`, `Tests/Headless/RunTests.bat`
+- Register `TestTexture`.
+
+### `README.md`, `Tests/Readme.md`, `CheatSheet.md`
+- Document `cCHXSDL3Texture` and list the new headless and visual tests.
+
 ## 2026-12-18 20:28
 
 Add cCHXSDL3Surface wrapper with headless tests
