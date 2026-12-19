@@ -1,5 +1,45 @@
 # ChangeLog 2026
 
+## 2026-12-19 15:53
+
+Add RingC/RingE primitives and shared vertex densities
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Add `RingC`/`RingE` with `Border`, `Filled` and `FillOnly` variants: a
+  circular/elliptical frame defined by the outer radii and independent X/Y
+  band thickness.
+- Add protected `RingBandFilled` helper: triangle strip between two matching
+  outlines, so the band has no overdraw.
+- Add protected `CircleOctPoints`/`EllipseQuadPoints` density resolvers.
+- `CircleVertices`/`EllipseVertices` now take `var OctPoints`/`var QuadPoints`
+  and return the density actually used; add overloads without the density
+  parameter.
+
+### `Classes/CHXSDL3Renderer/Ring.inc`
+- Implement the ring primitives. `Border`, `Filled` and `FillOnly` share the
+  density resolved from the nominal outer outline; `FillOnly` insets the outer
+  outline and outsets the inner one by 0.5 px. A band with an inner radius
+  <= 0 draws a full circle/ellipse.
+
+### `Classes/CHXSDL3Renderer/Circle.inc`, `Classes/CHXSDL3Renderer/Ellipse.inc`
+- Move density resolution to the new helpers and update the vertex generators
+  and their callers.
+
+### `Tests/Headless`
+- Add `TestHeadlessRing` with pixel and smoke suites (`uPrimPixelRing`,
+  `uSmokeRing`) covering the band, both borders, fill-only, degenerate
+  thicknesses, translucent no-overdraw, the `var` density API and the
+  shared-density equality between `RingCBorder` and `CircleBorder`.
+- Hook the suite into `run_tests.sh`, `RunTests.bat`, `SmokePrimitives` and
+  `TestPrimitivesPixels`.
+
+### `Tests/Primitives/TestRing.pas`
+- Add an interactive visual test for `RingC`/`RingE` with adjustable radii,
+  independent X/Y border widths and per-primitive draw mode.
+
+### Docs
+- Update `CheatSheet.md` and `Tests/Readme.md`.
+
 ## 2026-12-19 13:09
 
 Add SegmentC/E and SectorC/E renderer primitives

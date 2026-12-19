@@ -272,12 +272,14 @@ Omitted:
     - **Circle**[Border|Filled|FillOnly] (X, Y, R) : Boolean
     - **FPCircle** (X, Y, R, BorderC, FillC) : Boolean
     - **FPCircle**[Border|Filled|FillOnly] (X, Y, R) : Boolean
-    - **CircleVertices** (_PArr_, X, Y, R, OctPoints)
+    - **CircleVertices** (_PArr_, X, Y, R, **var** OctPoints)
+      - (_PArr_, X, Y, R)
     - **Circle**[Border|Filled] (X, Y, R, OctPoints) : Boolean
   - Ellipses:
     - **Ellipse** (X, Y, RX, RY, BorderC, FillC) : Boolean
     - **Ellipse**[Border|Filled|FillOnly] (X, Y, RX, RY) : Boolean
-    - **EllipseVertices** (_PArr_, X, Y, RX, RY, QuadPoints)
+    - **EllipseVertices** (_PArr_, X, Y, RX, RY, **var** QuadPoints)
+      - (_PArr_, X, Y, RX, RY)
     - **Ellipse**[Border|Filled] (X, Y, RX, RY, QuadPoints) : Boolean
     - **FPEllipse** (X, Y, RX, RY, BorderC, FillC) : Boolean
     - **FPEllipse**[Border|Filled|FillOnly] (X, Y, RX, RY) : Boolean
@@ -289,6 +291,26 @@ Omitted:
       - (X, Y, W, H, BorderC, FillC) : Boolean
     - **FPEllipseInRect**[Border|Filled|FillOnly] (aRect) : Boolean
       - (X, Y, W, H) : Boolean
+  - Rings (frame between two concentric circles/ellipses):
+    - **RingC** (X, Y, R, Thickness, BorderC, FillC, OctPoints) : Boolean
+    - **RingC**[Border|Filled|FillOnly] (X, Y, R, Thickness, OctPoints) : Boolean
+    - **RingE** (X, Y, RX, RY, ThicknessX, ThicknessY, BorderC, FillC,
+      QuadPoints) : Boolean
+    - **RingE**[Border|Filled|FillOnly] (X, Y, RX, RY, ThicknessX, ThicknessY,
+      QuadPoints) : Boolean
+    - Ring semantics:
+      - The band is between the outer outline and the concentric inner one
+        (`R - Thickness`, or `RX - ThicknessX`/`RY - ThicknessY`). Radii and
+        thicknesses are used as absolute values.
+      - If the inner outline is empty (`Thickness >= R` or an inner radius
+        `<= 0`) the whole circle/ellipse is filled and only the outer border is
+        drawn.
+      - `Filled` uses a triangle strip between both outlines (no overdraw);
+        `FillOnly` insets the outer outline and outsets the inner one by 0.5 px
+        for a centered 1 px border. Equal border/fill colors draw only
+        `Filled`; non-transparent fill is drawn before the border.
+      - `OctPoints`/`QuadPoints` follow the circle/ellipse density rules; the
+        outer density is reused for the inner outline so points match.
   - Arcs:
     - **ArcC** (X, Y, R, StartAngle, EndAngle, CounterClockwise, Thickness,
       OctPoints) : Boolean

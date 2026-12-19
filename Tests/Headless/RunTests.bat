@@ -41,6 +41,8 @@ CALL :RunStep "build TestHeadlessCircle" CALL build.bat TestHeadlessCircle.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestHeadlessEllipse" CALL build.bat TestHeadlessEllipse.pas
 IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "build TestHeadlessRing" CALL build.bat TestHeadlessRing.pas
+IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestHeadlessArc" CALL build.bat TestHeadlessArc.pas
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "build TestHeadlessSegment" CALL build.bat TestHeadlessSegment.pas
@@ -90,6 +92,8 @@ IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestHeadlessCircle" ..\bin\TestHeadlessCircle.exe
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestHeadlessEllipse" ..\bin\TestHeadlessEllipse.exe
+IF ERRORLEVEL 1 GOTO :Fail
+CALL :RunStep "TestHeadlessRing" ..\bin\TestHeadlessRing.exe
 IF ERRORLEVEL 1 GOTO :Fail
 CALL :RunStep "TestHeadlessArc" ..\bin\TestHeadlessArc.exe
 IF ERRORLEVEL 1 GOTO :Fail

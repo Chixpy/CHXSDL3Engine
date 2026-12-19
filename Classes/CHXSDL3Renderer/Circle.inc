@@ -13,16 +13,10 @@
   Circle Auxiliar methods
 }
 
-procedure cCHXSDL3Renderer.CircleVertices(var PArr : TSDLFPointDynArray;
-  const X, Y, R : CFloat; OctPoints : CInt);
-var
-  Angle, dAng, aSin, aCos : CFloat;
-  i, k : Integer;
+function cCHXSDL3Renderer.CircleOctPoints(const R : CFloat;
+  OctPoints : CInt) : CInt;
 begin
-  // ToDo:
-  //   - Use only 4 points for R < 1|2|3. Maybe check pixel size on this cases.
-
-  if (OctPoints < MinOctCircleVertices) then
+  if OctPoints < MinOctCircleVertices then
   begin
     if Abs(R) < 1e9 then
       OctPoints := Round(AutoOctCircleVerticesRatio * SqRt(Abs(R)))
@@ -30,8 +24,20 @@ begin
       OctPoints := MaxOctCircleVertices;
   end;
 
-  OctPoints := EnsureRange(OctPoints, MinOctCircleVertices,
+  Result := EnsureRange(OctPoints, MinOctCircleVertices,
     MaxOctCircleVertices);
+end;
+
+procedure cCHXSDL3Renderer.CircleVertices(var PArr : TSDLFPointDynArray;
+  const X, Y, R : CFloat; var OctPoints : CInt);
+var
+  Angle, dAng, aSin, aCos : CFloat;
+  i, k : Integer;
+begin
+  // ToDo:
+  //   - Use only 4 points for R < 1|2|3. Maybe check pixel size on this cases.
+
+  OctPoints := CircleOctPoints(R, OctPoints);
 
   SetLength(PArr, (OctPoints + 1) * 8);
 
@@ -73,6 +79,15 @@ begin
   end;
 end;
 
+procedure cCHXSDL3Renderer.CircleVertices(var PArr : TSDLFPointDynArray;
+  const X, Y, R : CFloat);
+var
+  OctPoints : CInt;
+begin
+  OctPoints := -1;
+  CircleVertices(PArr, X, Y, R, OctPoints);
+end;
+
 {
   Default mode Circle methods
 }
@@ -105,8 +120,10 @@ function cCHXSDL3Renderer.CircleBorder(const X, Y, R : CFloat;
   const OctPoints : CInt) : Boolean;
 var
   PArr : TSDLFPointDynArray;
+  ResolvedOct : CInt;
 begin
-  CircleVertices(PArr, X, Y, R, OctPoints);
+  ResolvedOct := OctPoints;
+  CircleVertices(PArr, X, Y, R, ResolvedOct);
   if Length(PArr) <= 0 then Exit(False);
 
   Result := PolygonBorder(PArr);
@@ -119,9 +136,11 @@ var
   Indices : Array of Cardinal;
   FColor : TSDL_FColor;
   i, j : CInt;
+  ResolvedOct : CInt;
 begin
   // SDL geometry: border is centered by the line/polygon border path.
-  CircleVertices(PArr, X, Y, R, OctPoints);
+  ResolvedOct := OctPoints;
+  CircleVertices(PArr, X, Y, R, ResolvedOct);
   if Length(PArr) < 3 then Exit(False);
 
   SetLength(Indices, Length(PArr) * 3);

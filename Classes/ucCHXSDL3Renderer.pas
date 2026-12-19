@@ -385,6 +385,48 @@ type
       @returns(@False on renderer error or with less than two points.)
     }
 
+  {
+    Circle / Ellipse auxiliar methods
+  }
+
+    function CircleOctPoints(const R : CFloat; OctPoints : CInt) : CInt;
+    {< Resolve the number of points per octant used by `CircleVertices`.
+
+      @param(R Radius of the circle.)
+      @param(OctPoints Requested points per octant. If < 0 the automatic
+        number is selected.)
+      @returns(The number of points per octant after clamping.)
+    }
+
+    function EllipseQuadPoints(const RX, RY : CFloat;
+      QuadPoints : CInt) : CInt;
+    {< Resolve the number of points per quadrant used by `EllipseVertices`.
+
+      @param(RX Horizontal radius of the ellipse.)
+      @param(RY Vertical radius of the ellipse.)
+      @param(QuadPoints Requested points per quadrant. If < 0 the automatic
+        number is selected.)
+      @returns(The number of points per quadrant after clamping.)
+    }
+
+  {
+    Ring auxiliar methods
+  }
+
+    function RingBandFilled(const POuter, PInner : TSDLFPointDynArray)
+      : Boolean;
+    {< Draw the band between two matching closed outlines.
+
+      `POuter` and `PInner` must have the same length and point `i` of
+      `PInner` must be inside point `i` of `POuter` (same angle or parametric
+      position). Every segment is emitted as two triangles, so the band has
+      no overdraw.
+
+      @param(POuter Ordered outer outline, without repeating the first one.)
+      @param(PInner Ordered inner outline, without repeating the first one.)
+      @returns(@False on renderer error or with mismatched outlines.)
+    }
+
   public
     SDLRenderer : PSDL_Renderer;
     //< Actual SDL_Renderer pointer.
@@ -1803,14 +1845,19 @@ type
   }
 
     procedure CircleVertices(var PArr : TSDLFPointDynArray;
-      const X, Y, R : CFloat; OctPoints : CInt = -1);
-    {< Return an array of points a Circle.
+      const X, Y, R : CFloat; var OctPoints : CInt); overload;
+    procedure CircleVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, R : CFloat); overload;
+    {< Return an array of points of a Circle.
 
+      @param(PArr Array of points returned.)
       @param(X Horizontal position of the center of the circunference.)
       @param(Y Vertical position of the center of the circunference.)
       @param(R Radius of the circunference.)
       @param(OctPoints Number of points for every octant of the circle.
-        if OctPoints < 0 then automatic number is selected.)
+        If < 0 the automatic number is selected. It returns the number of
+        points actually used, so related outlines can share the same points.
+        The 4 parameter overload always uses the automatic number.)
     }
 
     function Circle(const X, Y, R : CFloat;
@@ -1887,15 +1934,20 @@ type
   }
 
     procedure EllipseVertices(var PArr : TSDLFPointDynArray;
-      const X, Y, RX, RY : CFloat; QuadPoints : CInt = -1);
+      const X, Y, RX, RY : CFloat; var QuadPoints : CInt); overload;
+    procedure EllipseVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, RX, RY : CFloat); overload;
     {< Return an array of points to draw an Ellipse.
 
+      @param(PArr Array of points returned.)
       @param(X Horizontal position of the center of the circunference.)
       @param(Y Vertical position of the center of the circunference.)
       @param(RX Horizontal radius.)
       @param(RY Vertical radius.)
       @param(QuadPoints Number of points for every quadrant of the ellipse.
-        if QuadPoints < 0 then automatic number is selected.)
+        If < 0 the automatic number is selected. It returns the number of
+        points actually used, so related outlines can share the same points.
+        The 5 parameter overload always uses the automatic number.)
     }
 
     function Ellipse(const X, Y, RX, RY : CFloat;
@@ -2056,6 +2108,95 @@ type
       @param(H Height of the rectangle or ellipse vertical diameter.)
 
       @param(aRect Rect where the ellipse is inside)
+    }
+
+  {
+    RingC[E]: Ring (frame) between two concentric circles / ellipses.
+  }
+
+    function RingC(const X, Y, R, Thickness : CFloat;
+      const BorderC, FillC : TSDL_FColor; const OctPoints : CInt = -1)
+      : Boolean;
+    {< Draw a ring (circular frame) with border and fill colors.
+
+      The ring is the band between the circle of radius `R` and the concentric
+      circle of radius `R - Thickness`. If `Thickness >= R` the whole circle is
+      filled.
+
+      @param(X Horizontal position of the center.)
+      @param(Y Vertical position of the center.)
+      @param(R Outer radius.)
+      @param(Thickness Width of the ring band.)
+      @param(BorderC Color of the border.)
+      @param(FillC Color for fill.)
+      @param(OctPoints Number of points for every octant of the circle.
+        if OctPoints < 0 then automatic number is selected.)
+    }
+
+    function RingCBorder(const X, Y, R, Thickness : CFloat;
+      const OctPoints : CInt = -1) : Boolean;
+    {< Draw the outer and inner circumferences of a ring with current color.
+
+      The inner circumference is skipped when `R - Thickness <= 0`.
+    }
+
+    function RingCFilled(const X, Y, R, Thickness : CFloat;
+      const OctPoints : CInt = -1) : Boolean;
+    {< Draw the whole ring band with current color.
+
+      Uses a triangle strip between both outlines, so there is no overdraw.
+    }
+
+    function RingCFillOnly(const X, Y, R, Thickness : CFloat;
+      const OctPoints : CInt = -1) : Boolean;
+    {< Draw the fill of a ring with current color.
+
+      Insets the outer outline and outsets the inner one by 0.5 px for a
+      centered 1 px border.
+    }
+
+    function RingE(const X, Y, RX, RY, ThicknessX, ThicknessY : CFloat;
+      const BorderC, FillC : TSDL_FColor; const QuadPoints : CInt = -1)
+      : Boolean;
+    {< Draw a ring (elliptical frame) with border and fill colors.
+
+      The ring is the band between the ellipse of radii `RX`, `RY` and the
+      concentric ellipse of radii `RX - ThicknessX`, `RY - ThicknessY`. If an
+      inner radius is <= 0 the whole ellipse is filled.
+
+      @param(X Horizontal position of the center.)
+      @param(Y Vertical position of the center.)
+      @param(RX Outer horizontal radius.)
+      @param(RY Outer vertical radius.)
+      @param(ThicknessX Ring width along the horizontal axis.)
+      @param(ThicknessY Ring width along the vertical axis.)
+      @param(BorderC Color of the border.)
+      @param(FillC Color for fill.)
+      @param(QuadPoints Number of points for every quadrant of the ellipse.
+        if QuadPoints < 0 then automatic number is selected.)
+    }
+
+    function RingEBorder(const X, Y, RX, RY, ThicknessX, ThicknessY : CFloat;
+      const QuadPoints : CInt = -1) : Boolean;
+    {< Draw the outer and inner borders of an elliptical ring with current
+      color.
+
+      The inner border is skipped when an inner radius is <= 0.
+    }
+
+    function RingEFilled(const X, Y, RX, RY, ThicknessX, ThicknessY : CFloat;
+      const QuadPoints : CInt = -1) : Boolean;
+    {< Draw the whole elliptical ring band with current color.
+
+      Uses a triangle strip between both outlines, so there is no overdraw.
+    }
+
+    function RingEFillOnly(const X, Y, RX, RY, ThicknessX, ThicknessY : CFloat;
+      const QuadPoints : CInt = -1) : Boolean;
+    {< Draw the fill of an elliptical ring with current color.
+
+      Insets the outer outline and outsets the inner one by 0.5 px for a
+      centered 1 px border.
     }
 
   {
@@ -2631,6 +2772,7 @@ end;
 {$include 'CHXSDL3Renderer/RegPoly.inc'}
 {$include 'CHXSDL3Renderer/Circle.inc'}
 {$include 'CHXSDL3Renderer/Ellipse.inc'}
+{$include 'CHXSDL3Renderer/Ring.inc'}
 {$include 'CHXSDL3Renderer/Arc.inc'}
 {$include 'CHXSDL3Renderer/Segment.inc'}
 {$include 'CHXSDL3Renderer/Sector.inc'}

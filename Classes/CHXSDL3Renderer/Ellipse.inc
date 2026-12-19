@@ -28,16 +28,13 @@
   Auxiliar Ellipse methods
 }
 
-procedure cCHXSDL3Renderer.EllipseVertices(var PArr: TSDLFPointDynArray;
-  const X, Y, RX, RY: CFloat; QuadPoints : CInt);
+function cCHXSDL3Renderer.EllipseQuadPoints(const RX, RY : CFloat;
+  QuadPoints : CInt) : CInt;
 const
   // ToDo: Make these as cCHXSDL3Renderer properties
   kMinTEllipse = 0; // Additional vertices for each quadrant of the ellipse
   kMaxTEllipse = 16; //
   kTEllipseRatio = {2 * } Pi / 2;
-var
-  Angle, dAng, aSin, aCos: CFloat;
-  i, k: Integer;
 begin
   if QuadPoints < kMinTEllipse then
   begin
@@ -47,8 +44,16 @@ begin
       QuadPoints := Round(kTEllipseRatio * SqRt(Abs(Min(RX, RY))));
   end;
 
-  if QuadPoints < kMinTEllipse then QuadPoints := kMinTEllipse
-  else if QuadPoints > kMaxTEllipse then QuadPoints := kMaxTEllipse;
+  Result := EnsureRange(QuadPoints, kMinTEllipse, kMaxTEllipse);
+end;
+
+procedure cCHXSDL3Renderer.EllipseVertices(var PArr: TSDLFPointDynArray;
+  const X, Y, RX, RY: CFloat; var QuadPoints : CInt);
+var
+  Angle, dAng, aSin, aCos: CFloat;
+  i, k: Integer;
+begin
+  QuadPoints := EllipseQuadPoints(RX, RY, QuadPoints);
 
   SetLength(PArr, (QuadPoints + 1) * 4);
 
@@ -77,6 +82,15 @@ begin
     PArr[(k * 2) - i].Init(X - aCos, Y - aSin);
     PArr[(k * 2) + i].Init(X - aCos, Y + aSin);
   end;
+end;
+
+procedure cCHXSDL3Renderer.EllipseVertices(var PArr : TSDLFPointDynArray;
+  const X, Y, RX, RY : CFloat);
+var
+  QuadPoints : CInt;
+begin
+  QuadPoints := -1;
+  EllipseVertices(PArr, X, Y, RX, RY, QuadPoints);
 end;
 
 {
@@ -111,8 +125,10 @@ function cCHXSDL3Renderer.EllipseBorder(const X, Y, RX, RY: CFloat;
   const QuadPoints : CInt): Boolean;
 var
   PArr: TSDLFPointDynArray;
+  ResolvedQuad: CInt;
 begin
-  EllipseVertices(PArr, X, Y, RX, RY, QuadPoints);
+  ResolvedQuad := QuadPoints;
+  EllipseVertices(PArr, X, Y, RX, RY, ResolvedQuad);
   if Length(PArr) = 0 then
     Exit(False); // EllipseVertices already set the error.
 
@@ -125,10 +141,11 @@ var
   PArr: TSDLFPointDynArray;
   Indices: Array of Cardinal;
   FColor: TSDL_FColor;
-  i, j: CInt;
+  i, j, ResolvedQuad: CInt;
 begin
   // SDL geometry: border is centered by the line/polygon border path.
-  EllipseVertices(PArr, X, Y, RX, RY, QuadPoints);
+  ResolvedQuad := QuadPoints;
+  EllipseVertices(PArr, X, Y, RX, RY, ResolvedQuad);
   if Length(PArr) < 3 then
     Exit(False);
 
