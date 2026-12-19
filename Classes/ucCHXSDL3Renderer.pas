@@ -349,6 +349,42 @@ type
       normal on both sides.
     }
 
+    function ArcIsFullSweep(const Sweep : CFloat) : Boolean;
+    {< Check whether a sweep normalized by `ArcSweepAngle` covers a full turn.
+
+      Uses a small tolerance because `Sweep` is a single-precision value.
+    }
+
+    function ArcShapeCanDraw(const X, Y, RX, RY : CFloat;
+      out Skip : Boolean) : Boolean;
+    {< Check whether an arc-derived shape needs drawing.
+
+      Sets `Skip` when the full bounding ellipse is completely outside the
+      render bounds. Returns @False with `SDL_SetError` when the radii exceed
+      `MaxRasterIterations`.
+
+      @param(X Horizontal position of the center.)
+      @param(Y Vertical position of the center.)
+      @param(RX Horizontal radius.)
+      @param(RY Vertical radius.)
+      @param(Skip @True if the shape is completely outside the visible area.)
+      @returns(@False on radius limit error.)
+    }
+
+    function ArcFanFilled(const PArc : TSDLFPointDynArray;
+      const CX, CY : CFloat) : Boolean;
+    {< Fill a fan from `(CX, CY)` to an ordered arc polyline.
+
+      Triangles are built between the apex and each consecutive pair of arc
+      points. Used with the arc center for sectors and the chord midpoint for
+      segments. `PArc` must contain at least two points.
+
+      @param(PArc Ordered arc points from start to end.)
+      @param(CX Horizontal position of the fan apex.)
+      @param(CY Vertical position of the fan apex.)
+      @returns(@False on renderer error or with less than two points.)
+    }
+
   public
     SDLRenderer : PSDL_Renderer;
     //< Actual SDL_Renderer pointer.
@@ -2085,6 +2121,156 @@ type
     }
 
   {
+    SegmentC[E]: Circular / Elliptical Segment (arc and its chord).
+  }
+
+    procedure SegmentCVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1);
+    procedure SegmentEVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1);
+    {< Return the polygon points of a circular / elliptical segment.
+
+      Angles, radii normalization and sampling follow `ArcC`/`ArcE`. The array
+      contains the arc points without repeating the first one; the chord that
+      closes the segment is implicit for `Polygon*`. Exact full turns omit the
+      duplicated endpoint. Degenerate inputs return an empty array.
+
+      @param(PArr Segment polygon points.)
+      @param(X Horizontal position of the center.)
+      @param(Y Vertical position of the center.)
+      @param(R Radius of the circle.)
+      @param(RX Horizontal radius of the ellipse.)
+      @param(RY Vertical radius of the ellipse.)
+      @param(StartAngle Start angle in radians.)
+      @param(EndAngle End angle in radians.)
+      @param(CounterClockwise If @True the arc sweeps counter-clockwise.)
+      @param(OctPoints Additional points per octant for circles. If < 0 the
+        automatic density is used.)
+      @param(QuadPoints Additional points per quadrant for ellipses. If < 0
+        the automatic density is used.)
+    }
+
+    function SegmentCBorder(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1) : Boolean;
+    function SegmentCFilled(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1) : Boolean;
+    function SegmentCFillOnly(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1) : Boolean;
+    function SegmentEBorder(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1) : Boolean;
+    function SegmentEFilled(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1) : Boolean;
+    function SegmentEFillOnly(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1) : Boolean;
+    {< Draw a circular / elliptical segment with current color.
+
+      `Border` draws the arc and its chord with `PolygonBorder`, `Filled`
+      fills the segment polygon with `PolygonFilled` and `FillOnly` fills it
+      with a triangle fan from the chord midpoint (`ArcFanFilled`) without
+      scanline overdraw. An exact full turn delegates to
+      `Circle*`/`Ellipse*`. Degenerate sweeps or non-positive radii draw
+      nothing.
+    }
+
+    function SegmentC(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const BorderC, FillC : TSDL_FColor;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1) : Boolean;
+    function SegmentE(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const BorderC, FillC : TSDL_FColor;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1) : Boolean;
+    {< Draw a circular / elliptical segment with border and fill colors.
+
+      Follows the `Circle`/`Ellipse` color rules: equal colors use only the
+      filled path and non-transparent fill is drawn before the border.
+    }
+
+  {
+    SectorC[E]: Circular / Elliptical Sector (arc and two radii).
+  }
+
+    procedure SectorCVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1);
+    procedure SectorEVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1);
+    {< Return the polygon points of a circular / elliptical sector.
+
+      The first point is the center followed by the arc points from start to
+      end. Angles, radii normalization, sampling and full-turn duplicate
+      removal follow `SegmentCVertices`/`SegmentEVertices`. Degenerate inputs
+      return an empty array.
+
+      @param(PArr Sector polygon points, starting with the center.)
+      @param(X Horizontal position of the center.)
+      @param(Y Vertical position of the center.)
+      @param(R Radius of the circle.)
+      @param(RX Horizontal radius of the ellipse.)
+      @param(RY Vertical radius of the ellipse.)
+      @param(StartAngle Start angle in radians.)
+      @param(EndAngle End angle in radians.)
+      @param(CounterClockwise If @True the arc sweeps counter-clockwise.)
+      @param(OctPoints Additional points per octant for circles. If < 0 the
+        automatic density is used.)
+      @param(QuadPoints Additional points per quadrant for ellipses. If < 0
+        the automatic density is used.)
+    }
+
+    function SectorCBorder(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1) : Boolean;
+    function SectorCFilled(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1) : Boolean;
+    function SectorCFillOnly(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1) : Boolean;
+    function SectorEBorder(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1) : Boolean;
+    function SectorEFilled(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1) : Boolean;
+    function SectorEFillOnly(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1) : Boolean;
+    {< Draw a circular / elliptical sector with current color.
+
+      `Border` draws the arc and both radii with `PolygonBorder`; `Filled`
+      and `FillOnly` use a triangle fan from the center (`ArcFanFilled`). An
+      exact full turn delegates to `Circle*`/`Ellipse*`. Degenerate sweeps
+      or non-positive radii draw nothing.
+    }
+
+    function SectorC(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const BorderC, FillC : TSDL_FColor;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1) : Boolean;
+    function SectorE(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const BorderC, FillC : TSDL_FColor;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1) : Boolean;
+    {< Draw a circular / elliptical sector with border and fill colors.
+
+      Follows the `Circle`/`Ellipse` color rules: equal colors use only the
+      filled path and non-transparent fill is drawn before the border.
+    }
+
+  {
     RndRect[x]: Axis aligned rectangle with rounded corners.
   }
 
@@ -2446,6 +2632,8 @@ end;
 {$include 'CHXSDL3Renderer/Circle.inc'}
 {$include 'CHXSDL3Renderer/Ellipse.inc'}
 {$include 'CHXSDL3Renderer/Arc.inc'}
+{$include 'CHXSDL3Renderer/Segment.inc'}
+{$include 'CHXSDL3Renderer/Sector.inc'}
 {$include 'CHXSDL3Renderer/RndRect.inc'}
 
 // DebugText[F]

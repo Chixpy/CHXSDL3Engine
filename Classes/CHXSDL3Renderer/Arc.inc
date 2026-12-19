@@ -181,6 +181,72 @@ begin
       SizeOf(Cardinal)); // Indices
 end;
 
+function cCHXSDL3Renderer.ArcIsFullSweep(const Sweep : CFloat) : Boolean;
+begin
+  Result := Abs(Sweep) > (2 * Pi - 1e-3);
+end;
+
+function cCHXSDL3Renderer.ArcShapeCanDraw(const X, Y, RX, RY : CFloat;
+  out Skip : Boolean) : Boolean;
+var
+  MinX, MinY, MaxX, MaxY : CFloat;
+begin
+  Skip := False;
+  if GetRenderBounds(MinX, MinY, MaxX, MaxY)
+    and ((X + RX < MinX) or (X - RX > MaxX)
+      or (Y + RY < MinY) or (Y - RY > MaxY)) then
+  begin
+    Skip := True;
+    Exit(True); // Completely outside the visible area.
+  end;
+
+  if (RX > MaxRasterIterations) or (RY > MaxRasterIterations) then
+  begin
+    SDL_SetError('%s(%s) %s: Radius(%f, %f) > %d',
+      [{$I %FILE%}, {$I %LINE%}, {$I %CURRENTROUTINE%},
+      RX, RY, MaxRasterIterations]);
+    Exit(False);
+  end;
+
+  Result := True;
+end;
+
+function cCHXSDL3Renderer.ArcFanFilled(const PArc : TSDLFPointDynArray;
+  const CX, CY : CFloat) : Boolean;
+var
+  PArr : TSDLFPointDynArray;
+  Indices : array of Cardinal;
+  FColor : TSDL_FColor;
+  NumSegments, i, j : CInt;
+  CenterIdx : Cardinal;
+begin
+  NumSegments := Length(PArc) - 1;
+  if NumSegments < 1 then Exit(False);
+
+  SetLength(PArr, Length(PArc) + 1);
+  for i := 0 to High(PArc) do
+    PArr[i] := PArc[i];
+  CenterIdx := Cardinal(High(PArr));
+  PArr[High(PArr)].Init(CX, CY);
+
+  SetLength(Indices, NumSegments * 3);
+  for i := 0 to NumSegments - 1 do
+  begin
+    j := i * 3;
+    Indices[j] := CenterIdx;
+    Indices[j + 1] := Cardinal(i);
+    Indices[j + 2] := Cardinal(i + 1);
+  end;
+
+  Result := GetDrawColor(FColor)
+    and SDL_RenderGeometryRaw(SDLRenderer, nil,
+      @PArr[0], SizeOf(TSDL_FPoint), // Points
+      @FColor, 0, // Colors
+      nil, 0, // UV
+      CInt(Length(PArr)), @Indices[0], CInt(Length(Indices)),
+      SizeOf(Cardinal)); // Indices
+end;
+
 {
   Arc vertex helpers
 }

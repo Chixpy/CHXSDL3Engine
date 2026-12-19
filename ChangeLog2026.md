@@ -1,5 +1,46 @@
 # ChangeLog 2026
 
+## 2026-12-19 13:09
+
+Add SegmentC/E and SectorC/E renderer primitives
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Declare `SegmentC`/`SegmentE` (arc plus chord) and `SectorC`/`SectorE`
+  (arc plus two radii) with `Border`, `Filled`, `FillOnly`, vertex helpers and
+  colored overloads.
+- Add `ArcIsFullSweep`, `ArcShapeCanDraw` and `ArcFanFilled` protected helpers
+  and include the new `Segment.inc` and `Sector.inc` implementations.
+
+### `Classes/CHXSDL3Renderer/Segment.inc`
+- Implement segment vertices, border (`PolygonBorder`), fill
+  (`PolygonFilled`) and fill-only as a triangle fan from the chord midpoint
+  (`ArcFanFilled`).
+- Normalize radii and full turns; full turns delegate to `Circle*`/`Ellipse*`.
+
+### `Classes/CHXSDL3Renderer/Sector.inc`
+- Implement sector vertices starting at the center, border
+  (`PolygonBorder`), direct triangle-fan fill and fill-only (`ArcFanFilled`)
+  from the center.
+- Normalize radii and full turns; full turns delegate to `Circle*`/`Ellipse*`.
+
+### `Classes/CHXSDL3Renderer/Arc.inc`
+- Add `ArcIsFullSweep`, `ArcShapeCanDraw` and `ArcFanFilled` helpers.
+
+### `Tests/Headless`
+- Add `TestHeadlessSegment.pas`, `TestHeadlessSector.pas` and their
+  `uPrimPixelSegment.pas`, `uPrimPixelSector.pas`, `uSmokeSegment.pas` and
+  `uSmokeSector.pas` units, including fill-only fan coverage and uniform
+  alpha checks.
+- Register both suites in `run_tests.sh` and `RunTests.bat`, and both families
+  in `SmokePrimitives.pas` and `TestPrimitivesPixels.pas`.
+
+### `Tests/Primitives`
+- Add interactive visual tests `TestSegment.pas` and `TestSector.pas`.
+
+### Documentation
+- Document both primitive families in `CheatSheet.md`, update suite lists in
+  `README.md` and `Tests/Readme.md`, and refresh pending items in `ToDo.md`.
+
 ## 2026-12-19 11:08
 
 Add ArcC/ArcE renderer primitives and headless arc tests

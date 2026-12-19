@@ -314,9 +314,55 @@ Omitted:
         rules as circles/ellipses (`< 0` picks the automatic density) and the
         segment count scales with the sweep with a minimum of one segment.
       - `ArcCVertices`/`ArcEVertices` return the centerline polyline including
-        both endpoints (empty on degenerate input), intended as the geometry
-        base for future `Sector*`/`Pie*` primitives. No `FP*` arc variants
-        yet.
+        both endpoints (empty on degenerate input), used as the geometry base
+        for `Segment*`/`Sector*`. No `FP*` arc variants yet.
+  - Segments (circular/elliptical segment: arc closed by its chord):
+    - **SegmentC** (X, Y, R, StartAngle, EndAngle, BorderC, FillC,
+      CounterClockwise, OctPoints) : Boolean
+    - **SegmentE** (X, Y, RX, RY, StartAngle, EndAngle, BorderC, FillC,
+      CounterClockwise, QuadPoints) : Boolean
+    - **SegmentC**[Border|Filled|FillOnly] (X, Y, R, StartAngle, EndAngle,
+      CounterClockwise, OctPoints) : Boolean
+    - **SegmentE**[Border|Filled|FillOnly] (X, Y, RX, RY, StartAngle, EndAngle,
+      CounterClockwise, QuadPoints) : Boolean
+    - **SegmentCVertices** (_PArr_, X, Y, R, StartAngle, EndAngle,
+      CounterClockwise, OctPoints)
+    - **SegmentEVertices** (_PArr_, X, Y, RX, RY, StartAngle, EndAngle,
+      CounterClockwise, QuadPoints)
+    - Segment semantics:
+      - Same angle, direction, radius normalization and sampling rules as
+        `ArcC`/`ArcE`; degenerate sweeps or radii draw nothing and return an
+        empty vertex array.
+      - `*Vertices` return the arc points without repeating the first one (the
+        chord is implicit when passed to `Polygon*`); an exact full turn omits
+        the duplicated endpoint.
+      - `Border` uses `PolygonBorder`, `Filled` uses `PolygonFilled` and
+        `FillOnly` fills with a triangle fan from the chord midpoint
+        (`ArcFanFilled`). A full turn delegates to `Circle*`/`Ellipse*`.
+        Equal border/fill colors draw only `Filled`; non-transparent fill is
+        drawn before the border. No `FP*` variants yet.
+  - Sectors (circular/elliptical sector: arc plus both radii to the center):
+    - **SectorC** (X, Y, R, StartAngle, EndAngle, BorderC, FillC,
+      CounterClockwise, OctPoints) : Boolean
+    - **SectorE** (X, Y, RX, RY, StartAngle, EndAngle, BorderC, FillC,
+      CounterClockwise, QuadPoints) : Boolean
+    - **SectorC**[Border|Filled|FillOnly] (X, Y, R, StartAngle, EndAngle,
+      CounterClockwise, OctPoints) : Boolean
+    - **SectorE**[Border|Filled|FillOnly] (X, Y, RX, RY, StartAngle, EndAngle,
+      CounterClockwise, QuadPoints) : Boolean
+    - **SectorCVertices** (_PArr_, X, Y, R, StartAngle, EndAngle,
+      CounterClockwise, OctPoints)
+    - **SectorEVertices** (_PArr_, X, Y, RX, RY, StartAngle, EndAngle,
+      CounterClockwise, QuadPoints)
+    - Sector semantics:
+      - Same angle, direction, radius normalization, sampling and degenerate
+        rules as `Segment*`. `*Vertices` return the center followed by the arc
+        points (full turns omit the duplicated endpoint).
+      - `Border` uses `PolygonBorder` (arc and both radii); `Filled` and
+        `FillOnly` use a triangle fan from the center (`ArcFanFilled`).
+        A full turn delegates to `Circle*`/`Ellipse*`. Equal border/fill
+        colors draw only `Filled`; non-transparent fill is drawn before the
+        border. No `FP*` variants yet.
    - FP ellipse limits and semantics:
      - Rejects radii above `MaxRasterIterations`; degenerate radii
        (`Floor(RX) < 1` or `Floor(RY) < 1`) draw a filled rectangle covering

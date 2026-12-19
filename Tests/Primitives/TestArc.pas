@@ -92,7 +92,7 @@ end;
 
 procedure cSDL3Eng.ChangeColor;
 begin
-  ArcColor.Init(Random, Random, Random, 1);
+  ArcColor.Init(Random, Random, Random, Random);
 end;
 
 procedure cSDL3Eng.ChangeDirection;

@@ -20,7 +20,8 @@ program TestPrimitivesPixels;
 uses
   ucCHXTestGroup, uHeadlessSuite,
   uPrimPixelEllipse, uPrimPixelCircle, uPrimPixelLine, uPrimPixelRect,
-  uPrimPixelFrame, uPrimPixelArc, uPrimPixelTriangle, uPrimPixelQuad,
+  uPrimPixelFrame, uPrimPixelArc, uPrimPixelSegment, uPrimPixelSector,
+  uPrimPixelTriangle, uPrimPixelQuad,
   uPrimPixelPolygon, uPrimPixelRegPoly;
 
 procedure Setup(const Root: cCHXTestGroup);
@@ -28,6 +29,8 @@ begin
   Root.AddChildTest(cPrimPixelEllipseTests, 'Ellipse');
   Root.AddChildTest(cPrimPixelCircleTests, 'Circle');
   Root.AddChildTest(cPrimPixelArcTests, 'Arc');
+  Root.AddChildTest(cPrimPixelSegmentTests, 'Segment');
+  Root.AddChildTest(cPrimPixelSectorTests, 'Sector');
   Root.AddChildTest(cPrimPixelLineTests, 'Line');
   Root.AddChildTest(cPrimPixelRectTests, 'Rect');
   Root.AddChildTest(cPrimPixelFrameTests, 'Frame');

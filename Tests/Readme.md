@@ -56,6 +56,7 @@ restores the runtime files from `BinData/`.
 `TestTextEdit.pas` and the per-family primitive suites `TestHeadlessLine.pas`,
 `TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
 `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`, `TestHeadlessArc.pas`,
+`TestHeadlessSegment.pas`, `TestHeadlessSector.pas`,
 `TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`,
 `TestHeadlessRegPoly.pas`,
 `TestHeadlessRndRect.pas` and `TestHeadlessMisc.pas` are non-interactive

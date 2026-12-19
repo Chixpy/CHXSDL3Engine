@@ -116,7 +116,8 @@ The non-interactive suites use CHXTests: `TestConfig.pas`,
 and the
 per-family primitive suites `TestHeadlessLine.pas`, `TestHeadlessRect.pas`,
 `TestHeadlessFrame.pas`, `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`,
-`TestHeadlessArc.pas`, `TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`,
+`TestHeadlessArc.pas`, `TestHeadlessSegment.pas`, `TestHeadlessSector.pas`,
+`TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`,
 `TestHeadlessPolygon.pas`,
 `TestHeadlessRegPoly.pas`, `TestHeadlessRndRect.pas` and
 `TestHeadlessMisc.pas`. `SmokePrimitives.pas` and

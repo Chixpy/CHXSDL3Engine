@@ -20,7 +20,8 @@ program SmokePrimitives;
 uses
   ucCHXTestGroup, uHeadlessSuite,
   uSmokeLine, uSmokeRect, uSmokeFrame, uSmokeCircle, uSmokeEllipse,
-  uSmokeArc, uSmokeTriangle, uSmokeQuad, uSmokePolygon, uSmokeRegPoly,
+  uSmokeArc, uSmokeSegment, uSmokeSector, uSmokeTriangle, uSmokeQuad,
+  uSmokePolygon, uSmokeRegPoly,
   uSmokeRndRect, uSmokeMisc;
 
 procedure Setup(const Root: cCHXTestGroup);
@@ -31,6 +32,8 @@ begin
   Root.AddChildTest(cSmokeCircleTests, 'Circle');
   Root.AddChildTest(cSmokeEllipseTests, 'Ellipse');
   Root.AddChildTest(cSmokeArcTests, 'Arc');
+  Root.AddChildTest(cSmokeSegmentTests, 'Segment');
+  Root.AddChildTest(cSmokeSectorTests, 'Sector');
   Root.AddChildTest(cSmokeTriangleTests, 'Triangle');
   Root.AddChildTest(cSmokeQuadTests, 'Quad');
   Root.AddChildTest(cSmokePolygonTests, 'Polygon');
