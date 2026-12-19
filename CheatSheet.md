@@ -337,7 +337,16 @@ Omitted:
         segment count scales with the sweep with a minimum of one segment.
       - `ArcCVertices`/`ArcEVertices` return the centerline polyline including
         both endpoints (empty on degenerate input), used as the geometry base
-        for `Segment*`/`Sector*`. No `FP*` arc variants yet.
+        for `Segment*`/`Sector*`.
+    - **FPArcC** (X, Y, R, StartAngle, EndAngle, CounterClockwise) : Boolean
+    - **FPArcE** (X, Y, RX, RY, StartAngle, EndAngle, CounterClockwise)
+      : Boolean
+    - FP arc semantics:
+      - 1 px arc with the same pixels as `FPCircleBorder`/`FPEllipseBorder`
+        inside the sweep (Jesko / Zingl respectively), without rounding
+        coordinates and without `Thickness`.
+      - Radii below `1` or a zero sweep draw nothing; a full turn delegates
+        to the border.
   - Segments (circular/elliptical segment: arc closed by its chord):
     - **SegmentC** (X, Y, R, StartAngle, EndAngle, BorderC, FillC,
       CounterClockwise, OctPoints) : Boolean

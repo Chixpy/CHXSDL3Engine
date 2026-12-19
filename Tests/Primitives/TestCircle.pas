@@ -10,7 +10,7 @@ uses
   SysUtils, CTypes, SDL3, ucCHXSDL3Engine, uCHXSDL3TypeHelpers;
 
 const
-  kProgVersion = '1.2';
+  kProgVersion = '1.3';
   kRenderH = 50;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
@@ -20,10 +20,13 @@ const
   kLenStep = 0.25;
 
 type
+  TShapeModeEnum = (smCircle, smEllipse, smAll);
   TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
   TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
 const
+  kShapeNames: array[TShapeModeEnum] of String =
+    ('Circle', 'Ellipse', 'C & E');
   kDrawNames: array[TDrawModeEnum] of String =
     ('Default', 'Full Pixel', 'All');
   kFillNames: array[TFillModeEnum] of String =

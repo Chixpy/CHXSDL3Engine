@@ -10,8 +10,8 @@ uses
   SysUtils, CTypes, SDL3, Math, ucCHXSDL3Engine, uCHXSDL3TypeHelpers;
 
 const
-  kProgVersion = '1.0';
-  kRenderH = 100;
+  kProgVersion = '1.1';
+  kRenderH = 50;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
@@ -20,14 +20,15 @@ const
   kLenStep = 0.5;
   kAngleStep = Pi / 36; // 5 degrees.
   kMinRadius = 0.5;
+  kDegree = 180 / Pi;
 
 type
-  TShapeModeEnum = (smCircle, smEllipse);
+  TShapeModeEnum = (smCircle, smEllipse, smAll);
   TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
 
 const
   kShapeNames: array[TShapeModeEnum] of String =
-    ('Circle', 'Ellipse');
+    ('Circle', 'Ellipse', 'C & E');
   kDrawNames: array[TDrawModeEnum] of String =
     ('Default', 'Full Pixel', 'All');
 
@@ -61,7 +62,7 @@ type
     procedure AdjustRadiusX(const Delta : CFloat);
     procedure AdjustRadiusY(const Delta : CFloat);
     procedure DrawDefaultArc;
-    procedure DrawArc;
+    procedure DrawFPArc;
     procedure DrawHelp;
   end;
 
@@ -127,7 +128,7 @@ begin
 
   CenterX := kRenderW * 0.5;
   CenterY := kRenderH * 0.5;
-  RadiusX := kRenderW * 0.35;
+  RadiusX := RoundCFloat(kRenderW * 0.35);
   RadiusY := RadiusX;
   StartAngle := 0;
   EndAngle := Pi * 0.5;
@@ -146,30 +147,24 @@ end;
 
 procedure cSDL3Eng.DrawDefaultArc;
 begin
-  case ShapeMode of
-    smCircle:
-      Render.ArcC(CenterX, CenterY, RadiusX, StartAngle, EndAngle,
-        CounterClockwise);
-    smEllipse:
-      Render.ArcE(CenterX, CenterY, RadiusX, RadiusY, StartAngle, EndAngle,
-        CounterClockwise);
-  end;
+  if ShapeMode in [smCircle, smAll] then
+    Render.ArcC(CenterX, CenterY, RadiusX, StartAngle, EndAngle,
+      CounterClockwise);
+
+  if ShapeMode in [smEllipse, smAll] then
+    Render.ArcE(CenterX, CenterY, RadiusX, RadiusY, StartAngle, EndAngle,
+      CounterClockwise);
 end;
 
-procedure cSDL3Eng.DrawArc;
+procedure cSDL3Eng.DrawFPArc;
 begin
-  case DrawMode of
-    dmDefault:
-      DrawDefaultArc;
-    dmFullPixel:
-      // TODO: use FPArcC/FPArcE when the FP variants are implemented.
-      DrawDefaultArc;
-    dmAll:
-    begin
-      DrawDefaultArc;
-      // TODO: also draw FPArcC/FPArcE when the FP variants are implemented.
-    end;
-  end;
+  if ShapeMode in [smCircle, smAll] then
+    Render.FPArcC(CenterX, CenterY, RadiusX, StartAngle, EndAngle,
+      CounterClockwise);
+
+  if ShapeMode in [smEllipse, smAll] then
+    Render.FPArcE(CenterX, CenterY, RadiusX, RadiusY, StartAngle, EndAngle,
+      CounterClockwise);
 end;
 
 procedure cSDL3Eng.Draw;
@@ -177,7 +172,9 @@ begin
   Render.Clear(0.05);
 
   Render.SetDrawColor(ArcColor);
-  DrawArc;
+
+  if DrawMode in [dmDefault, dmAll] then DrawDefaultArc;
+  if DrawMode in [dmFullPixel, dmAll] then DrawFPArc;
 
   if ShowHelp then DrawHelp;
 end;
@@ -197,10 +194,10 @@ begin
   Render.DebugTextF(0, 10, 'Radius X: %.2f | Radius Y: %.2f',
     [RadiusX, RadiusY]);
   Render.DebugTextF(0, 20, 'Angles: %.1f -> %.1f deg (%s)',
-    [StartAngle * 180 / Pi, EndAngle * 180 / Pi, DirStr]);
+    [StartAngle * kDegree, EndAngle * kDegree, DirStr]);
   Render.DebugText(0, 30, '[F1] Toggle help');
   Render.DebugText(0, 40, '[C] Change color');
-  Render.DebugText(0, 50, '[M] Change draw mode (FP* pending)');
+  Render.DebugText(0, 50, '[M] Change draw mode');
   Render.DebugText(0, 60, '[T] Change shape (Circle / Ellipse)');
   Render.DebugText(0, 70, '[D] Change direction (CCW / CW)');
   Render.DebugText(0, 80, '[UP] [DOWN] Change radius Y');

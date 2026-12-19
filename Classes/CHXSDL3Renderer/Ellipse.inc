@@ -323,21 +323,9 @@ end;
 
 function cCHXSDL3Renderer.FPEllipseBorder(const X, Y : CFloat; RX, RY : CFloat)
   : Boolean;
-{ Modification of Alois Zingl's implementation (https://zingl.github.io)
-  of Bresenham's algorithm:
-  - Special cases: `Floor(RX) < 1` or `Floor(RY) < 1` are drawn as a filled
-    rectangle covering the ellipse bounding box (the border is the whole
-    degenerate shape).
-  - Avoid redrawing pixels at cardinal points.
-  - Precalculate constant terms.
-  - Use Int64 for the Bresenham error terms to avoid overflow with large
-    radii (up to `MaxRasterIterations`).
-  - Adaptation to Logical Presentation subpixels.
-}
 var
-  CurrX, CurrY, IntRX, IntRY: Integer;
-  dX, dY, err, e2, StepX, StepY, RY2Sq: Int64;
-  FracRX, FracRY: CFloat;
+  IntRX, IntRY: Integer;
+  Filter: TFPArcFilter;
   MinX, MinY, MaxX, MaxY: CFloat;
 begin
   RX := Abs(RX); RY := Abs(RY);
@@ -356,12 +344,34 @@ begin
   end;
 
   IntRX := Floor(RX); IntRY := Floor(RY);
-  FracRX := RX - IntRX; FracRY := RY - IntRY;
 
   // Special cases
   if (IntRX < 1) or (IntRY < 1) then
     // Draws both vertical and horizontal degenerate cases
     Exit(RectFilled(X - RX, Y - RY, 2 * RX + 1, 2 * RY + 1));
+
+  Filter.Enabled := False;
+  Result := FPEllipseBorderRaster(X, Y, RX, RY, Filter);
+end;
+
+function cCHXSDL3Renderer.FPEllipseBorderRaster(const X, Y, RX, RY : CFloat;
+  const Filter : TFPArcFilter) : Boolean;
+{ Modification of Alois Zingl's implementation (https://zingl.github.io)
+  of Bresenham's algorithm:
+  - Avoid redrawing pixels at cardinal points.
+  - Precalculate constant terms.
+  - Use Int64 for the Bresenham error terms to avoid overflow with large
+    radii (up to `MaxRasterIterations`).
+  - Adaptation to Logical Presentation subpixels.
+  - Shared with FPArcE through the optional angular filter.
+}
+var
+  CurrX, CurrY, IntRX, IntRY: Integer;
+  dX, dY, err, e2, StepX, StepY, RY2Sq: Int64;
+  FracRX, FracRY: CFloat;
+begin
+  IntRX := Floor(RX); IntRY := Floor(RY);
+  FracRX := RX - IntRX; FracRY := RY - IntRY;
 
   try // Safety net for unexpected exceptions
     RY2Sq := Int64(IntRY) * IntRY;
@@ -376,10 +386,12 @@ begin
 
     // 1st Iteration: Draw first points only once
     if IsZero(FracRY) then
-      Result := FPPointMirrorH(RX, Y, X)
+      Result := FPMirrorHFiltered(RX, Y, X, Filter)
     else
-      Result := RectFilled(X - RX, Y - FracRY, 1, 2 * FracRY + 1)
-          and RectFilled(X + RX, Y - FracRY, 1, 2 * FracRY + 1);
+      Result := FPArcRect(SDLFRect(X - RX, Y - FracRY, 1, 2 * FracRY + 1),
+          Filter)
+        and FPArcRect(SDLFRect(X + RX, Y - FracRY, 1, 2 * FracRY + 1),
+          Filter);
 
     // Main Loop
     while CurrX < 0 do
@@ -396,7 +408,8 @@ begin
 
       if CurrX >= 0 then Break;
 
-      Result := FPPointMirrorHV(CurrX - FracRX, CurrY + FracRY, X, Y)
+      Result := FPMirrorHVFiltered(CurrX - FracRX, CurrY + FracRY, X, Y,
+          Filter)
         and Result;
     end;
 
@@ -405,10 +418,10 @@ begin
     // (`CurrY`) to the top/bottom cardinal row. The +1 also covers the case
     // where the final iteration incremented `CurrY` before breaking.
     if CurrY <= IntRY then
-      Result := RectFilled(X - FracRX, Y - RY,
-          2 * FracRX + 1, IntRY - CurrY + 1)
-        and RectFilled(X - FracRX, Y + CurrY + FracRY,
-          2 * FracRX + 1, IntRY - CurrY + 1)
+      Result := FPArcRect(SDLFRect(X - FracRX, Y - RY,
+          2 * FracRX + 1, IntRY - CurrY + 1), Filter)
+        and FPArcRect(SDLFRect(X - FracRX, Y + CurrY + FracRY,
+          2 * FracRX + 1, IntRY - CurrY + 1), Filter)
         and Result;
 
   except

@@ -164,6 +164,16 @@ type
   TCHXQuadFillKind = (qfkConvex, qfkConcave, qfkCrossed, qfkDegenerate);
   {< Classification of a quadrilateral by `QuadFillTriangles`. }
 
+  TFPArcFilter = record
+    Enabled : Boolean;
+    {< Apply the angular filter. When @False, drawing is unfiltered. }
+    CX, CY : CFloat;
+    {< Center of the arc. }
+    StartAngle, Sweep : CFloat;
+    {< Start angle and signed sweep, in radians. }
+  end;
+  {< Angular filter shared by the FP border and FP arc rasterizers. }
+
   { Wrapper of SDL_Renderer and expanded to draw more primitives.
 
     It doesn't call `SDL_Init[SubSystem]` or `SDL_Quit[SubSystem]`
@@ -383,6 +393,56 @@ type
       @param(CX Horizontal position of the fan apex.)
       @param(CY Vertical position of the fan apex.)
       @returns(@False on renderer error or with less than two points.)
+    }
+
+    function FPArcAngleInSweep(const X, Y : CFloat;
+      const Filter : TFPArcFilter) : Boolean;
+    {< Check whether a point is inside the angular sweep of an FP arc filter.
+
+      The angle is measured from the filter center, `0` pointing to +X and
+      growing counter-clockwise on screen. Both sweep endpoints are included
+      (with a small tolerance for floating point error). A disabled filter
+      always returns @True.
+
+      @param(X Horizontal position of the point.)
+      @param(Y Vertical position of the point.)
+      @param(Filter Angular filter with center, start angle and sweep.)
+    }
+
+    function FPArcPoint(const X, Y : CFloat;
+      const Filter : TFPArcFilter) : Boolean;
+    {< Draw a whole pixel with current color if it is inside the sweep. }
+
+    function FPArcRect(const aRect : TSDL_FRect;
+      const Filter : TFPArcFilter) : Boolean;
+    {< Draw a rect with current color clipped by the angular sweep.
+
+      The rect is decomposed in 1 px rows and every row is kept when its
+      center is inside the sweep. With a disabled filter it is a simple
+      `RectFilled`.
+    }
+
+    function FPMirrorHFiltered(const X, Y, OffsetX : CFloat;
+      const Filter : TFPArcFilter) : Boolean;
+    function FPMirrorVFiltered(const X, Y, OffsetY : CFloat;
+      const Filter : TFPArcFilter) : Boolean;
+    function FPMirrorHVFiltered(const X, Y, OffsetX, OffsetY : CFloat;
+      const Filter : TFPArcFilter) : Boolean;
+    {< `FPPointMirrorH/V/HV` with the angular filter applied per pixel.
+
+      With a disabled filter they call the original mirrored functions, so
+      the result is identical.
+    }
+
+    function FPCircleBorderRaster(const X, Y, R : CFloat;
+      const Filter : TFPArcFilter) : Boolean;
+    function FPEllipseBorderRaster(const X, Y, RX, RY : CFloat;
+      const Filter : TFPArcFilter) : Boolean;
+    {< Shared rasterization loop of the FP circle/ellipse borders and arcs.
+
+      `R` must be >= 1 and `Floor(RX)`, `Floor(RY)` >= 1; limits and render
+      bounds are checked by the caller. With a disabled filter the result is
+      identical to the original border algorithms.
     }
 
   {
@@ -2259,6 +2319,30 @@ type
         automatic density is used.)
       @param(QuadPoints Additional points per quadrant for ellipses. If < 0
         the automatic density is used.)
+    }
+
+    function FPArcC(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True) : Boolean;
+    function FPArcE(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True) : Boolean;
+    {< Draw a circular / elliptical arc with current color using the full
+      pixel rasterizer.
+
+      The drawn pixels are those of `FPCircleBorder`/`FPEllipseBorder` inside
+      the angular sweep: Jesko's circle algorithm and Zingl's ellipse
+      algorithm respectively, with a 1 px width and without rounding the
+      coordinates. Angles follow `ArcC`/`ArcE`, both endpoints are included
+      and a full turn delegates to the border. Radii below `1` or a zero
+      sweep draw nothing.
+
+      @param(X Horizontal position of the center.)
+      @param(Y Vertical position of the center.)
+      @param(R Radius of the circle.)
+      @param(RX Horizontal radius of the ellipse.)
+      @param(RY Vertical radius of the ellipse.)
+      @param(StartAngle Start angle in radians.)
+      @param(EndAngle End angle in radians.)
+      @param(CounterClockwise If @True the arc sweeps counter-clockwise.)
     }
 
   {

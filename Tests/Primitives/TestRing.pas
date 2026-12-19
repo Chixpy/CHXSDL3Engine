@@ -11,7 +11,7 @@ uses
 
 const
   kProgVersion = '1.0';
-  kRenderH = 100;
+  kRenderH = 50;
   kRenderW = kRenderH * 4 div 3;
   kWinScale = 900 div kRenderH;
   kFullScreen = False;
@@ -22,14 +22,17 @@ const
   kMinThickness = 0;
 
 type
-  TShapeModeEnum = (smCircle, smEllipse);
-  TDrawModeEnum = (dmBorder, dmFilled, dmFillOnly, dmBorFill, dmAll);
+  TShapeModeEnum = (smCircle, smEllipse, smAll);
+  TDrawModeEnum = (dmDefault, dmFullPixel, dmAll);
+  TFillModeEnum = (fmBorder, fmFilled, fmBorFill, fmAll);
 
 const
   kShapeNames: array[TShapeModeEnum] of String =
-    ('Circle', 'Ellipse');
+    ('Circle', 'Ellipse', 'C & E');
   kDrawNames: array[TDrawModeEnum] of String =
-    ('Border', 'Filled', 'Fill Only', 'Border + Fill Only', 'All');
+    ('Default', 'Full Pixel', 'All');
+  kFillNames: array[TFillModeEnum] of String =
+    ('Border', 'Filled', 'Border + Fill Only', 'All');
 
 type
   { cSDL3Eng }
@@ -47,6 +50,7 @@ type
     ShowHelp : Boolean;
     ShapeMode : TShapeModeEnum; sShapeMode : String;
     DrawMode : TDrawModeEnum; sDrawMode : String;
+    FillMode : TFillModeEnum; sFillMode : String;
     BorderColor, FillColor : TSDL_FColor;
 
     CenterX, CenterY : CFloat;
@@ -55,14 +59,15 @@ type
 
     procedure ChangeShape;
     procedure ChangeDrawMode;
+    procedure ChangeFillMode;
     procedure ChangeColors;
     procedure AdjustRadiusX(const Delta : CFloat);
     procedure AdjustRadiusY(const Delta : CFloat);
     procedure AdjustThicknessX(const Delta : CFloat);
     procedure AdjustThicknessY(const Delta : CFloat);
+    procedure DrawRing;
     procedure DrawRingBorder;
     procedure DrawRingFilled;
-    procedure DrawRingFillOnly;
     procedure DrawHelp;
   end;
 
@@ -92,6 +97,16 @@ begin
     Inc(DrawMode);
 
   sDrawMode := kDrawNames[DrawMode];
+end;
+
+procedure cSDL3Eng.ChangeFillMode;
+begin
+  if FillMode = High(TFillModeEnum) then
+    FillMode := Low(TFillModeEnum)
+  else
+    Inc(FillMode);
+
+  sFillMode := kFillNames[FillMode];
 end;
 
 procedure cSDL3Eng.ChangeColors;
@@ -141,11 +156,12 @@ begin
   ShowFrameRate := True; ShowHelp := True;
   ShapeMode := High(TShapeModeEnum); ChangeShape;
   DrawMode := High(TDrawModeEnum); ChangeDrawMode;
+  FillMode := High(TFillModeEnum); ChangeFillMode;
   ChangeColors;
 
   CenterX := kRenderW * 0.5;
   CenterY := kRenderH * 0.5;
-  RadiusX := kRenderW * 0.35;
+  RadiusX := RoundCFloat(kRenderW * 0.35);
   RadiusY := RadiusX;
   ThicknessX := 8;
   ThicknessY := ThicknessX;
@@ -161,39 +177,74 @@ begin
 
 end;
 
+procedure cSDL3Eng.DrawRing;
+begin
+  Render.SetDrawColor(BorderColor);
+
+  if ShapeMode in [smAll, smCircle] then
+  begin
+    if DrawMode in [dmAll, dmDefault] then
+      Render.RingC(CenterX, CenterY, RadiusX, ThicknessX,
+        BorderColor, FillColor);
+    // if DrawMode in [dmAll, dmFullPixel] then
+    //   Render.FPRingC(CenterX, CenterY, RadiusX, ThicknessX,
+    //     BorderColor, FillColor);
+  end;
+
+  if ShapeMode in [smAll, smEllipse] then
+  begin
+    if DrawMode in [dmAll, dmDefault] then
+      Render.RingE(CenterX, CenterY, RadiusX, RadiusY,
+        ThicknessX, ThicknessY, BorderColor, FillColor);
+    // if DrawMode in [dmAll, dmFullPixel] then
+    //   Render.FPRingE(CenterX, CenterY, RadiusX, RadiusY,
+    //     ThicknessX, ThicknessY, BorderColor, FillColor);
+  end;
+end;
+
 procedure cSDL3Eng.DrawRingBorder;
 begin
   Render.SetDrawColor(BorderColor);
-  case ShapeMode of
-    smCircle:
+
+  if ShapeMode in [smAll, smCircle] then
+  begin
+    if DrawMode in [dmAll, dmDefault] then
       Render.RingCBorder(CenterX, CenterY, RadiusX, ThicknessX);
-    smEllipse:
+    // if DrawMode in [dmAll, dmFullPixel] then
+    //   Render.FPRingCBorder(CenterX, CenterY, RadiusX, ThicknessX);
+  end;
+
+  if ShapeMode in [smAll, smEllipse] then
+  begin
+    if DrawMode in [dmAll, dmDefault] then
       Render.RingEBorder(CenterX, CenterY, RadiusX, RadiusY,
         ThicknessX, ThicknessY);
+    // if DrawMode in [dmAll, dmFullPixel] then
+    //   Render.FPRingEBorder(CenterX, CenterY, RadiusX, RadiusY,
+    //     ThicknessX, ThicknessY);
   end;
 end;
 
 procedure cSDL3Eng.DrawRingFilled;
 begin
   Render.SetDrawColor(FillColor);
-  case ShapeMode of
-    smCircle:
+
+  if ShapeMode in [smAll, smCircle] then
+  begin
+    if DrawMode in [dmAll, dmDefault] then
       Render.RingCFilled(CenterX, CenterY, RadiusX, ThicknessX);
-    smEllipse:
+    // if DrawMode in [dmAll, dmFullPixel] then
+    //   Render.FPRingCFilled(CenterX, CenterY, RadiusX, ThicknessX);
+  end;
+
+  if ShapeMode in [smAll, smEllipse] then
+  begin
+    if DrawMode in [dmAll, dmDefault] then
       Render.RingEFilled(CenterX, CenterY, RadiusX, RadiusY,
         ThicknessX, ThicknessY);
-  end;
-end;
-
-procedure cSDL3Eng.DrawRingFillOnly;
-begin
-  Render.SetDrawColor(FillColor);
-  case ShapeMode of
-    smCircle:
-      Render.RingCFillOnly(CenterX, CenterY, RadiusX, ThicknessX);
-    smEllipse:
-      Render.RingEFillOnly(CenterX, CenterY, RadiusX, RadiusY,
-        ThicknessX, ThicknessY);
+    // if DrawMode in [dmAll, dmFullPixel] then
+    //   Render.FPRingEFilled(CenterX, CenterY, RadiusX, RadiusY,
+    //     ThicknessX, ThicknessY);
   end;
 end;
 
@@ -201,22 +252,9 @@ procedure cSDL3Eng.Draw;
 begin
   Render.Clear(0.05);
 
-  case DrawMode of
-    dmBorder: DrawRingBorder;
-    dmFilled: DrawRingFilled;
-    dmFillOnly: DrawRingFillOnly;
-    dmBorFill:
-    begin
-      DrawRingFillOnly;
-      DrawRingBorder;
-    end;
-    dmAll:
-    begin
-      DrawRingFilled;
-      DrawRingFillOnly;
-      DrawRingBorder;
-    end;
-  end;
+  if FillMode in [fmBorder] then DrawRingBorder;
+  if FillMode in [fmAll, fmFilled] then DrawRingFilled;
+  if FillMode in [fmAll, fmBorFill] then DrawRing;
 
   if ShowHelp then DrawHelp;
 end;
@@ -225,7 +263,8 @@ procedure cSDL3Eng.DrawHelp;
 begin
   Window.PushRenderSize(Window.WindowWidth div 2, Window.WindowHeight div 2);
   Render.PushDrawColor(1, 0, 1);
-  Render.DebugTextF(0, 0, 'Draw: %s | Shape: %s', [sDrawMode, sShapeMode]);
+  Render.DebugTextF(0, 0, 'Draw: %s | Fill: %s | Shape: %s',
+    [sDrawMode, sFillMode, sShapeMode]);
   Render.DebugTextF(0, 10, 'Radius X: %.2f | Radius Y: %.2f',
     [RadiusX, RadiusY]);
   Render.DebugTextF(0, 20, 'Border X: %.2f | Border Y: %.2f',
@@ -233,12 +272,13 @@ begin
   Render.DebugText(0, 30, '[F1] Toggle help');
   Render.DebugText(0, 40, '[C] Change color');
   Render.DebugText(0, 50, '[M] Change draw mode');
-  Render.DebugText(0, 60, '[T] Change shape (Circle / Ellipse)');
-  Render.DebugText(0, 70, '[UP] [DOWN] Change radius Y');
-  Render.DebugText(0, 80, '[LEFT] [RIGHT] Change radius X');
-  Render.DebugText(0, 90, '[A] [Z] Change border X');
-  Render.DebugText(0, 100, '[S] [X] Change border Y');
-  Render.DebugText(0, 110, '[Q] Quit');
+  Render.DebugText(0, 60, '[F] Change fill mode');
+  Render.DebugText(0, 70, '[T] Change shape (Circle / Ellipse)');
+  Render.DebugText(0, 80, '[UP] [DOWN] Change radius Y');
+  Render.DebugText(0, 90, '[LEFT] [RIGHT] Change radius X');
+  Render.DebugText(0, 100, '[A] [Z] Change border X');
+  Render.DebugText(0, 110, '[S] [X] Change border Y');
+  Render.DebugText(0, 120, '[Q] Quit');
   Render.PopDrawColor;
   Window.PopRenderSize;
 end;
@@ -259,6 +299,8 @@ begin
         SDLK_F1 : ShowHelp := not ShowHelp;
 
         SDLK_C : ChangeColors;
+
+        SDLK_F : ChangeFillMode;
 
         SDLK_M : ChangeDrawMode;
 

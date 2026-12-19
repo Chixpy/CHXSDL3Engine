@@ -15,6 +15,13 @@ type
   { cPrimPixelArcTests }
 
   cPrimPixelArcTests = class(cPrimPixelTestBase)
+  private
+    procedure CheckArcMask(const Arc, Border: TFrame;
+      const CX, CY: CFloat; const StartAngle, Sweep, Tol: CFloat;
+      const Msg: String);
+    {< Check that `Arc` is a subset of `Border` and covers every border
+      pixel well inside the sweep. Pixels within `Tol` radians of the sweep
+      boundaries are not required nor forbidden. }
   published
     procedure TestCircleArc;
     procedure TestArcDirection;
@@ -23,9 +30,62 @@ type
     procedure TestArcFullTurn;
     procedure TestArcVertices;
     procedure TestArcDegenerate;
+    procedure TestFPArcCircle;
+    procedure TestFPArcEllipse;
+    procedure TestFPArcDegenerate;
   end;
 
 implementation
+
+procedure cPrimPixelArcTests.CheckArcMask(const Arc, Border: TFrame;
+  const CX, CY: CFloat; const StartAngle, Sweep, Tol: CFloat;
+  const Msg: String);
+var
+  x, y, Missing, Extra, NotOnBorder: Integer;
+  PAngle, Offset: CFloat;
+  ArcSet, BorderSet: Boolean;
+
+  procedure CalcOffset(const PX, PY: CFloat);
+  begin
+    PAngle := ArcTan2(CY - PY, PX - CX);
+    if Sweep >= 0 then
+      Offset := PAngle - StartAngle
+    else
+      Offset := StartAngle - PAngle;
+    Offset := Offset - Floor(Offset / (2 * Pi)) * (2 * Pi);
+  end;
+
+begin
+  Missing := 0; Extra := 0; NotOnBorder := 0;
+  for y := 0 to kHeight - 1 do
+    for x := 0 to kWidth - 1 do
+    begin
+      ArcSet := Arc[y * kWidth + x].R > kTol;
+      BorderSet := Border[y * kWidth + x].R > kTol;
+
+      if ArcSet and not BorderSet then
+        Inc(NotOnBorder)
+      else if ArcSet then
+      begin
+        CalcOffset(x, y);
+        if (Offset >= Abs(Sweep) + Tol) and (Offset <= 2 * Pi - Tol) then
+          Inc(Extra);
+      end
+      else if BorderSet then
+      begin
+        CalcOffset(x, y);
+        if Offset <= Abs(Sweep) - Tol then
+          Inc(Missing);
+      end;
+    end;
+
+  MayTrue(Missing = 0, Format('%s: %d border pixels missing',
+    [Msg, Missing]));
+  MayTrue(Extra = 0, Format('%s: %d pixels outside the sweep',
+    [Msg, Extra]));
+  MayTrue(NotOnBorder = 0, Format('%s: %d pixels not in the border',
+    [Msg, NotOnBorder]));
+end;
 
 procedure cPrimPixelArcTests.TestCircleArc;
 var
@@ -332,6 +392,138 @@ begin
     'ArcE huge RX');
   MustFalse(FRender.ArcE(160, 120, 20, 1e30, 0, Pi / 2),
     'ArcE huge RY');
+end;
+
+procedure cPrimPixelArcTests.TestFPArcCircle;
+var
+  A, B: TFrame;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // Full turn delegates to the FP circle border.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcC(160, 120, 30, 0, 2 * Pi), 'FPArcC full');
+  MustTrue(Capture(A), 'capture FPArcC full');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleBorder(160, 120, 30), 'FPCircleBorder full');
+  MustTrue(Capture(B), 'capture FPCircleBorder full');
+  CheckFrameEqual(A, B, 'FPArcC full == FPCircleBorder');
+
+  // Quarter arc: subset of the border covering the whole sweep.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcC(160, 120, 30, 0, Pi / 2), 'FPArcC quarter');
+  MustTrue(Capture(A), 'capture FPArcC quarter');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleBorder(160, 120, 30), 'FPCircleBorder quarter');
+  MustTrue(Capture(B), 'capture FPCircleBorder quarter');
+  CheckArcMask(A, B, 160, 120, 0, Pi / 2, 0.03, 'FPArcC quarter');
+
+  // Fractional radius and non-aligned sweep.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcC(160.5, 120.5, 30.5, 0.6, 2.7),
+    'FPArcC fractional');
+  MustTrue(Capture(A), 'capture FPArcC fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleBorder(160.5, 120.5, 30.5),
+    'FPCircleBorder fractional');
+  MustTrue(Capture(B), 'capture FPCircleBorder fractional');
+  CheckArcMask(A, B, 160.5, 120.5, 0.6, 2.1, 0.03, 'FPArcC fractional');
+
+  // Clockwise quarter.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcC(160, 120, 30, 0, -Pi / 2, False), 'FPArcC cw');
+  MustTrue(Capture(A), 'capture FPArcC cw');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPCircleBorder(160, 120, 30), 'FPCircleBorder cw');
+  MustTrue(Capture(B), 'capture FPCircleBorder cw');
+  CheckArcMask(A, B, 160, 120, 0, -Pi / 2, 0.03, 'FPArcC cw');
+end;
+
+procedure cPrimPixelArcTests.TestFPArcEllipse;
+var
+  A, B: TFrame;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // Full turn delegates to the FP ellipse border.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcE(160, 120, 50, 25, 0, 2 * Pi), 'FPArcE full');
+  MustTrue(Capture(A), 'capture FPArcE full');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPEllipseBorder(160, 120, 50, 25), 'FPEllipseBorder full');
+  MustTrue(Capture(B), 'capture FPEllipseBorder full');
+  CheckFrameEqual(A, B, 'FPArcE full == FPEllipseBorder');
+
+  // Quarter arc: subset of the border covering the whole sweep.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcE(160, 120, 50, 25, 0, Pi / 2), 'FPArcE quarter');
+  MustTrue(Capture(A), 'capture FPArcE quarter');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPEllipseBorder(160, 120, 50, 25), 'FPEllipseBorder quarter');
+  MustTrue(Capture(B), 'capture FPEllipseBorder quarter');
+  CheckArcMask(A, B, 160, 120, 0, Pi / 2, 0.03, 'FPArcE quarter');
+
+  // Fractional radii and non-aligned sweep.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcE(160.5, 120.5, 50.5, 25.5, 0.6, 2.7),
+    'FPArcE fractional');
+  MustTrue(Capture(A), 'capture FPArcE fractional');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPEllipseBorder(160.5, 120.5, 50.5, 25.5),
+    'FPEllipseBorder fractional');
+  MustTrue(Capture(B), 'capture FPEllipseBorder fractional');
+  CheckArcMask(A, B, 160.5, 120.5, 0.6, 2.1, 0.03, 'FPArcE fractional');
+
+  // Clockwise quarter.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcE(160, 120, 50, 25, 0, -Pi / 2, False), 'FPArcE cw');
+  MustTrue(Capture(A), 'capture FPArcE cw');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPEllipseBorder(160, 120, 50, 25), 'FPEllipseBorder cw');
+  MustTrue(Capture(B), 'capture FPEllipseBorder cw');
+  CheckArcMask(A, B, 160, 120, 0, -Pi / 2, 0.03, 'FPArcE cw');
+end;
+
+procedure cPrimPixelArcTests.TestFPArcDegenerate;
+var
+  A, B, F: TFrame;
+begin
+  MustTrue(Assigned(FRender), 'setup: renderer');
+
+  // Radii below 1, equal angles and zero radii draw nothing.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcC(160, 120, 0.5, 0, Pi / 2), 'FPArcC R<1');
+  MustTrue(FRender.FPArcE(160, 120, 0.5, 20, 0, Pi / 2), 'FPArcE RX<1');
+  MustTrue(FRender.FPArcE(160, 120, 20, 0.5, 0, Pi / 2), 'FPArcE RY<1');
+  MustTrue(FRender.FPArcC(160, 120, 30, Pi / 3, Pi / 3), 'FPArcC equal angles');
+  MustTrue(FRender.FPArcE(160, 120, 30, 15, 0, 0), 'FPArcE equal angles');
+  MustTrue(FRender.FPArcC(160, 120, 0, 0, Pi / 2), 'FPArcC zero radius');
+  MustTrue(Capture(F), 'capture FP degenerate arcs');
+  CheckFrameEmpty(F, 'FP degenerate arcs empty');
+
+  // Negative radii are normalized to their absolute value.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcC(160, 120, -30, 0, Pi / 2), 'FPArcC negative radius');
+  MustTrue(Capture(A), 'capture FPArcC negative radius');
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcC(160, 120, 30, 0, Pi / 2), 'FPArcC positive radius');
+  MustTrue(Capture(B), 'capture FPArcC positive radius');
+  CheckFrameEqual(A, B, 'FPArcC negative radius');
+
+  // Completely off-screen arcs are successful no-ops.
+  ClearBlack; SetRed;
+  MustTrue(FRender.FPArcC(1000, 1000, 20, 0, Pi / 2), 'FPArcC off-screen');
+  MustTrue(FRender.FPArcE(1000, 1000, 30, 10, 0, Pi / 2),
+    'FPArcE off-screen');
+  MustTrue(Capture(F), 'capture FP off-screen arcs');
+  CheckFrameEmpty(F, 'FP off-screen arcs empty');
+
+  // Radii above MaxRasterIterations are rejected.
+  MustFalse(FRender.FPArcC(160, 120, 1e30, 0, Pi / 2), 'FPArcC huge radius');
+  MustFalse(FRender.FPArcE(160, 120, 1e30, 20, 0, Pi / 2),
+    'FPArcE huge RX');
+  MustFalse(FRender.FPArcE(160, 120, 20, 1e30, 0, Pi / 2),
+    'FPArcE huge RY');
 end;
 
 end.

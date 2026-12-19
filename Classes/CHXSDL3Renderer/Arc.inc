@@ -330,6 +330,175 @@ begin
   Result := ArcBandFilled(X, Y, RXAbs, RYAbs, StartAngle, Sweep, Thickness,
     NumSegments);
 end;
+
+{
+  FP Arc helpers
+}
+
+function cCHXSDL3Renderer.FPArcAngleInSweep(const X, Y : CFloat;
+  const Filter : TFPArcFilter) : Boolean;
+var
+  PAngle, Offset : CFloat;
+begin
+  if not Filter.Enabled then Exit(True);
+
+  // Screen Y grows down: negate it to get the math angle used by Arc*.
+  PAngle := ArcTan2(Filter.CY - Y, X - Filter.CX);
+
+  // Offset from the start angle in the sweep direction, in [0, 2*Pi).
+  // SameValue handles the endpoint tolerance for the CFloat type.
+  if Filter.Sweep >= 0 then
+  begin
+    Offset := PAngle - Filter.StartAngle;
+    Offset := Offset - Floor(Offset / (2 * Pi)) * (2 * Pi);
+    Result := (Offset < Filter.Sweep) or SameValue(Offset, Filter.Sweep);
+  end
+  else
+  begin
+    Offset := Filter.StartAngle - PAngle;
+    Offset := Offset - Floor(Offset / (2 * Pi)) * (2 * Pi);
+    Result := (Offset < -Filter.Sweep) or SameValue(Offset, -Filter.Sweep);
+  end;
+end;
+
+function cCHXSDL3Renderer.FPArcPoint(const X, Y : CFloat;
+  const Filter : TFPArcFilter) : Boolean;
+begin
+  if not FPArcAngleInSweep(X, Y, Filter) then Exit(True);
+  Result := FPPoint(X, Y);
+end;
+
+function cCHXSDL3Renderer.FPArcRect(const aRect : TSDL_FRect;
+  const Filter : TFPArcFilter) : Boolean;
+var
+  Row, Rows : CInt;
+  RowRect : TSDL_FRect;
+begin
+  if not Filter.Enabled then Exit(RectFilled(aRect));
+
+  // Split the rect in 1 px rows and keep the rows inside the sweep.
+  Rows := Ceil(aRect.H);
+  Result := True;
+  for Row := 0 to Rows - 1 do
+  begin
+    RowRect := aRect;
+    RowRect.Y := aRect.Y + Row;
+    RowRect.H := Min(1, aRect.H - Row);
+    if FPArcAngleInSweep(RowRect.X + RowRect.W * 0.5, RowRect.Y + 0.5,
+      Filter) then
+      Result := RectFilled(RowRect) and Result;
+  end;
+end;
+
+function cCHXSDL3Renderer.FPMirrorHFiltered(const X, Y, OffsetX : CFloat;
+  const Filter : TFPArcFilter) : Boolean;
+var
+  AbsX : CFloat;
+begin
+  if not Filter.Enabled then Exit(FPPointMirrorH(X, Y, OffsetX));
+
+  AbsX := Abs(X);
+  if AbsX <= 0.5 then
+    Exit(FPArcRect(SDLFRect(OffsetX - AbsX, Y, AbsX + AbsX + 1, 1), Filter));
+
+  Result := FPArcPoint(OffsetX - AbsX, Y, Filter)
+    and FPArcPoint(OffsetX + AbsX, Y, Filter);
+end;
+
+function cCHXSDL3Renderer.FPMirrorVFiltered(const X, Y, OffsetY : CFloat;
+  const Filter : TFPArcFilter) : Boolean;
+var
+  AbsY : CFloat;
+begin
+  if not Filter.Enabled then Exit(FPPointMirrorV(X, Y, OffsetY));
+
+  AbsY := Abs(Y);
+  if AbsY <= 0.5 then
+    Exit(FPArcRect(SDLFRect(X, OffsetY - AbsY, 1, AbsY + AbsY + 1), Filter));
+
+  Result := FPArcPoint(X, OffsetY - AbsY, Filter)
+    and FPArcPoint(X, OffsetY + AbsY, Filter);
+end;
+
+function cCHXSDL3Renderer.FPMirrorHVFiltered(const X, Y, OffsetX,
+  OffsetY : CFloat; const Filter : TFPArcFilter) : Boolean;
+var
+  AbsX, AbsY : CFloat;
+begin
+  if not Filter.Enabled then Exit(FPPointMirrorHV(X, Y, OffsetX, OffsetY));
+
+  AbsX := Abs(X); AbsY := Abs(Y);
+
+  if AbsX <= 0.5 then
+  begin
+    if AbsY <= 0.5 then
+      Exit(FPArcRect(SDLFRect(OffsetX - AbsX, OffsetY - AbsY,
+        AbsX + AbsX + 1, AbsY + AbsY + 1), Filter));
+    Exit(FPArcRect(SDLFRect(OffsetX - AbsX, OffsetY - AbsY,
+        AbsX + AbsX + 1, 1), Filter)
+      and FPArcRect(SDLFRect(OffsetX - AbsX, OffsetY + AbsY,
+        AbsX + AbsX + 1, 1), Filter));
+  end;
+
+  if AbsY <= 0.5 then
+    Exit(FPArcRect(SDLFRect(OffsetX - AbsX, OffsetY - AbsY, 1,
+        AbsY + AbsY + 1), Filter)
+      and FPArcRect(SDLFRect(OffsetX + AbsX, OffsetY - AbsY, 1,
+        AbsY + AbsY + 1), Filter));
+
+  Result := FPArcPoint(OffsetX - AbsX, OffsetY - AbsY, Filter)
+    and FPArcPoint(OffsetX + AbsX, OffsetY - AbsY, Filter)
+    and FPArcPoint(OffsetX - AbsX, OffsetY + AbsY, Filter)
+    and FPArcPoint(OffsetX + AbsX, OffsetY + AbsY, Filter);
+end;
+
+{
+  FP ArcC / ArcE
+}
+
+function cCHXSDL3Renderer.FPArcC(const X, Y, R, StartAngle, EndAngle : CFloat;
+  const CounterClockwise : Boolean) : Boolean;
+var
+  RAbs, Sweep : CFloat;
+  Filter : TFPArcFilter;
+  Skip : Boolean;
+begin
+  RAbs := Abs(R);
+  Sweep := ArcSweepAngle(StartAngle, EndAngle, CounterClockwise);
+  if (RAbs < 1) or SameValue(Sweep, 0) then Exit(True);
+
+  if ArcIsFullSweep(Sweep) then Exit(FPCircleBorder(X, Y, RAbs));
+
+  if not ArcShapeCanDraw(X, Y, RAbs, RAbs, Skip) then Exit(False);
+  if Skip then Exit(True);
+
+  Filter.Enabled := True;
+  Filter.CX := X; Filter.CY := Y;
+  Filter.StartAngle := StartAngle; Filter.Sweep := Sweep;
+  Result := FPCircleBorderRaster(X, Y, RAbs, Filter);
+end;
+
+function cCHXSDL3Renderer.FPArcE(const X, Y, RX, RY, StartAngle,
+  EndAngle : CFloat; const CounterClockwise : Boolean) : Boolean;
+var
+  RXAbs, RYAbs, Sweep : CFloat;
+  Filter : TFPArcFilter;
+  Skip : Boolean;
+begin
+  RXAbs := Abs(RX); RYAbs := Abs(RY);
+  Sweep := ArcSweepAngle(StartAngle, EndAngle, CounterClockwise);
+  if (RXAbs < 1) or (RYAbs < 1) or SameValue(Sweep, 0) then Exit(True);
+
+  if ArcIsFullSweep(Sweep) then Exit(FPEllipseBorder(X, Y, RXAbs, RYAbs));
+
+  if not ArcShapeCanDraw(X, Y, RXAbs, RYAbs, Skip) then Exit(False);
+  if Skip then Exit(True);
+
+  Filter.Enabled := True;
+  Filter.CX := X; Filter.CY := Y;
+  Filter.StartAngle := StartAngle; Filter.Sweep := Sweep;
+  Result := FPEllipseBorderRaster(X, Y, RXAbs, RYAbs, Filter);
+end;
 {
   This source is free software; you can redistribute it and/or modify it under
   the terms of the GNU General Public License as published by the Free

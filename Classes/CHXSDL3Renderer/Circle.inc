@@ -211,15 +211,8 @@ end;
 
 function cCHXSDL3Renderer.FPCircleBorder(const X, Y, R : CFloat)
   : Boolean;
-{ Uses Jesko's method for circle rasterization with some modifications:
-  - Some safety checks and edge cases.
-  - Avoid redrawing pixels at cardinal/diagonal angles.
-  - Minor initialization optimization.
-  - Extended: Adapted to subpixels of Logical Presentation.
-}
 var
-  t1, t2, CurrX, CurrY : Integer;
-  FracR : CFloat; // Subpixel Radius Offset.
+  Filter : TFPArcFilter;
   MinX, MinY, MaxX, MaxY : CFloat;
 begin
   if R < 0 then Exit(FPCircleBorder(X, Y, -R));
@@ -238,6 +231,23 @@ begin
     Exit(False);
   end;
 
+  Filter.Enabled := False;
+  Result := FPCircleBorderRaster(X, Y, R, Filter);
+end;
+
+function cCHXSDL3Renderer.FPCircleBorderRaster(const X, Y, R : CFloat;
+  const Filter : TFPArcFilter) : Boolean;
+{ Uses Jesko's method for circle rasterization with some modifications:
+  - Some safety checks and edge cases.
+  - Avoid redrawing pixels at cardinal/diagonal angles.
+  - Minor initialization optimization.
+  - Extended: Adapted to subpixels of Logical Presentation.
+  - Shared with FPArcC through the optional angular filter.
+}
+var
+  t1, t2, CurrX, CurrY : Integer;
+  FracR : CFloat; // Subpixel Radius Offset.
+begin
   CurrX := Floor(R);
   FracR := R - CurrX;
 
@@ -245,12 +255,14 @@ begin
   //   - Draw cardinal angles (0°, 90°, 180°, and 270°) only once.
   //   - Subpixel offset.
   if IsZero(FracR) then
-    Result := FPPointMirrorV(X, R, Y) and FPPointMirrorH(R, Y, X)
+    Result := FPMirrorVFiltered(X, R, Y, Filter)
+      and FPMirrorHFiltered(R, Y, X, Filter)
   else
-    Result := RectFilled(X - FracR, Y - R, FracR + FracR + 1, 1)
-     and RectFilled(X - FracR, Y + R, FracR + FracR + 1, 1)
-     and RectFilled(X - R, Y - FracR, 1, FracR + FracR + 1)
-     and RectFilled(X + R, Y - FracR, 1, FracR + FracR + 1);
+    Result := FPArcRect(SDLFRect(X - FracR, Y - R, FracR + FracR + 1, 1),
+        Filter)
+      and FPArcRect(SDLFRect(X - FracR, Y + R, FracR + FracR + 1, 1), Filter)
+      and FPArcRect(SDLFRect(X - R, Y - FracR, 1, FracR + FracR + 1), Filter)
+      and FPArcRect(SDLFRect(X + R, Y - FracR, 1, FracR + FracR + 1), Filter);
 
   CurrY := 1; t1 := 1 + (CurrX div 16); t2 := t1 - CurrX;
   if t2 >= 0 then
@@ -261,8 +273,8 @@ begin
   // Main Loop
   while CurrX > CurrY do
   begin
-    Result := FPPointMirrorHV(CurrX + FracR, CurrY + FracR, X, Y)
-      and FPPointMirrorHV(CurrY + FracR, CurrX + FracR, X, Y)
+    Result := FPMirrorHVFiltered(CurrX + FracR, CurrY + FracR, X, Y, Filter)
+      and FPMirrorHVFiltered(CurrY + FracR, CurrX + FracR, X, Y, Filter)
       and Result;
 
     Inc(CurrY); Inc(t1, CurrY); t2 := t1 - CurrX;
@@ -274,7 +286,7 @@ begin
 
   // Drawing diagonal angles (45°, 135°, 225°, 315°) only once
   if CurrX = CurrY then
-    Result := FPPointMirrorHV(CurrX + FracR, CurrY + FracR, X, Y)
+    Result := FPMirrorHVFiltered(CurrX + FracR, CurrY + FracR, X, Y, Filter)
       and Result;
 end;
 

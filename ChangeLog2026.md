@@ -1,5 +1,37 @@
 # ChangeLog 2026
 
+## 2026-12-19 18:40
+
+Add FPArcC/FPArcE full pixel arcs
+
+### `Classes/ucCHXSDL3Renderer.pas`
+- Add `TFPArcFilter` and protected FP arc helpers: angular filter, filtered
+  point/mirror/rect drawing and shared border rasterizers.
+- Add `FPArcC`/`FPArcE`: 1 px arcs with the pixels of
+  `FPCircleBorder`/`FPEllipseBorder` inside the sweep, without rounding
+  coordinates and without thickness.
+
+### `Classes/CHXSDL3Renderer/Arc.inc`
+- Implement the angular filter (geometric angle, endpoints included through
+  `SameValue`), the filtered drawing helpers and `FPArcC`/`FPArcE`.
+
+### `Classes/CHXSDL3Renderer/Circle.inc`, `Classes/CHXSDL3Renderer/Ellipse.inc`
+- Split `FPCircleBorder`/`FPEllipseBorder` into their guards plus shared
+  `FPCircleBorderRaster`/`FPEllipseBorderRaster` loops. The unfiltered path
+  keeps the original output.
+
+### `Tests/Headless/PrimitiveTests/uPrimPixelArc.pas`, `uSmokeArc.pas`
+- Add FP arc cases: full turn equality with the borders, masked
+  subset/coverage checks for partial, fractional, non-aligned and clockwise
+  sweeps, degenerate inputs and smoke limits.
+
+### `Tests/Primitives/TestArc.pas`, `TestCircle.pas`, `TestRing.pas`
+- Update the visual tests: FP arc drawing, shape combinations and a
+  draw/fill mode split for rings.
+
+### Docs
+- Update `CheatSheet.md`.
+
 ## 2026-12-19 15:53
 
 Add RingC/RingE primitives and shared vertex densities
