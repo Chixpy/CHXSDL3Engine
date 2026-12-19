@@ -919,6 +919,31 @@ use the unit equality operators (also used by `Contains`, `Remove` and
 
 ### cCHXSDL3TextEdit
 - Inherits: caCHXSDL3Component
-- Fields: **Font** : caCHXSDL3Font; **Window** : PSDL_Window
-- Props: **Text** (read/write), **CursorPos** (read/write)
-- **Create** (ID, X, Y, W, H, Font=nil, Window=nil); focus via `SDL_Start/StopTextInput`; basic UTF-8 edit + horizontal scroll to keep cursor visible.
+- Single-line UTF-8 editor with cursor, selection, clipboard and horizontal
+  scrolling that keeps the cursor visible.
+- Fields: **Font** : caCHXSDL3Font; **Window** : PSDL_Window;
+  **SelColor** : TSDL_FColor
+- Props:
+  - **Text** (read/write)
+  - **CursorPos** (read/write, clamped to the text length)
+  - **SelectionStart**, **SelectionEnd** : Integer {R}
+  - **SelectedText** : string {R}
+- Methods:
+  - **Create** (ID, X, Y, W, H, Font=nil, Window=nil)
+  - **SelectAll**
+  - **ClearSelection**
+  - UTF-8 class helpers: **UTF8CharCount**, **UTF8ByteIndexOfChar**,
+    **UTF8DeleteCharAt**, **UTF8InsertAt**
+- Free function **CHXSDL3TextEditIsTextKey** (AKey) : Boolean
+- Notes:
+  - Focus enables/disables SDL text input. Enter unfocuses and Escape is not
+    consumed (the engine keeps it).
+  - Editing keys: arrows, Home/End, Backspace/Delete. The text itself comes
+    from `SDL_EVENT_TEXT_INPUT`.
+  - Selection: mouse click/drag (Shift+click extends), Shift+arrows/Home/End
+    and Ctrl+A. Backspace, Delete and text input replace the selection.
+  - Clipboard: Ctrl+C, Ctrl+X and Ctrl+V through the SDL clipboard.
+  - While focused, printable key events (any modifier, including Shift and
+    AltGr), text input and text editing events are marked as handled so they
+    do not reach other components or the engine. The engine does not dispatch
+    already handled keyboard/text events to the rest of components.

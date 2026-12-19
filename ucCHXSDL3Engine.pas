@@ -858,6 +858,16 @@ begin
             begin
               if aComp = aFocused then Continue;
               if not aComp.Active then Continue;
+              // Keyboard/text events already handled (for example by the
+              // focused text editor) are captured and not dispatched to the
+              // rest of components.
+              if HandledEvent and
+                ((aEvent.type_ = SDL_EVENT_KEY_DOWN) or
+                 (aEvent.type_ = SDL_EVENT_KEY_UP) or
+                 (aEvent.type_ = SDL_EVENT_TEXT_INPUT) or
+                 (aEvent.type_ = SDL_EVENT_TEXT_EDITING) or
+                 (aEvent.type_ = SDL_EVENT_TEXT_EDITING_CANDIDATES))
+              then Continue;
               Window.PushRenderSize(aComp.LogPresW, aComp.LogPresH,
                 aComp.LogPresMode);
               LPEvent := aEvent;

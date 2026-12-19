@@ -65,6 +65,7 @@ RunStep 'build TestFontTTF' ./build.sh TestFontTTF.pas
 RunStep 'build TestTypeHelpers' ./build.sh TestTypeHelpers.pas
 RunStep 'build TestSurface' ./build.sh TestSurface.pas
 RunStep 'build TestButton' ./build.sh TestButton.pas
+RunStep 'build TestTextEdit' ./build.sh TestTextEdit.pas
 RunStep 'build TestTexture' ./build.sh TestTexture.pas
 
 for Suite in $PRIMITIVE_SUITES; do
@@ -80,6 +81,7 @@ RunStep 'TestFontTTF' ../bin/TestFontTTF
 RunStep 'TestTypeHelpers' ../bin/TestTypeHelpers
 RunStep 'TestSurface' ../bin/TestSurface
 RunStep 'TestButton' ../bin/TestButton
+RunStep 'TestTextEdit' ../bin/TestTextEdit
 RunStep 'TestTexture' ../bin/TestTexture
 
 for Suite in $PRIMITIVE_SUITES; do

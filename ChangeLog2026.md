@@ -1,5 +1,47 @@
 # ChangeLog 2026
 
+## 2026-12-19 09:24
+
+Complete cCHXSDL3TextEdit with selection, clipboard and key capture
+
+### `Classes/ucCHXSDL3TextEdit.pas`
+- Add text selection (anchor + cursor) with `SelectionStart`/`SelectionEnd`,
+  `SelectedText`, `SelectAll`, `ClearSelection` and a configurable `SelColor`
+  highlight drawn behind the visible text.
+- Mouse selection: click places the cursor, dragging extends it, Shift+click
+  extends from the anchor. Keyboard selection: Shift+arrows/Home/End; plain
+  moves collapse it; Ctrl+A selects all.
+- Backspace, Delete and text input replace the selection. Add Ctrl+C, Ctrl+X
+  and Ctrl+V through the SDL clipboard (freed with `SDL_free`).
+- Capture printable key down/up events (any modifier, including Shift and
+  AltGr), text input and text editing while focused, so they do not reach
+  other components or the engine. Escape, Tab and function keys still pass.
+- Clamp `CursorPos`, keep the horizontal scroll following the cursor and
+  restore selection state on focus changes.
+
+### `ucCHXSDL3Engine.pas`
+- Do not dispatch keyboard/text events that were already handled to the rest
+  of components (mouse dispatch is unchanged).
+
+### `Tests/Headless/TestTextEdit.pas`
+- New headless CHXTests suite covering creation, UTF-8 helpers, keyboard and
+  mouse selection, editing, clipboard, key capture, cursor visibility with
+  long text, selection drawing and editing without a font.
+
+### `Tests/Headless/TestComponentsSetup.pas`
+- Add a dispatch test with an injected key event: a component that handles it
+  stops the event from reaching the other components.
+
+### `Tests/Components/TestTextEditVisual.pas`
+- New interactive visual test with `--snapshot` support for basic editing,
+  long-text scrolling, selection, focus borders and an empty field.
+
+### `Tests/Headless/run_tests.sh`, `Tests/Headless/RunTests.bat`
+- Register `TestTextEdit`.
+
+### `README.md`, `Tests/Readme.md`, `CheatSheet.md`
+- Document the completed text edit and list the new headless and visual tests.
+
 ## 2026-12-19 00:46
 
 Complete TSDL_Rect helpers, integer lists and TypeHelpers tests

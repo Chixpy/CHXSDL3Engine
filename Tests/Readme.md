@@ -52,8 +52,8 @@ restores the runtime files from `BinData/`.
 
 `TestConfig.pas`, `TestComponentsSetup.pas`, `TestScreenshot.pas`,
 `TestFontBitmap.pas`, `TestFontDebug.pas`, `TestFontTTF.pas`,
-`TestTypeHelpers.pas`, `TestSurface.pas`, `TestTexture.pas`, `TestButton.pas`
-and the per-family primitive suites `TestHeadlessLine.pas`,
+`TestTypeHelpers.pas`, `TestSurface.pas`, `TestTexture.pas`, `TestButton.pas`,
+`TestTextEdit.pas` and the per-family primitive suites `TestHeadlessLine.pas`,
 `TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
 `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`, `TestHeadlessTriangle.pas`,
 `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`, `TestHeadlessRegPoly.pas`,
@@ -130,6 +130,10 @@ arguments take precedence over the variable.
   hue helpers, point operations, geometry and conversions, rect/vertex/segment
   helpers, implicit conversions, operators, serialization, specialized lists
   and their batch operations.
+- `TestTextEdit.pas` checks `cCHXSDL3TextEdit`: creation, UTF-8 helpers,
+  keyboard and mouse selection, editing and selection replacement, clipboard
+  shortcuts, text-key capture, cursor visibility with long text, selection
+  drawing and editing without a font.
 - `Components/TestFontTTFVisual.pas` is an interactive visual test for
   `cCHXSDL3FontTTF` and `cCHXSDL3Label` (sizes, UTF-8, variable widths, RGBA
   colors, alpha, alignment, clipping and label components). It uses the
@@ -145,6 +149,10 @@ arguments take precedence over the variable.
   `cCHXSDL3Button` (all visual states, caption alignment, glyph/caption
   combinations, custom styles, padding/gap and `AutoSize`). It supports the
   same `--snapshot` options.
+- `Components/TestTextEditVisual.pas` is an interactive visual test for
+  `cCHXSDL3TextEdit` (basic editing, long text scrolling with the cursor
+  visible, selection highlighting, focus borders and an empty field). It
+  supports the same `--snapshot` options.
 - `Components/TestFontDebugVisual.pas` and
   `Components/TestFontBitmapVisual.pas` are the visual tests for
   `cCHXSDL3FontDebug` and `cCHXSDL3FontBitmapGray`/`cCHXSDL3FontBitmapColor`

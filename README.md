@@ -112,7 +112,8 @@ On Termux, [Termux:X11](https://github.com/termux/termux-x11) can be used.
 The non-interactive suites use CHXTests: `TestConfig.pas`,
 `TestComponentsSetup.pas`, `TestScreenshot.pas`, `TestFontBitmap.pas`,
 `TestFontDebug.pas`, `TestFontTTF.pas`, `TestTypeHelpers.pas`,
-`TestSurface.pas`, `TestTexture.pas`, `TestButton.pas` and the
+`TestSurface.pas`, `TestTexture.pas`, `TestButton.pas`, `TestTextEdit.pas`
+and the
 per-family primitive suites `TestHeadlessLine.pas`, `TestHeadlessRect.pas`,
 `TestHeadlessFrame.pas`, `TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`,
 `TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`,
@@ -337,7 +338,8 @@ SDL3/                SDL3-for-Pascal submodule.
   `UpdatePixels`; there is no streaming `Lock`/`Unlock` path.
 - **Components are simple.** `cCHXSDL3Button` supports a caption, a texture
   glyph, padding/gap and hover/pressed/disabled states, but there is no widget
-  layout system and `cCHXSDL3TextEdit` is still single-line and basic.
+  layout system. `cCHXSDL3TextEdit` is single-line (no IME composition preview,
+  undo or read-only mode).
 
 ## Changelog
 

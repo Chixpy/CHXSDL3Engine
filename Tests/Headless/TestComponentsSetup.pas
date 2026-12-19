@@ -30,6 +30,8 @@ type
     FSetupLogPresW, FSetupLogPresH : CInt;
     FSetupLogPresMode : TSDL_RendererLogicalPresentation;
     FFinishCounter : PInteger;
+    FKeyCount : Integer;
+    FSwallowKey : Boolean;
   public
     OnComputeCB : TComponentCB;
     OnDrawCB : TComponentCB;
@@ -52,6 +54,8 @@ type
     property SetupLogPresH : CInt read FSetupLogPresH;
     property SetupLogPresMode : TSDL_RendererLogicalPresentation
       read FSetupLogPresMode;
+    property KeyCount : Integer read FKeyCount;
+    property SwallowKey : Boolean read FSwallowKey write FSwallowKey;
   end;
 
   { cSetupTestEngine }
@@ -102,6 +106,7 @@ type
     procedure TestAddBeforeRun;
     procedure TestAddFromEngineSetup;
     procedure TestMouseFocusHandled;
+    procedure TestFocusedKeyCapture;
     procedure TestRemoveComponent;
     procedure TestClearComponents;
     procedure TestAutoInitFromIni;
@@ -167,6 +172,12 @@ procedure cCountingComponent.HandleEvent(const aEvent : TSDL_Event;
   var Handled, ExitProg : Boolean);
 begin
   inherited HandleEvent(aEvent, Handled, ExitProg);
+  if aEvent.type_ = SDL_EVENT_KEY_DOWN then
+  begin
+    Inc(FKeyCount);
+    if FSwallowKey then
+      Handled := True;
+  end;
   if Assigned(OnEventCB) then
     OnEventCB(Self);
 end;
@@ -360,6 +371,44 @@ begin
     MustFalse(Handled, 'unfocused outside click is not handled');
   finally
     Comp.Free;
+  end;
+end;
+
+procedure cComponentSetupTests.TestFocusedKeyCapture;
+var
+  Engine : cSetupTestEngine;
+  FirstComp, OtherComp : cCountingComponent;
+  Ev : TSDL_Event;
+begin
+  Engine := cSetupTestEngine.Create(False);
+  try
+    Engine.Init;
+    FirstComp := cCountingComponent.Create;
+    OtherComp := cCountingComponent.Create;
+    Engine.ExposeAddComponent(FirstComp);
+    Engine.ExposeAddComponent(OtherComp);
+    FirstComp.SetFocus;
+    FirstComp.SwallowKey := True;
+
+    FillChar(Ev, SizeOf(Ev), 0);
+    Ev.type_ := SDL_EVENT_KEY_DOWN;
+    Ev.key.key := SDLK_a;
+    MustTrue(SDL_PushEvent(@Ev), 'push captured key');
+    Engine.Run;
+    MustEqual(FirstComp.KeyCount, 1, 'first component got the key');
+    MustEqual(OtherComp.KeyCount, 0, 'handled key not dispatched');
+
+    // Without capture the key reaches every component.
+    FirstComp.SwallowKey := False;
+    FillChar(Ev, SizeOf(Ev), 0);
+    Ev.type_ := SDL_EVENT_KEY_DOWN;
+    Ev.key.key := SDLK_b;
+    MustTrue(SDL_PushEvent(@Ev), 'push normal key');
+    Engine.Run;
+    MustEqual(FirstComp.KeyCount, 2, 'first component got second key');
+    MustEqual(OtherComp.KeyCount, 1, 'unhandled key dispatched');
+  finally
+    Engine.Free;
   end;
 end;
 
