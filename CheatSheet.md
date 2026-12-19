@@ -289,6 +289,34 @@ Omitted:
       - (X, Y, W, H, BorderC, FillC) : Boolean
     - **FPEllipseInRect**[Border|Filled|FillOnly] (aRect) : Boolean
       - (X, Y, W, H) : Boolean
+  - Arcs:
+    - **ArcC** (X, Y, R, StartAngle, EndAngle, CounterClockwise, Thickness,
+      OctPoints) : Boolean
+    - **ArcE** (X, Y, RX, RY, StartAngle, EndAngle, CounterClockwise,
+      Thickness, QuadPoints) : Boolean
+    - **ArcCVertices** (_PArr_, X, Y, R, StartAngle, EndAngle,
+      CounterClockwise, OctPoints)
+    - **ArcEVertices** (_PArr_, X, Y, RX, RY, StartAngle, EndAngle,
+      CounterClockwise, QuadPoints)
+    - Arc semantics:
+      - Angles are in radians, `0` points to +X and positive angles go
+        counter-clockwise on screen (same convention as
+        `CircleVertices`/`EllipseVertices`). `CounterClockwise` defaults to
+        `True`; equal angles draw nothing and any non-zero multiple of `2*Pi`
+        sweeps a full turn.
+      - `Thickness` (default `1`) is centered on the curve, with uniform
+        normal width even on ellipses and flat ends; `<= 0`, non-positive
+        radii or an empty sweep draw nothing. Radii are used as absolute
+        values; radii above `MaxRasterIterations` fail unless the arc is
+        completely outside `GetRenderBounds`.
+      - `ArcC`/`ArcE` draw a triangle-strip band using geometry (follows
+        Logical Presentation). `OctPoints`/`QuadPoints` use the same density
+        rules as circles/ellipses (`< 0` picks the automatic density) and the
+        segment count scales with the sweep with a minimum of one segment.
+      - `ArcCVertices`/`ArcEVertices` return the centerline polyline including
+        both endpoints (empty on degenerate input), intended as the geometry
+        base for future `Sector*`/`Pie*` primitives. No `FP*` arc variants
+        yet.
    - FP ellipse limits and semantics:
      - Rejects radii above `MaxRasterIterations`; degenerate radii
        (`Floor(RX) < 1` or `Floor(RY) < 1`) draw a filled rectangle covering

@@ -55,8 +55,9 @@ restores the runtime files from `BinData/`.
 `TestTypeHelpers.pas`, `TestSurface.pas`, `TestTexture.pas`, `TestButton.pas`,
 `TestTextEdit.pas` and the per-family primitive suites `TestHeadlessLine.pas`,
 `TestHeadlessRect.pas`, `TestHeadlessFrame.pas`,
-`TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`, `TestHeadlessTriangle.pas`,
-`TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`, `TestHeadlessRegPoly.pas`,
+`TestHeadlessCircle.pas`, `TestHeadlessEllipse.pas`, `TestHeadlessArc.pas`,
+`TestHeadlessTriangle.pas`, `TestHeadlessQuad.pas`, `TestHeadlessPolygon.pas`,
+`TestHeadlessRegPoly.pas`,
 `TestHeadlessRndRect.pas` and `TestHeadlessMisc.pas` are non-interactive
 CHXTests suites in `Headless/`.
 

@@ -311,6 +311,44 @@ type
       @returns(Number of triangles, `0` on failure.)
     }
 
+  {
+    Arc auxiliar methods
+  }
+
+    function ArcSweepAngle(const StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean) : CFloat;
+    {< Return the signed sweep angle of an arc.
+
+      Angles are in radians, `0` points to +X and positive angles go
+      counter-clockwise on screen (matching `CircleVertices` and
+      `EllipseVertices`). Equal angles give `0`; any other difference is
+      wrapped in the requested direction, keeping exact full turns as `2*Pi`.
+    }
+
+    procedure ArcRawVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, RX, RY, StartAngle, Sweep : CFloat;
+      const Segments : CInt);
+    {< Fill `PArr` with the centerline points of an arc.
+
+      `Sweep` is signed and `Segments >= 1`; both endpoints are included.
+    }
+
+    function ArcCircleSegments(const R, Sweep : CFloat;
+      const OctPoints : CInt) : CInt;
+    function ArcEllipseSegments(const RX, RY, Sweep : CFloat;
+      const QuadPoints : CInt) : CInt;
+    {< Return the number of segments for an arc sweep using the circle/ellipse
+      density rules. }
+
+    function ArcBandFilled(const X, Y, RX, RY, StartAngle, Sweep, Thickness
+      : CFloat; const Segments : CInt) : Boolean;
+    {< Draw an arc band with current color as a triangle strip.
+
+      `RX`, `RY` and `Thickness` must be positive, `Sweep` non-zero and
+      `Segments >= 1`. The curve is offset by `Thickness * 0.5` along its
+      normal on both sides.
+    }
+
   public
     SDLRenderer : PSDL_Renderer;
     //< Actual SDL_Renderer pointer.
@@ -1985,6 +2023,68 @@ type
     }
 
   {
+    ArcC[E]: Circular / Elliptical Arc.
+  }
+
+    procedure ArcCVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const OctPoints : CInt = -1);
+    procedure ArcEVertices(var PArr : TSDLFPointDynArray;
+      const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const QuadPoints : CInt = -1);
+    {< Return the centerline points of a circular / elliptical arc.
+
+      Angles are in radians, `0` points to +X and positive angles go
+      counter-clockwise on screen. `CounterClockwise` selects the sweep
+      direction; equal angles return an empty array and exact full turns keep
+      all segments. Radii are used as absolute values.
+
+      @param(X Horizontal position of the center.)
+      @param(Y Vertical position of the center.)
+      @param(R Radius of the circle.)
+      @param(RX Horizontal radius of the ellipse.)
+      @param(RY Vertical radius of the ellipse.)
+      @param(StartAngle Start angle of the arc.)
+      @param(EndAngle End angle of the arc.)
+      @param(CounterClockwise If @True the arc sweeps counter-clockwise.)
+      @param(OctPoints Additional points per octant for circles. If < 0 the
+        automatic density is used.)
+      @param(QuadPoints Additional points per quadrant for ellipses. If < 0
+        the automatic density is used.)
+    }
+
+    function ArcC(const X, Y, R, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const Thickness : CFloat = 1;
+      const OctPoints : CInt = -1) : Boolean;
+    function ArcE(const X, Y, RX, RY, StartAngle, EndAngle : CFloat;
+      const CounterClockwise : Boolean = True;
+      const Thickness : CFloat = 1;
+      const QuadPoints : CInt = -1) : Boolean;
+    {< Draw a circular / elliptical arc with current color.
+
+      The stroke is centered on the curve with uniform normal thickness, flat
+      ends and is drawn as geometry (follows Logical Presentation). A sweep
+      of `0`, non-positive radii or `Thickness <= 0` draw nothing.
+
+      @param(X Horizontal position of the center.)
+      @param(Y Vertical position of the center.)
+      @param(R Radius of the circle.)
+      @param(RX Horizontal radius of the ellipse.)
+      @param(RY Vertical radius of the ellipse.)
+      @param(StartAngle Start angle in radians.)
+      @param(EndAngle End angle in radians.)
+      @param(CounterClockwise If @True the arc sweeps counter-clockwise.)
+      @param(Thickness Centered stroke width.)
+      @param(OctPoints Additional points per octant for circles. If < 0 the
+        automatic density is used.)
+      @param(QuadPoints Additional points per quadrant for ellipses. If < 0
+        the automatic density is used.)
+    }
+
+  {
     RndRect[x]: Axis aligned rectangle with rounded corners.
   }
 
@@ -2345,6 +2445,7 @@ end;
 {$include 'CHXSDL3Renderer/RegPoly.inc'}
 {$include 'CHXSDL3Renderer/Circle.inc'}
 {$include 'CHXSDL3Renderer/Ellipse.inc'}
+{$include 'CHXSDL3Renderer/Arc.inc'}
 {$include 'CHXSDL3Renderer/RndRect.inc'}
 
 // DebugText[F]

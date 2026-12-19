@@ -1,5 +1,34 @@
 # ChangeLog 2026
 
+## 2026-12-19 11:08
+
+Add ArcC/ArcE renderer primitives and headless arc tests
+
+### `Classes/ucCHXSDL3Renderer.pas`, `Classes/CHXSDL3Renderer/Arc.inc`
+- Add `ArcC`/`ArcE` to draw circular and elliptical arcs as centered
+  triangle-strip bands (geometry, uniform normal thickness, flat ends).
+- Add `ArcCVertices`/`ArcEVertices` returning centerline polylines for
+  reuse by future sector/pie primitives.
+- Angles in radians with `0` on +X and positive counter-clockwise on screen;
+  support direction selection, angle wrapping, full turns, absolute radii,
+  automatic/explicit point density and off-screen/huge-radius handling.
+
+### `Tests/Headless`
+- Add `uPrimPixelArc.pas`, `uSmokeArc.pas` and `TestHeadlessArc.pas`.
+- Register the Arc family in `run_tests.sh`, `RunTests.bat`,
+  `SmokePrimitives.pas` and `TestPrimitivesPixels.pas`.
+- Update `Tests/Headless/CHXTests` submodule to `2de6378` (no-Sigma
+  `SameValue` overloads).
+
+### `Tests/Primitives/TestArc.pas`
+- Add interactive visual test for `ArcC`/`ArcE` with centered circle/ellipse
+  toggle, radius and angle controls and a draw-mode selector prepared for
+  future `FPArc*` variants.
+
+### Documentation
+- Document arc API and semantics in `CheatSheet.md`.
+- List `TestHeadlessArc.pas` in `README.md` and `Tests/Readme.md`.
+
 ## 2026-12-19 09:24
 
 Complete cCHXSDL3TextEdit with selection, clipboard and key capture

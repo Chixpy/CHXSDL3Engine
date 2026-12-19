@@ -33,7 +33,8 @@ FAILED_STATUS=0
 # Primitive suites are split by family. The aggregate programs
 # (SmokePrimitives, TestPrimitivesPixels) are for manual full runs only.
 PRIMITIVE_SUITES="TestHeadlessLine TestHeadlessRect TestHeadlessFrame \
-TestHeadlessCircle TestHeadlessEllipse TestHeadlessTriangle TestHeadlessQuad \
+TestHeadlessCircle TestHeadlessEllipse TestHeadlessArc TestHeadlessTriangle \
+TestHeadlessQuad \
 TestHeadlessPolygon TestHeadlessRegPoly TestHeadlessRndRect TestHeadlessMisc"
 
 RunStep()
